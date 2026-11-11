@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -184,6 +185,71 @@ void main() {
     expect(body['community_id'], 'community');
     expect(body['show_in_feed'], isFalse);
     expect(body['content'], contains('[POLL:'));
+  });
+
+  test('quick photo and banner uploads use the active profile identity',
+      () async {
+    await AuthSessionStore.writePair(
+      {'access_token': 'access', 'refresh_token': 'refresh'},
+      user,
+    );
+    final image = Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10, 0]);
+    final uploads = <String>[];
+    await http.runWithClient(() async {
+      await AuthService.init();
+      final photo = await ApiService.uploadAvatar(image, throwOnError: true);
+      final banner = await ApiService.uploadBanner(image, throwOnError: true);
+      await ApiService.updateProfile(
+        fullName: 'A',
+        username: 'a',
+        avatarUrl: photo,
+        bannerUrl: banner,
+      );
+    },
+        () => MockClient((request) async {
+              if (request.url.path.endsWith('/api/upload')) {
+                final bucket = request.url.queryParameters['bucket']!;
+                uploads.add(bucket);
+                expect(request.headers['authorization'], 'Bearer access');
+                expect(request.headers['x-user-id'], 'A');
+                expect(latin1.decode(request.bodyBytes),
+                    contains('name="userId"\r\n\r\nA'));
+                return http.Response(
+                    jsonEncode({'url': '/uploads/$bucket/image.png'}), 201);
+              }
+              if (request.url.path.endsWith('/api/profiles/update')) {
+                final body = jsonDecode(request.body);
+                expect(body['userId'], 'A');
+                expect(body['avatarUrl'], '/uploads/avatars/image.png');
+                expect(body['bannerUrl'], '/uploads/banners/image.png');
+                return http.Response('{}', 200);
+              }
+              return http.Response(jsonEncode(user), 200);
+            }));
+    expect(uploads, ['avatars', 'banners']);
+  });
+
+  test('community toggle handles explicit and absent membership responses',
+      () async {
+    await selectUser('A');
+    final responses = [
+      '{"isMember":1,"membersCount":"42"}',
+      '{}',
+      '{"success":false,"error":"No autorizado"}',
+    ].iterator;
+    await http.runWithClient(() async {
+      final joined = await CommunitiesApi.joinCommunity('c');
+      expect(joined['is_member'], isTrue);
+      expect(joined['members_count'], 42);
+      final left = await CommunitiesApi.joinCommunity('c', joining: false);
+      expect(left['is_member'], isFalse);
+      final rejected = await CommunitiesApi.joinCommunity('c');
+      expect(rejected['success'], isFalse);
+    },
+        () => MockClient((_) async {
+              expect(responses.moveNext(), isTrue);
+              return http.Response(responses.current, 200);
+            }));
   });
 
   test('trending hashtags fall back to the active search suggestions route',

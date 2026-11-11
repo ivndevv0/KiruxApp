@@ -2554,6 +2554,13 @@ class ApiService {
         mediaType = MediaType('image', 'jpeg');
       }
 
+      final isProfileImage = bucket == AppConfig.bucketAvatars ||
+          bucket == AppConfig.bucketBanners;
+      final userId = isProfileImage ? await ApiClient.currentUserId : null;
+      if (isProfileImage && (userId == null || userId.isEmpty)) {
+        throw const MediaUploadException(
+            'Inicia sesión para cambiar la imagen.');
+      }
       final resp = await ApiClient.authenticatedRequest((headers) async {
         final request = http.MultipartRequest(
             'POST',
@@ -2561,6 +2568,10 @@ class ApiService {
                 .replace(queryParameters: {'bucket': bucket}));
         request.headers.addAll(headers);
         request.fields['bucket'] = bucket;
+        if (userId != null) {
+          request.headers['x-user-id'] = userId;
+          request.fields['userId'] = userId;
+        }
         if (streamFile != null && streamLength != null) {
           request.files.add(http.MultipartFile(
             'file',
@@ -2583,7 +2594,7 @@ class ApiService {
                   : const Duration(seconds: 45),
             );
         return http.Response.fromStream(streamed);
-      }, json: false);
+      }, json: false, expectedUserId: userId);
 
       if (resp.statusCode == 200 || resp.statusCode == 201) {
         final data = jsonDecode(resp.body) as Map<String, dynamic>;

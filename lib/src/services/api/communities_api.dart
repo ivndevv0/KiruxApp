@@ -358,6 +358,13 @@ class CommunitiesApi {
       if (resp.statusCode == 200 || resp.statusCode == 201) {
         final data = jsonDecode(resp.body);
         if (data is Map<String, dynamic>) {
+          if (data['success'] == false) {
+            return {
+              'success': false,
+              'error': data['error']?.toString() ??
+                  'No se pudo actualizar la membresía',
+            };
+          }
           final rawMembership =
               data['is_member'] ?? data['isMember'] ?? data['joined'];
           final isMember = rawMembership == null
