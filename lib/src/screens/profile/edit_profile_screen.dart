@@ -296,7 +296,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       if (!mounted || auth.currentUserId != widget.user.id) return;
       await ApiService.updateProfile(
         fullName: _nameCtrl.text.trim(),
-        username: _userCtrl.text.trim().toLowerCase(),
+        username: _userCtrl.text.trim() == widget.user.username
+            ? null
+            : _userCtrl.text.trim().toLowerCase(),
         phone: _phoneCtrl.text.trim(),
         bio: _bioCtrl.text.trim(),
         website: _websiteCtrl.text.trim(),
@@ -1113,6 +1115,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9._]')),
           ],
           validator: (v) {
+            if (v?.trim() == widget.user.username) return null;
             if (v == null || v.trim().isEmpty) {
               return 'El username no puede estar vacío';
             }

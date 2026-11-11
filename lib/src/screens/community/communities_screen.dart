@@ -265,7 +265,9 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
 
     Map<String, dynamic> res;
     try {
-      res = await ApiService.joinCommunity(comm.id, joining: !comm.isMember);
+      res = comm.isMember
+          ? await ApiService.leaveCommunity(comm.id)
+          : await ApiService.joinCommunity(comm.id);
     } catch (_) {
       if (!mounted) return;
       setState(() => _joiningCommunityId = null);

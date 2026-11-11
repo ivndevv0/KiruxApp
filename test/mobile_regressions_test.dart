@@ -200,8 +200,6 @@ void main() {
       final photo = await ApiService.uploadAvatar(image, throwOnError: true);
       final banner = await ApiService.uploadBanner(image, throwOnError: true);
       await ApiService.updateProfile(
-        fullName: 'A',
-        username: 'a',
         avatarUrl: photo,
         bannerUrl: banner,
       );
@@ -220,6 +218,8 @@ void main() {
               if (request.url.path.endsWith('/api/profiles/update')) {
                 final body = jsonDecode(request.body);
                 expect(body['userId'], 'A');
+                expect(body.containsKey('username'), isFalse);
+                expect(body.containsKey('fullName'), isFalse);
                 expect(body['avatarUrl'], '/uploads/avatars/image.png');
                 expect(body['bannerUrl'], '/uploads/banners/image.png');
                 return http.Response('{}', 200);
@@ -232,6 +232,7 @@ void main() {
   test('community toggle handles explicit and absent membership responses',
       () async {
     await selectUser('A');
+    final paths = <String>[];
     final responses = [
       '{"isMember":1,"membersCount":"42"}',
       '{}',
@@ -241,15 +242,17 @@ void main() {
       final joined = await CommunitiesApi.joinCommunity('c');
       expect(joined['is_member'], isTrue);
       expect(joined['members_count'], 42);
-      final left = await CommunitiesApi.joinCommunity('c', joining: false);
+      final left = await CommunitiesApi.leaveCommunity('c');
       expect(left['is_member'], isFalse);
       final rejected = await CommunitiesApi.joinCommunity('c');
       expect(rejected['success'], isFalse);
     },
-        () => MockClient((_) async {
+        () => MockClient((request) async {
+              paths.add(request.url.pathSegments.last);
               expect(responses.moveNext(), isTrue);
               return http.Response(responses.current, 200);
             }));
+    expect(paths, ['join', 'leave', 'join']);
   });
 
   test('trending hashtags fall back to the active search suggestions route',

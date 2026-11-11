@@ -407,8 +407,9 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     }
 
     setState(() => _isToggling = true);
-    final res =
-        await ApiService.joinCommunity(_comm.id, joining: !_comm.isMember);
+    final res = _comm.isMember
+        ? await ApiService.leaveCommunity(_comm.id)
+        : await ApiService.joinCommunity(_comm.id);
     if (!mounted) return;
     setState(() => _isToggling = false);
 

@@ -1210,8 +1210,8 @@ class ApiService {
   }
 
   static Future<void> updateProfile({
-    required String fullName,
-    required String username,
+    String? fullName,
+    String? username,
     String? email,
     String? phone,
     String? bio,
@@ -1231,8 +1231,8 @@ class ApiService {
     }
     final body = <String, dynamic>{
       'userId': userId,
-      'fullName': fullName,
-      'username': username,
+      if (fullName != null) 'fullName': fullName,
+      if (username != null) 'username': username,
       if (email != null) 'email': email.trim().toLowerCase(),
       if (phone != null) 'phone': phone.trim(),
       if (bio != null) 'bio': bio,
@@ -2059,9 +2059,8 @@ class ApiService {
         isPrivate: isPrivate,
       );
 
-  static Future<Map<String, dynamic>> joinCommunity(String communityId,
-          {bool joining = true}) =>
-      CommunitiesApi.joinCommunity(communityId, joining: joining);
+  static Future<Map<String, dynamic>> joinCommunity(String communityId) =>
+      CommunitiesApi.joinCommunity(communityId);
 
   static Future<List<PostModel>> getCommunityPosts(String communityId,
           {int limit = 20,

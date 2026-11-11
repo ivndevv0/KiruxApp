@@ -743,17 +743,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final url = await ApiService.uploadBanner(cropped, throwOnError: true);
       if (url != null && mounted && auth.currentUserId == currentId) {
-        await ApiService.updateProfile(
-          fullName: _user!.fullName,
-          username: _user!.username,
-          bio: _user!.bio ?? '',
-          bannerUrl: url,
-          accountPrivate: _user!.accountPrivate,
-          showOnline: _user!.showOnline,
-          showBirthDate: _user!.showBirthDate,
-          allowTagging: _user!.allowTagging,
-          dmPrivacy: _user!.dmPrivacy,
-        );
+        await ApiService.updateProfile(bannerUrl: url);
         await _load();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -793,18 +783,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (_user == null) return;
     setState(() => _isUploadingBanner = true);
     try {
-      await ApiService.updateProfile(
-        fullName: _user!.fullName,
-        username: _user!.username,
-        bio: _user!.bio ?? '',
-        avatarUrl: _user!.avatarUrl,
-        bannerUrl: '',
-        accountPrivate: _user!.accountPrivate,
-        showOnline: _user!.showOnline,
-        showBirthDate: _user!.showBirthDate,
-        allowTagging: _user!.allowTagging,
-        dmPrivacy: _user!.dmPrivacy,
-      );
+      await ApiService.updateProfile(bannerUrl: '');
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -896,17 +875,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final url = await ApiService.uploadAvatar(cropped, throwOnError: true);
       if (url != null && mounted && auth.currentUserId == currentId) {
-        await ApiService.updateProfile(
-          fullName: _user!.fullName,
-          username: _user!.username,
-          bio: _user!.bio ?? '',
-          avatarUrl: url,
-          accountPrivate: _user!.accountPrivate,
-          showOnline: _user!.showOnline,
-          showBirthDate: _user!.showBirthDate,
-          allowTagging: _user!.allowTagging,
-          dmPrivacy: _user!.dmPrivacy,
-        );
+        await ApiService.updateProfile(avatarUrl: url);
         await auth.refreshProfile();
         await _load();
         if (mounted) {
@@ -1070,7 +1039,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final avatarSize = screenWidth < 370 ? 70.0 : 78.0;
     final titleFontSize = (screenWidth * 0.058).clamp(20.0, 24.0).toDouble();
     final earnedBadges = _userBadges.where((badge) => badge.owned).toList();
-    var visibleBadgeIds = user.featuredBadgeIds
+    final equippedIds = user.featuredBadgeIds.isNotEmpty
+        ? user.featuredBadgeIds
+        : earnedBadges
+            .where((badge) => badge.featured)
+            .map((badge) => badge.id);
+    var visibleBadgeIds = equippedIds
         .where((id) => earnedBadges.any((badge) => badge.id == id))
         .take(3)
         .toList();
@@ -1319,14 +1293,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  if (user.isCeo) ...[
-                                    const SizedBox(width: 6),
-                                    const Icon(
-                                      Icons.workspace_premium_rounded,
-                                      size: 20,
-                                      color: Color(0xFFF4B740),
-                                    ),
-                                  ],
                                   if (user.isVerified) ...[
                                     const SizedBox(width: 6),
                                     const Icon(
@@ -1353,52 +1319,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  // Insignias vectoriales y consistentes entre dispositivos.
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 7,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      if (user.isDev)
-                        const _ProfileBadgeChip(
-                          label: 'DESARROLLADOR',
-                          icon: Icons.code_rounded,
-                          color: Color(0xFFB68CFF),
-                        )
-                      else if (user.isCeo)
-                        const _ProfileBadgeChip(
-                          label: 'PROPIETARIO',
-                          icon: Icons.workspace_premium_rounded,
-                          color: Color(0xFFFFC857),
-                        )
-                      else if (user.isAdmin)
-                        const _ProfileBadgeChip(
-                          label: 'ADMIN',
-                          icon: Icons.bolt_rounded,
-                          color: Color(0xFF39D98A),
-                        )
-                      else if (user.isMod)
-                        const _ProfileBadgeChip(
-                          label: 'MODERADOR',
-                          icon: Icons.shield_rounded,
-                          color: Color(0xFF70A7FF),
-                        ),
-                      if (user.isBetaTester)
-                        const _ProfileBadgeChip(
-                          label: 'BETA TESTER',
-                          icon: Icons.science_rounded,
-                          color: Color(0xFF49D8E8),
-                        ),
-                      if (user.accountPrivate)
-                        const _ProfileBadgeChip(
-                          label: 'CUENTA PRIVADA',
-                          icon: Icons.lock_rounded,
-                          color: Color(0xFFFFC857),
-                        ),
-                    ],
-                  ),
-                  if (isOwn || earnedBadges.isNotEmpty) ...[
+                  if (isOwn ||
+                      earnedBadges.isNotEmpty ||
+                      user.isStaff ||
+                      user.isBetaTester ||
+                      user.accountPrivate) ...[
                     const SizedBox(height: 3),
                     Row(
                       children: [
@@ -1408,6 +1333,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             runSpacing: 6,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
+                              if (user.staffRole == StaffRole.dev)
+                                const _ProfileBadgeChip(
+                                  label: 'DESARROLLADOR',
+                                  icon: Icons.code_rounded,
+                                  color: Color(0xFFB68CFF),
+                                )
+                              else if (user.staffRole == StaffRole.owner)
+                                const _ProfileBadgeChip(
+                                  label: 'PROPIETARIO',
+                                  icon: Icons.workspace_premium_rounded,
+                                  color: Color(0xFFFFC857),
+                                )
+                              else if (user.staffRole == StaffRole.admin)
+                                const _ProfileBadgeChip(
+                                  label: 'ADMIN',
+                                  icon: Icons.bolt_rounded,
+                                  color: Color(0xFF39D98A),
+                                )
+                              else if (user.staffRole == StaffRole.mod)
+                                const _ProfileBadgeChip(
+                                  label: 'MODERADOR',
+                                  icon: Icons.shield_rounded,
+                                  color: Color(0xFF70A7FF),
+                                ),
+                              if (user.isBetaTester ||
+                                  user.staffRole == StaffRole.betatester)
+                                const _ProfileBadgeChip(
+                                  label: 'BETA TESTER',
+                                  icon: Icons.science_rounded,
+                                  color: Color(0xFF49D8E8),
+                                ),
+                              if (user.accountPrivate)
+                                const _ProfileBadgeChip(
+                                  label: 'CUENTA PRIVADA',
+                                  icon: Icons.lock_rounded,
+                                  color: Color(0xFFFFC857),
+                                ),
                               for (final badge in visibleBadges)
                                 Tooltip(
                                   message: badge.name,

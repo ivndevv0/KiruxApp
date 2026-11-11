@@ -40,7 +40,7 @@ class HomeBottomNav extends StatelessWidget {
         MediaQuery.viewPaddingOf(context).bottom.clamp(0.0, 34.0);
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(12, 0, 12, 8 + bottomInset),
+      padding: EdgeInsets.fromLTRB(8, 0, 8, 2 + bottomInset),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(40),
         child: Stack(
@@ -62,7 +62,7 @@ class HomeBottomNav extends StatelessWidget {
                     ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 3, 8, 3),
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [

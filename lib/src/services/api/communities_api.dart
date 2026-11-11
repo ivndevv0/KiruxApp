@@ -337,8 +337,7 @@ class CommunitiesApi {
         err?['error'] ?? 'Error al crear comunidad (${resp.statusCode})');
   }
 
-  static Future<Map<String, dynamic>> joinCommunity(String communityId,
-      {bool joining = true}) async {
+  static Future<Map<String, dynamic>> joinCommunity(String communityId) async {
     try {
       final headers = await ApiClient.authHeaders(json: true);
       final myUid = await ApiClient.currentUserId;
@@ -368,7 +367,7 @@ class CommunitiesApi {
           final rawMembership =
               data['is_member'] ?? data['isMember'] ?? data['joined'];
           final isMember = rawMembership == null
-              ? joining
+              ? true
               : const ['true', '1']
                   .contains(rawMembership.toString().toLowerCase());
           await _setJoinedCommunityId(communityId, isMember);
@@ -409,29 +408,34 @@ class CommunitiesApi {
 
   static Future<Map<String, dynamic>> leaveCommunity(String idOrSlug) async {
     try {
-      final headers = await ApiClient.authHeaders(json: true);
-      final resp = await http
-          .post(
-            Uri.parse('${ApiClient.baseUrl}/api/communities/$idOrSlug/leave'),
-            headers: headers,
-            body: jsonEncode({}),
-          )
-          .timeout(const Duration(seconds: 10));
-      ApiClient.checkUnauthorized(resp);
-      if (resp.statusCode == 200) {
+      final userId = await ApiClient.currentUserId;
+      final resp = await ApiClient.authenticatedRequest((headers) {
+        return http
+            .post(
+              Uri.parse('${ApiClient.baseUrl}/api/communities/$idOrSlug/leave'),
+              headers: {...headers, if (userId != null) 'x-user-id': userId},
+              body: '{}',
+            )
+            .timeout(const Duration(seconds: 10));
+      }, expectedUserId: userId);
+      final decoded = resp.body.isEmpty ? null : jsonDecode(resp.body);
+      final data = decoded is Map ? decoded : const {};
+      if (resp.statusCode >= 200 &&
+          resp.statusCode < 300 &&
+          data['success'] != false) {
         await _setJoinedCommunityId(idOrSlug, false);
-        final data = jsonDecode(resp.body);
-        if (data is Map<String, dynamic>) {
-          return {
-            'success': true,
-            'is_member': false,
-            'joined': false,
-            'members_count': int.tryParse(
-                (data['members_count'] ?? data['membersCount']).toString()),
-            'message':
-                data['message']?.toString() ?? 'Has salido de la comunidad.',
-          };
-        }
+        return {
+          'success': true,
+          'is_member': false,
+          'joined': false,
+          'members_count': int.tryParse(
+              (data['members_count'] ?? data['membersCount']).toString()),
+          'message':
+              data['message']?.toString() ?? 'Has salido de la comunidad.',
+        };
+      }
+      if (data['error'] != null) {
+        return {'success': false, 'error': data['error'].toString()};
       }
     } catch (_) {}
 
