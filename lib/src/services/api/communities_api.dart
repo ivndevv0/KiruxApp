@@ -337,7 +337,8 @@ class CommunitiesApi {
         err?['error'] ?? 'Error al crear comunidad (${resp.statusCode})');
   }
 
-  static Future<Map<String, dynamic>> joinCommunity(String communityId) async {
+  static Future<Map<String, dynamic>> joinCommunity(String communityId,
+      {bool joining = true}) async {
     try {
       final headers = await ApiClient.authHeaders(json: true);
       final myUid = await ApiClient.currentUserId;
@@ -357,14 +358,20 @@ class CommunitiesApi {
       if (resp.statusCode == 200 || resp.statusCode == 201) {
         final data = jsonDecode(resp.body);
         if (data is Map<String, dynamic>) {
-          final isMember = data['is_member'] == true || data['joined'] == true;
+          final rawMembership =
+              data['is_member'] ?? data['isMember'] ?? data['joined'];
+          final isMember = rawMembership == null
+              ? joining
+              : const ['true', '1']
+                  .contains(rawMembership.toString().toLowerCase());
           await _setJoinedCommunityId(communityId, isMember);
           return {
             'success': true,
             'is_member': isMember,
             'joined': isMember,
             'role': data['role']?.toString() ?? (isMember ? 'member' : null),
-            'members_count': (data['members_count'] as num?)?.toInt(),
+            'members_count': int.tryParse(
+                (data['members_count'] ?? data['membersCount']).toString()),
             'message': data['message']?.toString() ??
                 (isMember
                     ? '¡Te has unido con éxito!'
@@ -412,7 +419,8 @@ class CommunitiesApi {
             'success': true,
             'is_member': false,
             'joined': false,
-            'members_count': (data['members_count'] as num?)?.toInt(),
+            'members_count': int.tryParse(
+                (data['members_count'] ?? data['membersCount']).toString()),
             'message':
                 data['message']?.toString() ?? 'Has salido de la comunidad.',
           };

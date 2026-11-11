@@ -295,7 +295,7 @@ class UserModel {
       isMod: isModVal,
       isAdmin: isAdminVal,
       isDev: isDevVal,
-      isVerified: _parseBool(json['is_verified']),
+      isVerified: _parseBool(json['is_verified'] ?? json['isVerified']),
       isCeo: isCeoVal,
       isBetaTester: isBetaVal,
       role: r,

@@ -409,10 +409,10 @@ class _BadgesScreenState extends State<BadgesScreen> {
                           if (widget.isOwn)
                             SliverToBoxAdapter(
                               child: SizedBox(
-                                height: 58,
+                                height: 44,
                                 child: ListView(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 16, vertical: 10),
+                                      horizontal: 16, vertical: 0),
                                   scrollDirection: Axis.horizontal,
                                   children: [
                                     for (final filter in const [
@@ -459,7 +459,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
                               sliver: SliverList.builder(
                                 itemCount: visible.length,
                                 itemBuilder: (context, index) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
+                                  padding: const EdgeInsets.only(bottom: 4),
                                   child: _BadgeCard(
                                     key: ValueKey(visible[index].id),
                                     badge: visible[index],
@@ -499,15 +499,7 @@ class _CollectionSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = total == 0 ? 0.0 : count / total;
     return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [
-          colors.primary.withValues(alpha: .20),
-          colors.cardElevated
-        ]),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: colors.primary.withValues(alpha: .25)),
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -646,7 +638,7 @@ class _BadgeCard extends StatelessWidget {
       label:
           '${badge.name}, ${badge.rarityLabel}, ${badge.owned ? 'conseguida' : 'bloqueada'}',
       child: Container(
-        padding: const EdgeInsets.all(15),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: colors.card,
           borderRadius: BorderRadius.circular(21),

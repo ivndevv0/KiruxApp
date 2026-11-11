@@ -25,7 +25,7 @@ class CommunityDetailScreen extends StatefulWidget {
 }
 
 class _CommunityDetailScreenState extends State<CommunityDetailScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const int _communityPostsPageSize = 20;
 
   late CommunityModel _comm;
@@ -407,7 +407,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     }
 
     setState(() => _isToggling = true);
-    final res = await ApiService.joinCommunity(_comm.id);
+    final res =
+        await ApiService.joinCommunity(_comm.id, joining: !_comm.isMember);
     if (!mounted) return;
     setState(() => _isToggling = false);
 
@@ -418,7 +419,12 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ? _comm.membersCount + 1
               : (_comm.membersCount > 0 ? _comm.membersCount - 1 : 0));
       setState(() {
+        ++_communityLoadGeneration;
+        _isLoading = false;
+        _isLoadingMorePosts = false;
         _comm = _comm.copyWith(
+          clearUserRole: !isJoined,
+          isAdminOrOwner: isJoined && _comm.isAdminOrOwner,
           isMember: isJoined,
           membersCount: newCount,
           userRole: isJoined ? (res['role']?.toString() ?? 'member') : null,

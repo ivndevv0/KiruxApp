@@ -17,7 +17,6 @@ import 'bookmarks_screen.dart';
 import 'edit_profile_screen.dart';
 import 'badges_screen.dart';
 import '../../widgets/sheets/account_switcher_sheet.dart';
-import '../../widgets/effects/seasonal_particles_overlay.dart';
 import '../../services/system/app_refresh_service.dart';
 import '../../utils/url_helper.dart';
 import '../../widgets/dialogs/profile_media_cropper_dialog.dart';
@@ -161,8 +160,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (!mounted || generation != _profileLoadGeneration) return;
       setState(() {
         _user = fetchedUser;
-        _avatarRingColor =
-            _parseRingColor(fetchedUser?.avatarRingColor) ??
+        _avatarRingColor = _parseRingColor(fetchedUser?.avatarRingColor) ??
             _parseRingColor(
               ringPrefs.getString('avatar_ring_color_${fetchedUser?.id ?? ''}'),
             ) ??
@@ -275,9 +273,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   trailing:
                       ((option.value ?? const Color(0xFF00C853)).toARGB32() ==
-                          _avatarRingColor.toARGB32())
-                      ? Icon(Icons.check_rounded, color: palette.primary)
-                      : null,
+                              _avatarRingColor.toARGB32())
+                          ? Icon(Icons.check_rounded, color: palette.primary)
+                          : null,
                   onTap: () => Navigator.pop(
                     ctx,
                     option.value ?? const Color(0xFF00C853),
@@ -542,8 +540,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
-          onTap:
-              onTap ??
+          onTap: onTap ??
               () {
                 if (_profileFilter != value) {
                   setState(() => _profileFilter = value);
@@ -684,9 +681,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(
-              foregroundColor: isBlocking
-                  ? Colors.redAccent
-                  : Colors.greenAccent,
+              foregroundColor:
+                  isBlocking ? Colors.redAccent : Colors.greenAccent,
             ),
             child: Text(isBlocking ? 'Bloquear' : 'Desbloquear'),
           ),
@@ -742,16 +738,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
       imageBytes: bytes,
       isAvatar: false,
     );
-    if (cropped == null) return;
+    if (cropped == null || !mounted || auth.currentUserId != currentId) return;
     setState(() => _isUploadingBanner = true);
     try {
       final url = await ApiService.uploadBanner(cropped, throwOnError: true);
-      if (url != null) {
+      if (url != null && mounted && auth.currentUserId == currentId) {
         await ApiService.updateProfile(
           fullName: _user!.fullName,
           username: _user!.username,
           bio: _user!.bio ?? '',
-          avatarUrl: _user!.avatarUrl,
           bannerUrl: url,
           accountPrivate: _user!.accountPrivate,
           showOnline: _user!.showOnline,
@@ -896,17 +891,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
       imageBytes: bytes,
       isAvatar: true,
     );
-    if (cropped == null) return;
+    if (cropped == null || !mounted || auth.currentUserId != currentId) return;
     setState(() => _isUploadingAvatar = true);
     try {
       final url = await ApiService.uploadAvatar(cropped, throwOnError: true);
-      if (url != null) {
+      if (url != null && mounted && auth.currentUserId == currentId) {
         await ApiService.updateProfile(
           fullName: _user!.fullName,
           username: _user!.username,
           bio: _user!.bio ?? '',
           avatarUrl: url,
-          bannerUrl: _user!.bannerUrl ?? '',
           accountPrivate: _user!.accountPrivate,
           showOnline: _user!.showOnline,
           showBirthDate: _user!.showBirthDate,
@@ -950,14 +944,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildBannerFallback(AppColors colors) => DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        colors: [colors.primary, colors.primary.withValues(alpha: 0.45)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ),
-    ),
-  );
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [colors.primary, colors.primary.withValues(alpha: 0.45)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+      );
 
   Widget _buildProfileLoadingSkeleton(AppColors colors) {
     Widget block(double width, double height, {double radius = 10}) =>
@@ -1109,19 +1103,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   CachedNetworkImage(
                     imageUrl: UrlHelper.thumbnailUrl(
                       bannerUrl,
-                      width:
-                          (MediaQuery.of(context).size.width *
-                                  MediaQuery.of(context).devicePixelRatio)
-                              .round()
-                              .clamp(640, 1600)
-                              .toInt(),
+                      width: (MediaQuery.of(context).size.width *
+                              MediaQuery.of(context).devicePixelRatio)
+                          .round()
+                          .clamp(640, 1600)
+                          .toInt(),
                     ),
-                    memCacheWidth:
-                        (MediaQuery.of(context).size.width *
-                                MediaQuery.of(context).devicePixelRatio)
-                            .round()
-                            .clamp(640, 1600)
-                            .toInt(),
+                    memCacheWidth: (MediaQuery.of(context).size.width *
+                            MediaQuery.of(context).devicePixelRatio)
+                        .round()
+                        .clamp(640, 1600)
+                        .toInt(),
                     fit: BoxFit.cover,
                     placeholder: (_, __) => _buildBannerFallback(colors),
                     errorWidget: (_, __, ___) => _buildBannerFallback(colors),
@@ -1334,12 +1326,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       size: 20,
                                       color: Color(0xFFF4B740),
                                     ),
-                                  ] else if (user.isVerified) ...[
+                                  ],
+                                  if (user.isVerified) ...[
                                     const SizedBox(width: 6),
-                                    Icon(
+                                    const Icon(
                                       Icons.verified_rounded,
                                       size: 20,
-                                      color: colors.primary,
+                                      color: Color(0xFF1D9BF0),
+                                      semanticLabel: 'Cuenta verificada',
                                     ),
                                   ],
                                 ],
@@ -1405,7 +1399,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ],
                   ),
                   if (isOwn || earnedBadges.isNotEmpty) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 3),
                     Row(
                       children: [
                         Expanded(
@@ -1421,33 +1415,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     badgeId: badge.id,
                                     badgeName: badge.name,
                                     iconUrl: badge.iconUrl,
-                                    iconText: badge.iconEmoji,
                                     iconData: badge.icon,
                                     accentColor: badge.rarityColor,
                                     size: 16,
                                   ),
                                 ),
-                              if (earnedBadges.length > visibleBadges.length)
-                                ActionChip(
-                                  label: Text(
-                                    '+${earnedBadges.length - visibleBadges.length}',
-                                  ),
-                                  tooltip: 'Ver todas las insignias',
-                                  visualDensity: VisualDensity.compact,
-                                  onPressed: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => BadgesScreen(
-                                        userId: user.id,
-                                        isOwn: isOwn,
-                                      ),
-                                    ),
-                                  ),
-                                ),
                             ],
                           ),
                         ),
-                        TextButton.icon(
+                        TextButton(
                           onPressed: () async {
                             await Navigator.push(
                               context,
@@ -1458,15 +1434,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             );
                             if (mounted && isOwn) await _load(silent: true);
                           },
-                          icon: const Icon(
-                            Icons.workspace_premium_rounded,
-                            size: 17,
-                          ),
-                          label: const Text('Insignias'),
                           style: TextButton.styleFrom(
                             foregroundColor: colors.primary,
                             visualDensity: VisualDensity.compact,
                           ),
+                          child: const Text('Insignias'),
                         ),
                       ],
                     ),
@@ -1703,13 +1675,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildProfilePostsSkeleton(AppColors colors) {
     Widget block(double width, double height, {double radius = 9}) => Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: colors.border.withValues(alpha: 0.36),
-        borderRadius: BorderRadius.circular(radius),
-      ),
-    );
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: colors.border.withValues(alpha: 0.36),
+            borderRadius: BorderRadius.circular(radius),
+          ),
+        );
 
     return Column(
       children: [
@@ -1790,8 +1762,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = Provider.of<AuthService>(context);
     final currentId = auth.currentUserId;
     final isOwn = currentId != null && _user?.id == currentId;
-    final isAdmin =
-        _isAdmin ||
+    final isAdmin = _isAdmin ||
         (isOwn &&
             (_user?.isMod == true ||
                 _user?.isDev == true ||
@@ -1813,8 +1784,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         foregroundColor: colors.text,
         elevation: 0,
         automaticallyImplyLeading: false,
-        leading:
-            (widget.isMainTab ||
+        leading: (widget.isMainTab ||
                 widget.onBackToHome != null ||
                 Navigator.of(context).canPop() ||
                 widget.userId != null ||
@@ -2079,9 +2049,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ? Icons.lock_open_rounded
                             : Icons.block_rounded,
                         size: 20,
-                        color: _isBlocked
-                            ? Colors.greenAccent
-                            : Colors.redAccent,
+                        color:
+                            _isBlocked ? Colors.greenAccent : Colors.redAccent,
                       ),
                       const SizedBox(width: 12),
                       Text(
@@ -2103,245 +2072,245 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: _isLoading
           ? _buildProfileLoadingSkeleton(colors)
           : _user == null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.person_off_rounded,
-                      size: 56,
-                      color: subtextColor,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'No se pudo cargar el perfil',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: textColor,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Verifica tu conexi\\u00f3n a internet o intenta nuevamente',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: subtextColor),
-                    ),
-                    const SizedBox(height: 20),
-                    ElevatedButton.icon(
-                      onPressed: _load,
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: const Text('Reintentar'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: colors.primary,
-                        foregroundColor: colors.onPrimary,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.person_off_rounded,
+                          size: 56,
+                          color: subtextColor,
                         ),
-                      ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No se pudo cargar el perfil',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: textColor,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Verifica tu conexi\\u00f3n a internet o intenta nuevamente',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 13, color: subtextColor),
+                        ),
+                        const SizedBox(height: 20),
+                        ElevatedButton.icon(
+                          onPressed: _load,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Reintentar'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: colors.primary,
+                            foregroundColor: colors.onPrimary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-            )
-          : SeasonalParticlesOverlay(
-              child: RefreshIndicator(
-                onRefresh: () => _load(silent: true),
-                color: colors.primary,
-                child: isPrivateAndLocked
-                    ? CustomScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        slivers: [
-                          SliverToBoxAdapter(
-                            child: _buildHeaderCard(
-                              colors: colors,
-                              cardBg: cardBg,
-                              textColor: textColor,
-                              subtextColor: subtextColor,
-                              isOwn: isOwn,
-                              isAdmin: isAdmin,
-                              isLocked: true,
+                  ),
+                )
+              : RefreshIndicator(
+                  onRefresh: () => _load(silent: true),
+                  color: colors.primary,
+                  child: isPrivateAndLocked
+                      ? CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: _buildHeaderCard(
+                                colors: colors,
+                                cardBg: cardBg,
+                                textColor: textColor,
+                                subtextColor: subtextColor,
+                                isOwn: isOwn,
+                                isAdmin: isAdmin,
+                                isLocked: true,
+                              ),
                             ),
-                          ),
-                          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                        ],
-                      )
-                    : CustomScrollView(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        controller: _profileScrollController,
-                        slivers: [
-                          SliverToBoxAdapter(
-                            child: _buildHeaderCard(
-                              colors: colors,
-                              cardBg: cardBg,
-                              textColor: textColor,
-                              subtextColor: subtextColor,
-                              isOwn: isOwn,
-                              isAdmin: isAdmin,
-                              isLocked: false,
+                            const SliverToBoxAdapter(
+                                child: SizedBox(height: 24)),
+                          ],
+                        )
+                      : CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          controller: _profileScrollController,
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: _buildHeaderCard(
+                                colors: colors,
+                                cardBg: cardBg,
+                                textColor: textColor,
+                                subtextColor: subtextColor,
+                                isOwn: isOwn,
+                                isAdmin: isAdmin,
+                                isLocked: false,
+                              ),
                             ),
-                          ),
-                          SliverToBoxAdapter(
-                            key: _profilePostsSectionKey,
-                            child: SizedBox(
-                              height: 60,
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  8,
-                                  16,
-                                  8,
-                                ),
-                                child: Row(
-                                  children: [
-                                    _profileFilterChip(
-                                      'todos',
-                                      'Publicaciones',
-                                      Icons.grid_on_rounded,
-                                      colors,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    _profileFilterChip(
-                                      'virales',
-                                      'Populares',
-                                      Icons.trending_up_rounded,
-                                      colors,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    _profileFilterChip(
-                                      'multimedia',
-                                      'Multimedia',
-                                      Icons.photo_library_outlined,
-                                      colors,
-                                    ),
-                                    if (isOwn) ...[
+                            SliverToBoxAdapter(
+                              key: _profilePostsSectionKey,
+                              child: SizedBox(
+                                height: 60,
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    8,
+                                    16,
+                                    8,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      _profileFilterChip(
+                                        'todos',
+                                        'Publicaciones',
+                                        Icons.grid_on_rounded,
+                                        colors,
+                                      ),
                                       const SizedBox(width: 8),
                                       _profileFilterChip(
-                                        'bookmarks',
-                                        'Guardados',
-                                        Icons.bookmark_border_rounded,
+                                        'virales',
+                                        'Populares',
+                                        Icons.trending_up_rounded,
                                         colors,
-                                        onTap: _openBookmarks,
                                       ),
+                                      const SizedBox(width: 8),
+                                      _profileFilterChip(
+                                        'multimedia',
+                                        'Multimedia',
+                                        Icons.photo_library_outlined,
+                                        colors,
+                                      ),
+                                      if (isOwn) ...[
+                                        const SizedBox(width: 8),
+                                        _profileFilterChip(
+                                          'bookmarks',
+                                          'Guardados',
+                                          Icons.bookmark_border_rounded,
+                                          colors,
+                                          onTap: _openBookmarks,
+                                        ),
+                                      ],
                                     ],
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          if (_postsLoading && _posts.isEmpty)
-                            SliverToBoxAdapter(
-                              child: _buildProfilePostsSkeleton(colors),
-                            )
-                          else if (_postsLoadError != null && _posts.isEmpty)
-                            SliverToBoxAdapter(
-                              child: _buildProfilePostsError(colors),
-                            )
-                          else if (displayedPosts.isEmpty)
-                            SliverToBoxAdapter(
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  24,
-                                  26,
-                                  24,
-                                  42,
-                                ),
-                                child: Column(
-                                  children: [
-                                    Icon(
-                                      _profileFilter == 'multimedia'
-                                          ? Icons.photo_library_outlined
-                                          : Icons.forum_outlined,
-                                      size: 42,
-                                      color: subtextColor,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      _profileFilter == 'multimedia'
-                                          ? 'Aún no hay contenido multimedia'
-                                          : (isOwn
+                            if (_postsLoading && _posts.isEmpty)
+                              SliverToBoxAdapter(
+                                child: _buildProfilePostsSkeleton(colors),
+                              )
+                            else if (_postsLoadError != null && _posts.isEmpty)
+                              SliverToBoxAdapter(
+                                child: _buildProfilePostsError(colors),
+                              )
+                            else if (displayedPosts.isEmpty)
+                              SliverToBoxAdapter(
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    24,
+                                    26,
+                                    24,
+                                    42,
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Icon(
+                                        _profileFilter == 'multimedia'
+                                            ? Icons.photo_library_outlined
+                                            : Icons.forum_outlined,
+                                        size: 42,
+                                        color: subtextColor,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        _profileFilter == 'multimedia'
+                                            ? 'Aún no hay contenido multimedia'
+                                            : (isOwn
                                                 ? 'Tu perfil empieza aquí'
                                                 : 'Aún no hay publicaciones'),
-                                      style: TextStyle(
-                                        color: textColor,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
+                                        style: TextStyle(
+                                          color: textColor,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                        textAlign: TextAlign.center,
                                       ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      _profileFilter == 'multimedia'
-                                          ? 'Las fotos y vídeos aparecerán en esta sección.'
-                                          : (isOwn
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        _profileFilter == 'multimedia'
+                                            ? 'Las fotos y vídeos aparecerán en esta sección.'
+                                            : (isOwn
                                                 ? 'Comparte una idea para empezar la conversación.'
                                                 : 'Cuando publique, sus posts aparecerán aquí.'),
-                                      style: TextStyle(
-                                        color: subtextColor,
-                                        fontSize: 13,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                    if (_postsHasMore)
-                                      TextButton(
-                                        onPressed: _postsLoading
-                                            ? null
-                                            : () => _loadPosts(loadMore: true),
-                                        child: Text(
-                                          _postsLoading
-                                              ? 'Cargando…'
-                                              : 'Cargar más publicaciones',
+                                        style: TextStyle(
+                                          color: subtextColor,
+                                          fontSize: 13,
                                         ),
+                                        textAlign: TextAlign.center,
                                       ),
-                                  ],
+                                      if (_postsHasMore)
+                                        TextButton(
+                                          onPressed: _postsLoading
+                                              ? null
+                                              : () =>
+                                                  _loadPosts(loadMore: true),
+                                          child: Text(
+                                            _postsLoading
+                                                ? 'Cargando…'
+                                                : 'Cargar más publicaciones',
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            else
+                              SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, index) {
+                                    if (index == displayedPosts.length) {
+                                      return Padding(
+                                        padding: const EdgeInsets.all(18),
+                                        child: Center(
+                                          child: _postsLoading
+                                              ? const CircularProgressIndicator()
+                                              : TextButton(
+                                                  onPressed: () => _loadPosts(
+                                                      loadMore: true),
+                                                  child: Text(
+                                                    _postsLoadError == null
+                                                        ? 'Cargar más publicaciones'
+                                                        : 'Reintentar carga',
+                                                  ),
+                                                ),
+                                        ),
+                                      );
+                                    }
+                                    final post = displayedPosts[index];
+                                    return PostCard(
+                                      key: ValueKey(post.id),
+                                      post: post,
+                                      currentUser: _user,
+                                      onLikeToggled: () =>
+                                          _toggleProfilePostLike(post),
+                                      onDeleted: _load,
+                                    );
+                                  },
+                                  childCount: displayedPosts.length +
+                                      (_postsHasMore ? 1 : 0),
                                 ),
                               ),
-                            )
-                          else
-                            SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) {
-                                  if (index == displayedPosts.length) {
-                                    return Padding(
-                                      padding: const EdgeInsets.all(18),
-                                      child: Center(
-                                        child: _postsLoading
-                                            ? const CircularProgressIndicator()
-                                            : TextButton(
-                                                onPressed: () =>
-                                                    _loadPosts(loadMore: true),
-                                                child: Text(
-                                                  _postsLoadError == null
-                                                      ? 'Cargar más publicaciones'
-                                                      : 'Reintentar carga',
-                                                ),
-                                              ),
-                                      ),
-                                    );
-                                  }
-                                  final post = displayedPosts[index];
-                                  return PostCard(
-                                    key: ValueKey(post.id),
-                                    post: post,
-                                    currentUser: _user,
-                                    onLikeToggled: () =>
-                                        _toggleProfilePostLike(post),
-                                    onDeleted: _load,
-                                  );
-                                },
-                                childCount:
-                                    displayedPosts.length +
-                                    (_postsHasMore ? 1 : 0),
-                              ),
-                            ),
-                          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                        ],
-                      ),
-              ),
-            ),
+                            const SliverToBoxAdapter(
+                                child: SizedBox(height: 24)),
+                          ],
+                        ),
+                ),
     );
   }
 }

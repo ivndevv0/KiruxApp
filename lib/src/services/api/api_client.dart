@@ -17,8 +17,12 @@ class ApiClient {
 
   static Future<http.Response> authenticatedRequest(
       Future<http.Response> Function(Map<String, String>) send,
-      {bool json = true}) async {
+      {bool json = true,
+      String? expectedUserId}) async {
     final owner = await currentUserId;
+    if (expectedUserId != null && expectedUserId != owner) {
+      throw StateError('La cuenta ha cambiado');
+    }
     final headers = await authHeaders(json: json);
     if (owner != await currentUserId) throw StateError("La cuenta ha cambiado");
     var response = await send(headers);

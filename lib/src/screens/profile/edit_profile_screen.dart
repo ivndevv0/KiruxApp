@@ -236,6 +236,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
 
   Future<void> _save() async {
     if (_isSaving) return;
+    final auth = context.read<AuthService>();
+    if (auth.currentUserId != widget.user.id) return;
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _isSaving = true;
@@ -291,6 +293,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           _uploadProgress = null;
         });
       }
+      if (!mounted || auth.currentUserId != widget.user.id) return;
       await ApiService.updateProfile(
         fullName: _nameCtrl.text.trim(),
         username: _userCtrl.text.trim().toLowerCase(),
@@ -307,7 +310,6 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       );
 
       if (!mounted) return;
-      final auth = Provider.of<AuthService>(context, listen: false);
       var profileRefreshFailed = false;
       try {
         await auth.refreshProfile();

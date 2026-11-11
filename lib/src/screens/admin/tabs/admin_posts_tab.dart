@@ -97,7 +97,8 @@ class _PostsTabState extends State<AdminPostsTab>
   }
 
   bool _isAnonymous(Map<String, dynamic> p) {
-    return p['is_anonymous'] == true || p['isAnonymous'] == true ||
+    return p['is_anonymous'] == true ||
+        p['isAnonymous'] == true ||
         (p['content']?.toString().contains('[ANONYMOUS]') ?? false);
   }
 
@@ -130,34 +131,28 @@ class _PostsTabState extends State<AdminPostsTab>
         list = list.where(_isAnonymous).toList();
         break;
       case 'most_liked':
-        list.sort((a, b) =>
-            ((b['likeCount'] as int?) ?? 0)
-                .compareTo((a['likeCount'] as int?) ?? 0));
+        list.sort((a, b) => ((b['likeCount'] as int?) ?? 0)
+            .compareTo((a['likeCount'] as int?) ?? 0));
         break;
       case 'most_commented':
-        list.sort((a, b) =>
-            ((b['commentCount'] as int?) ?? 0)
-                .compareTo((a['commentCount'] as int?) ?? 0));
+        list.sort((a, b) => ((b['commentCount'] as int?) ?? 0)
+            .compareTo((a['commentCount'] as int?) ?? 0));
         break;
       case 'oldest':
         list.sort((a, b) {
-          final da =
-              DateTime.tryParse(a['created_at']?.toString() ?? '') ??
-                  DateTime.now();
-          final db2 =
-              DateTime.tryParse(b['created_at']?.toString() ?? '') ??
-                  DateTime.now();
+          final da = DateTime.tryParse(a['created_at']?.toString() ?? '') ??
+              DateTime.now();
+          final db2 = DateTime.tryParse(b['created_at']?.toString() ?? '') ??
+              DateTime.now();
           return da.compareTo(db2);
         });
         break;
       case 'newest':
         list.sort((a, b) {
-          final da =
-              DateTime.tryParse(a['created_at']?.toString() ?? '') ??
-                  DateTime.now();
-          final db2 =
-              DateTime.tryParse(b['created_at']?.toString() ?? '') ??
-                  DateTime.now();
+          final da = DateTime.tryParse(a['created_at']?.toString() ?? '') ??
+              DateTime.now();
+          final db2 = DateTime.tryParse(b['created_at']?.toString() ?? '') ??
+              DateTime.now();
           return db2.compareTo(da);
         });
         break;
@@ -213,13 +208,14 @@ class _PostsTabState extends State<AdminPostsTab>
                   style: TextStyle(color: _text, fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(ctx);
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => ProfileScreen(userId: authorId)));
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => ProfileScreen(userId: authorId)));
               },
             ),
             ListTile(
-              leading:
-                  const Icon(Icons.timer_outlined, color: Colors.orange),
+              leading: const Icon(Icons.timer_outlined, color: Colors.orange),
               title: const Text('Banear por 1 hora',
                   style: TextStyle(color: _text, fontWeight: FontWeight.w600)),
               onTap: () async {
@@ -264,8 +260,7 @@ class _PostsTabState extends State<AdminPostsTab>
                     hours: 999999, targetUsername: authorUsername);
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content:
-                        Text('@$authorUsername baneado permanentemente'),
+                    content: Text('@$authorUsername baneado permanentemente'),
                     backgroundColor: Colors.red,
                     behavior: SnackBarBehavior.floating,
                   ));
@@ -306,9 +301,7 @@ class _PostsTabState extends State<AdminPostsTab>
               SizedBox(width: 8),
               Text('Eliminar Publicación',
                   style: TextStyle(
-                      color: _text,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800)),
+                      color: _text, fontSize: 16, fontWeight: FontWeight.w800)),
             ],
           ),
           content: Column(
@@ -461,8 +454,7 @@ class _PostsTabState extends State<AdminPostsTab>
                         if (createdAt != null)
                           Text(
                             _formatFullDate(createdAt),
-                            style:
-                                const TextStyle(color: _sub, fontSize: 11),
+                            style: const TextStyle(color: _sub, fontSize: 11),
                           ),
                       ],
                     ),
@@ -488,8 +480,7 @@ class _PostsTabState extends State<AdminPostsTab>
                     _typeBadge('📸 Foto', const Color(0xFF007AFF)),
                   if (hasPollContent)
                     _typeBadge('📊 Encuesta', const Color(0xFF8B5CF6)),
-                  if (isAnon)
-                    _typeBadge('🎭 Anónimo', const Color(0xFF94A3B8)),
+                  if (isAnon) _typeBadge('🎭 Anónimo', const Color(0xFF94A3B8)),
                 ],
               ),
               if (cleanedContent.isNotEmpty) ...[
@@ -536,7 +527,8 @@ class _PostsTabState extends State<AdminPostsTab>
                     _statItem(Icons.chat_bubble_rounded, Colors.blueAccent,
                         '$comments', 'Comentarios'),
                     Container(width: 1, height: 30, color: _border),
-                    _statItem(Icons.tag_rounded, _sub, '#${postId.substring(0, 8)}', 'Post ID'),
+                    _statItem(Icons.tag_rounded, _sub,
+                        '#${postId.substring(0, 8)}', 'Post ID'),
                   ],
                 ),
               ),
@@ -547,8 +539,11 @@ class _PostsTabState extends State<AdminPostsTab>
                     child: OutlinedButton.icon(
                       onPressed: () {
                         Navigator.pop(ctx);
-                        _showCommentsModal(postId,
-                            cleanedContent.isNotEmpty ? cleanedContent : '@$authorUsername');
+                        _showCommentsModal(
+                            postId,
+                            cleanedContent.isNotEmpty
+                                ? cleanedContent
+                                : '@$authorUsername');
                       },
                       icon: const Icon(Icons.chat_bubble_outline_rounded,
                           size: 16),
@@ -645,8 +640,8 @@ class _PostsTabState extends State<AdminPostsTab>
     final int totalPhotos = _posts.where(_hasImage).length;
     final int totalPolls = _posts.where(_hasPoll).length;
     final int totalAnon = _posts.where(_isAnonymous).length;
-    final int totalLikes = _posts.fold<int>(
-        0, (sum, p) => sum + ((p['likeCount'] as int?) ?? 0));
+    final int totalLikes =
+        _posts.fold<int>(0, (sum, p) => sum + ((p['likeCount'] as int?) ?? 0));
     final int totalComments = _posts.fold<int>(
         0, (sum, p) => sum + ((p['commentCount'] as int?) ?? 0));
 
@@ -666,14 +661,14 @@ class _PostsTabState extends State<AdminPostsTab>
               const SizedBox(height: 8),
               Row(
                 children: [
-                  _statCard('Posts', '${_posts.length}',
-                      Icons.article_rounded, AppTheme.primaryColor),
+                  _statCard('Posts', '${_posts.length}', Icons.article_rounded,
+                      AppTheme.primaryColor),
                   const SizedBox(width: 6),
-                  _statCard('Fotos', '$totalPhotos',
-                      Icons.image_rounded, const Color(0xFF007AFF)),
+                  _statCard('Fotos', '$totalPhotos', Icons.image_rounded,
+                      const Color(0xFF007AFF)),
                   const SizedBox(width: 6),
-                  _statCard('Encuestas', '$totalPolls',
-                      Icons.poll_rounded, const Color(0xFF8B5CF6)),
+                  _statCard('Encuestas', '$totalPolls', Icons.poll_rounded,
+                      const Color(0xFF8B5CF6)),
                   const SizedBox(width: 6),
                   _statCard('Anónimos', '$totalAnon',
                       Icons.visibility_off_rounded, const Color(0xFF94A3B8)),
@@ -692,7 +687,6 @@ class _PostsTabState extends State<AdminPostsTab>
             ],
           ),
         ),
-
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
           child: TextField(
@@ -723,44 +717,38 @@ class _PostsTabState extends State<AdminPostsTab>
                   borderSide: const BorderSide(color: _border)),
               focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide:
-                      const BorderSide(color: AppTheme.primaryColor)),
+                  borderSide: const BorderSide(color: AppTheme.primaryColor)),
             ),
           ),
         ),
-
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           child: Row(
             children: [
-              _filterChip('Todos (${_posts.length})', 'all',
-                  Icons.apps_rounded),
+              _filterChip(
+                  'Todos (${_posts.length})', 'all', Icons.apps_rounded),
               const SizedBox(width: 6),
-              _filterChip('📸 Fotos ($totalPhotos)', 'photos',
-                  Icons.image_rounded),
+              _filterChip(
+                  '📸 Fotos ($totalPhotos)', 'photos', Icons.image_rounded),
               const SizedBox(width: 6),
-              _filterChip('📊 Encuestas ($totalPolls)', 'polls',
-                  Icons.poll_rounded),
+              _filterChip(
+                  '📊 Encuestas ($totalPolls)', 'polls', Icons.poll_rounded),
               const SizedBox(width: 6),
               _filterChip('🎭 Anónimos ($totalAnon)', 'anonymous',
                   Icons.visibility_off_rounded),
               const SizedBox(width: 6),
-              _filterChip('🔥 Más Likes', 'most_liked',
-                  Icons.favorite_rounded),
+              _filterChip('🔥 Más Likes', 'most_liked', Icons.favorite_rounded),
               const SizedBox(width: 6),
               _filterChip('💬 Más Comentados', 'most_commented',
                   Icons.chat_bubble_rounded),
               const SizedBox(width: 6),
-              _filterChip('⚡ Más Recientes', 'newest',
-                  Icons.bolt_rounded),
+              _filterChip('⚡ Más Recientes', 'newest', Icons.bolt_rounded),
               const SizedBox(width: 6),
-              _filterChip('🕰️ Más Antiguos', 'oldest',
-                  Icons.history_rounded),
+              _filterChip('🕰️ Más Antiguos', 'oldest', Icons.history_rounded),
             ],
           ),
         ),
-
         if (!_isLoading)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -786,12 +774,11 @@ class _PostsTabState extends State<AdminPostsTab>
               ],
             ),
           ),
-
         Expanded(
           child: _isLoading
               ? const Center(
-                  child: CircularProgressIndicator(
-                      color: AppTheme.primaryColor))
+                  child:
+                      CircularProgressIndicator(color: AppTheme.primaryColor))
               : RefreshIndicator(
                   onRefresh: _load,
                   color: AppTheme.primaryColor,
@@ -801,11 +788,9 @@ class _PostsTabState extends State<AdminPostsTab>
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.inbox_rounded,
-                                  color: _sub.withValues(alpha: 0.5),
-                                  size: 48),
+                                  color: _sub.withValues(alpha: 0.5), size: 48),
                               const SizedBox(height: 12),
-                              const Text(
-                                  'No hay publicaciones que coincidan',
+                              const Text('No hay publicaciones que coincidan',
                                   style: TextStyle(color: _sub)),
                             ],
                           ),
@@ -823,19 +808,16 @@ class _PostsTabState extends State<AdminPostsTab>
                                     p['content']?.toString() ?? '');
                                 final user = (p['profiles'] as Map?) ?? {};
                                 final uname =
-                                    user['username']?.toString() ??
-                                        'usuario';
+                                    user['username']?.toString() ?? 'usuario';
                                 _showCommentsModal(p['id'].toString(),
                                     content.isNotEmpty ? content : '@$uname');
                               },
                               onAuthor: () {
                                 final p = list[i];
                                 final user = (p['profiles'] as Map?) ?? {};
-                                final authorId =
-                                    p['user_id']?.toString() ?? '';
+                                final authorId = p['user_id']?.toString() ?? '';
                                 final uname =
-                                    user['username']?.toString() ??
-                                        'usuario';
+                                    user['username']?.toString() ?? 'usuario';
                                 if (authorId.isNotEmpty) {
                                   _showAuthorOptionsModal(authorId, uname);
                                 }
@@ -843,10 +825,9 @@ class _PostsTabState extends State<AdminPostsTab>
                               onDelete: () {
                                 final p = list[i];
                                 final user = (p['profiles'] as Map?) ?? {};
-                                final uname =
-                                    user['username']?.toString();
-                                _showDeleteWithReason(p['id'].toString(),
-                                    uname, p['content']?.toString());
+                                final uname = user['username']?.toString();
+                                _showDeleteWithReason(p['id'].toString(), uname,
+                                    p['content']?.toString());
                               },
                               cleanContent: _cleanContent,
                               hasPoll: _hasPoll,
@@ -896,9 +877,8 @@ class _PostsTabState extends State<AdminPostsTab>
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: active
-              ? AppTheme.primaryColor.withValues(alpha: 0.15)
-              : _surface,
+          color:
+              active ? AppTheme.primaryColor.withValues(alpha: 0.15) : _surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
               color: active ? AppTheme.primaryColor : _border, width: 1.5),
@@ -916,14 +896,23 @@ class _PostsTabState extends State<AdminPostsTab>
 
   String _formatFullDate(DateTime d) {
     final months = [
-      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-      'jul', 'ago', 'sep', 'oct', 'nov', 'dic'
+      'ene',
+      'feb',
+      'mar',
+      'abr',
+      'may',
+      'jun',
+      'jul',
+      'ago',
+      'sep',
+      'oct',
+      'nov',
+      'dic'
     ];
     final local = d.toLocal();
     return '${local.day} ${months[local.month - 1]} ${local.year} · ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
   }
 }
-
 
 class _PostCard extends StatelessWidget {
   final Map<String, dynamic> post;
@@ -958,8 +947,18 @@ class _PostCard extends StatelessWidget {
     if (diff.inHours < 24) return '${diff.inHours}h';
     if (diff.inDays < 7) return '${diff.inDays}d';
     final months = [
-      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-      'jul', 'ago', 'sep', 'oct', 'nov', 'dic'
+      'ene',
+      'feb',
+      'mar',
+      'abr',
+      'may',
+      'jun',
+      'jul',
+      'ago',
+      'sep',
+      'oct',
+      'nov',
+      'dic'
     ];
     return '${d.toLocal().day} ${months[d.toLocal().month - 1]}';
   }
@@ -1009,9 +1008,8 @@ class _PostCard extends StatelessWidget {
                       child: Text(
                         anonymous ? '?' : authorUsername[0].toUpperCase(),
                         style: TextStyle(
-                          color: anonymous
-                              ? Colors.grey
-                              : AppTheme.primaryColor,
+                          color:
+                              anonymous ? Colors.grey : AppTheme.primaryColor,
                           fontWeight: FontWeight.w800,
                           fontSize: 15,
                         ),
@@ -1037,19 +1035,19 @@ class _PostCard extends StatelessWidget {
                             if (createdAt != null)
                               Text(
                                 _relativeTime(createdAt),
-                                style: const TextStyle(
-                                    color: _sub, fontSize: 11),
+                                style:
+                                    const TextStyle(color: _sub, fontSize: 11),
                               ),
                             const SizedBox(width: 6),
                             if (hasImg)
-                              _miniTag('📸', const Color(0xFF007AFF)),
+                              _miniTag('Foto', const Color(0xFF007AFF)),
                             if (hasPollContent) ...[
                               const SizedBox(width: 4),
-                              _miniTag('📊', const Color(0xFF8B5CF6)),
+                              _miniTag('Encuesta', const Color(0xFF8B5CF6)),
                             ],
                             if (anonymous) ...[
                               const SizedBox(width: 4),
-                              _miniTag('🎭', const Color(0xFF94A3B8)),
+                              _miniTag('Anónima', const Color(0xFF94A3B8)),
                             ],
                           ],
                         ),
@@ -1059,14 +1057,13 @@ class _PostCard extends StatelessWidget {
                   _iconBtn(Icons.chat_bubble_outline_rounded, _sub,
                       'Comentarios', onComments),
                   if (!anonymous && authorId.isNotEmpty)
-                    _iconBtn(Icons.person_outline_rounded, const Color(0xFF007AFF),
-                        'Autor', onAuthor),
+                    _iconBtn(Icons.person_outline_rounded,
+                        const Color(0xFF007AFF), 'Autor', onAuthor),
                   _iconBtn(Icons.delete_outline_rounded, Colors.redAccent,
                       'Eliminar', onDelete),
                 ],
               ),
             ),
-
             if (clean.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -1076,7 +1073,6 @@ class _PostCard extends StatelessWidget {
                       color: Color(0xFFCBD5E1), fontSize: 13, height: 1.5),
                 ),
               ),
-
             if (imageUrl != null && imageUrl.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -1091,13 +1087,12 @@ class _PostCard extends StatelessWidget {
                   ),
                 ),
               ),
-
             if (hasPollContent)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
                     color: const Color(0xFF8B5CF6).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
@@ -1119,13 +1114,12 @@ class _PostCard extends StatelessWidget {
                   ),
                 ),
               ),
-
             Container(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
               decoration: BoxDecoration(
                 color: Colors.black.withValues(alpha: 0.15),
-                borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(16)),
+                borderRadius:
+                    const BorderRadius.vertical(bottom: Radius.circular(16)),
               ),
               child: Row(
                 children: [
@@ -1163,14 +1157,14 @@ class _PostCard extends StatelessWidget {
     );
   }
 
-  Widget _miniTag(String emoji, Color color) {
+  Widget _miniTag(String label, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(emoji, style: const TextStyle(fontSize: 10)),
+      child: Text(label, style: const TextStyle(fontSize: 10)),
     );
   }
 
@@ -1186,12 +1180,10 @@ class _PostCard extends StatelessWidget {
   }
 }
 
-
 class _AdminCommentsSheet extends StatefulWidget {
   final String postId;
   final String postTitle;
-  const _AdminCommentsSheet(
-      {required this.postId, required this.postTitle});
+  const _AdminCommentsSheet({required this.postId, required this.postTitle});
 
   @override
   State<_AdminCommentsSheet> createState() => _AdminCommentsSheetState();
@@ -1227,8 +1219,7 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: _surface,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Eliminar comentario',
             style: TextStyle(color: _text, fontWeight: FontWeight.bold)),
         content: const Text(
@@ -1315,8 +1306,8 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
           Expanded(
             child: _isLoading
                 ? const Center(
-                    child: CircularProgressIndicator(
-                        color: AppTheme.primaryColor))
+                    child:
+                        CircularProgressIndicator(color: AppTheme.primaryColor))
                 : _comments.isEmpty
                     ? const Center(
                         child: Text('Esta publicación no tiene comentarios',
@@ -1325,9 +1316,8 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
                         itemCount: _comments.length,
                         itemBuilder: (ctx, i) {
                           final c = _comments[i];
-                          final username = c.username.isNotEmpty
-                              ? c.username
-                              : 'usuario';
+                          final username =
+                              c.username.isNotEmpty ? c.username : 'usuario';
                           final text = c.content;
                           final commentId = c.id;
 
@@ -1346,8 +1336,7 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
                                   radius: 14,
                                   backgroundColor: AppTheme.primaryColor
                                       .withValues(alpha: 0.2),
-                                  child: Text(
-                                      username[0].toUpperCase(),
+                                  child: Text(username[0].toUpperCase(),
                                       style: const TextStyle(
                                           color: AppTheme.primaryColor,
                                           fontWeight: FontWeight.bold,
@@ -1372,10 +1361,8 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
                                   ),
                                 ),
                                 IconButton(
-                                  icon: const Icon(
-                                      Icons.delete_outline_rounded,
-                                      color: Colors.redAccent,
-                                      size: 18),
+                                  icon: const Icon(Icons.delete_outline_rounded,
+                                      color: Colors.redAccent, size: 18),
                                   onPressed: () => _deleteComment(commentId),
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(

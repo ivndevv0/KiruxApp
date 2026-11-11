@@ -1225,8 +1225,12 @@ class ApiService {
     bool? allowTagging,
     String? dmPrivacy,
   }) async {
-    final headers = await _authHeaders();
+    final userId = await ApiClient.currentUserId;
+    if (userId == null || userId.isEmpty) {
+      throw StateError('Inicia sesión para editar el perfil');
+    }
     final body = <String, dynamic>{
+      'userId': userId,
       'fullName': fullName,
       'username': username,
       if (email != null) 'email': email.trim().toLowerCase(),
@@ -1242,13 +1246,15 @@ class ApiService {
       if (allowTagging != null) 'allowTagging': allowTagging,
       if (dmPrivacy != null) 'dmPrivacy': dmPrivacy,
     };
-    final resp = await http
-        .post(
-          Uri.parse('$_base/api/profiles/update'),
-          headers: headers,
-          body: jsonEncode(body),
-        )
-        .timeout(const Duration(seconds: 15));
+    final resp = await ApiClient.authenticatedRequest((headers) {
+      return http
+          .post(
+            Uri.parse('$_base/api/profiles/update'),
+            headers: {...headers, 'x-user-id': userId},
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 15));
+    }, expectedUserId: userId);
     if (resp.statusCode != 200) {
       final err = jsonDecode(resp.body) as Map?;
       throw Exception(err?['error'] ?? 'Error al actualizar perfil');
@@ -2053,8 +2059,9 @@ class ApiService {
         isPrivate: isPrivate,
       );
 
-  static Future<Map<String, dynamic>> joinCommunity(String communityId) =>
-      CommunitiesApi.joinCommunity(communityId);
+  static Future<Map<String, dynamic>> joinCommunity(String communityId,
+          {bool joining = true}) =>
+      CommunitiesApi.joinCommunity(communityId, joining: joining);
 
   static Future<List<PostModel>> getCommunityPosts(String communityId,
           {int limit = 20,
@@ -2630,6 +2637,13 @@ class ApiService {
       final prefix = bucket == AppConfig.bucketStickers ? 'sticker' : 'profile';
       final fileName =
           '${prefix}_${DateTime.now().millisecondsSinceEpoch}$extension';
+      final userId = await ApiClient.currentUserId;
+      final isProfileImage = bucket == AppConfig.bucketAvatars ||
+          bucket == AppConfig.bucketBanners;
+      if (isProfileImage && (userId == null || userId.isEmpty)) {
+        throw const MediaUploadException(
+            'Inicia sesión para cambiar la imagen.');
+      }
       final uri = Uri.parse('$_base/api/upload')
           .replace(queryParameters: {'bucket': bucket});
 
@@ -2638,6 +2652,7 @@ class ApiService {
           uri,
           data: dio.FormData.fromMap({
             'bucket': bucket,
+            if (isProfileImage) 'userId': userId,
             'file': dio.MultipartFile.fromBytes(
               bytes,
               filename: fileName,
@@ -2645,7 +2660,10 @@ class ApiService {
             ),
           }),
           options: dio.Options(
-            headers: headers,
+            headers: {
+              ...headers,
+              if (isProfileImage && userId != null) 'x-user-id': userId
+            },
             contentType: 'multipart/form-data',
             validateStatus: (status) => status != null && status < 600,
           ),
@@ -2656,7 +2674,7 @@ class ApiService {
             ? result.data as String
             : jsonEncode(result.data ?? <String, dynamic>{});
         return http.Response(body, result.statusCode ?? 500);
-      }, json: false);
+      }, json: false, expectedUserId: userId);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;

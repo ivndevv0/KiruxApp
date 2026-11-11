@@ -180,6 +180,7 @@ class CommunityModel {
     bool? isOwner,
     bool? isAdminOrOwner,
     String? userRole,
+    bool clearUserRole = false,
     DateTime? createdAt,
     DateTime? updatedAt,
     List<CommunityMemberModel>? recentMembers,
@@ -205,7 +206,7 @@ class CommunityModel {
       isMember: isMember ?? this.isMember,
       isOwner: isOwner ?? this.isOwner,
       isAdminOrOwner: isAdminOrOwner ?? this.isAdminOrOwner,
-      userRole: userRole ?? this.userRole,
+      userRole: clearUserRole ? null : userRole ?? this.userRole,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       recentMembers: recentMembers ?? this.recentMembers,
@@ -257,10 +258,11 @@ class CommunityModel {
           _communityJsonBool(json['chat_enabled'] ?? json['chatEnabled']),
       newsEnabled:
           _communityJsonBool(json['news_enabled'] ?? json['newsEnabled']),
-      isMember: _communityJsonBool(json['is_member']),
+      isMember: _communityJsonBool(
+          json['is_member'] ?? json['isMember'] ?? json['joined']),
       isOwner: owner,
       isAdminOrOwner: adminOrOwner,
-      userRole: json['user_role']?.toString(),
+      userRole: (json['user_role'] ?? json['userRole'])?.toString(),
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString())
           : null,
