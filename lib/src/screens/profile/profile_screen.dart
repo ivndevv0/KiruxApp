@@ -1340,10 +1340,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   color: Color(0xFFB68CFF),
                                 )
                               else if (user.staffRole == StaffRole.owner)
-                                const _ProfileBadgeChip(
-                                  label: 'PROPIETARIO',
-                                  icon: Icons.workspace_premium_rounded,
-                                  color: Color(0xFFFFC857),
+                                const Padding(
+                                  padding: EdgeInsets.all(4),
+                                  child: FounderCrown(),
                                 )
                               else if (user.staffRole == StaffRole.admin)
                                 const _ProfileBadgeChip(
