@@ -1,0 +1,57 @@
+name: kirux
+description: Kirux Social Media App
+publish_to: 'none'
+version: 0.5.0+6282
+
+environment:
+  sdk: '>=2.19.0 <4.0.0'
+  flutter: ">=3.10.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  shared_preferences: ^2.2.0
+  flutter_secure_storage: ^11.2.0
+  image_picker: ^1.0.0
+  provider: ^6.1.0
+  flutter_local_notifications: ^22.3.0
+  firebase_core: ^4.14.0
+  firebase_messaging: ^16.6.0
+  http: ^1.2.0
+  http_parser: ^4.0.2
+  share_plus: ^13.2.1
+  package_info_plus: ^10.2.1
+  permission_handler: ^11.4.0
+  open_filex: ^4.5.0
+  path_provider: ^2.1.0
+  dio: ^5.4.0
+  crypto: ^3.0.6
+  url_launcher: ^6.3.1
+  cached_network_image: ^3.3.1
+  flutter_cache_manager: ^3.4.1
+  web_socket_channel: ^3.0.1
+  video_player: ^2.14.0
+  visibility_detector: ^0.4.0+2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    - assets/images/favicon.png
+    - assets/images/profile-cover.png
+    - assets/images/kirux-halloween-loop.gif
+    - assets/images/kirux-original-loop.gif
+
+flutter_launcher_icons:
+  android: false
+  ios: true
+  remove_alpha_ios: true
+  image_path: "assets/images/favicon.png"

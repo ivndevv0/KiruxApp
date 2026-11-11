@@ -1,0 +1,150 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kirux/src/models/system/update_model.dart';
+import 'package:kirux/src/services/system/update_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  test('la lista de espejos usa solo HTTPS y descarta duplicados', () {
+    final urls = UpdateService.apkCandidateUrls(
+      primaryUrl: 'https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk',
+    );
+
+    expect(urls.first, 'https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk');
+    expect(urls,
+        contains('https://node1.flamehosting.es/kirux/uploads/apps/Kirux-Android.apk'));
+    expect(urls.every((url) => url.startsWith('https://')), isTrue);
+    expect(urls,
+        contains('https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk'));
+    expect(urls.toSet().length, urls.length);
+  });
+
+  test('resuelve rutas relativas del manifiesto contra el backend', () {
+    final urls = UpdateService.apkCandidateUrls(
+      primaryUrl: '/uploads/releases/Kirux-Android.apk',
+    );
+
+    expect(urls.first,
+        'https://node1.flamehosting.es/kirux/uploads/releases/Kirux-Android.apk');
+  });
+
+  test('ignora URLs inválidas o vacías del manifiesto', () {
+    final urls = UpdateService.apkCandidateUrls(primaryUrl: '   ');
+
+    expect(urls.contains(''), isFalse);
+    expect(urls, isNotEmpty);
+  });
+
+  test('el último espejo que funcionó se intenta primero para la misma build',
+      () async {
+    SharedPreferences.setMockInitialValues({
+      UpdateService.prefKeyLastGoodApkUrl:
+          'https://node1.flamehosting.es/kirux/uploads/apps/Kirux-Android.apk|155',
+    });
+
+    final urls = await UpdateService.buildApkCandidates(
+      primaryUrl: 'https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk',
+      versionCode: 155,
+    );
+
+    expect(urls.first,
+        'https://node1.flamehosting.es/kirux/uploads/apps/Kirux-Android.apk');
+  });
+
+  test('no prioriza un espejo guardado del servidor retirado', () async {
+    SharedPreferences.setMockInitialValues({
+      UpdateService.prefKeyLastGoodApkUrl:
+          'https://db.kirux.eu/uploads/apps/Kirux-Android.apk|4235',
+    });
+
+    final urls = await UpdateService.buildApkCandidates(
+      primaryUrl: 'https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk',
+      versionCode: 4235,
+    );
+
+    expect(urls.first, 'https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk');
+    expect(urls.any((url) => url.contains('db.kirux.eu')), isFalse);
+  });
+
+  test('detecta builds nuevas aunque la versión semántica sea igual', () {
+    expect(
+      UpdateModel.isNewerVersion(
+        currentVersion: '0.4.46',
+        currentBuild: 4230,
+        remoteVersion: '0.4.46',
+        remoteBuild: 4234,
+      ),
+      isTrue,
+    );
+    expect(
+      UpdateModel.isNewerVersion(
+        currentVersion: '0.4.46',
+        currentBuild: 4234,
+        remoteVersion: '0.4.46',
+        remoteBuild: 4234,
+      ),
+      isFalse,
+    );
+  });
+
+  test('rechaza URLs HTTP aunque vengan del manifiesto', () {
+    expect(
+        UpdateService.normalizeApkUrl('http://evil.example/app.apk'), isNull);
+    expect(
+      UpdateService.apkCandidateUrls(
+              primaryUrl:
+                  'https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk')
+          .every((url) => url.startsWith('https://')),
+      isTrue,
+    );
+  });
+
+  test('un espejo con APK dañado no se reintenta en la misma build', () async {
+    const broken = 'https://db.kirux.eu/uploads/releases/Kirux-Android.apk';
+    SharedPreferences.setMockInitialValues({
+      UpdateService.prefKeyBadApkUrls:
+          '[{"url":"$broken","build":155,"ts":${DateTime.now().millisecondsSinceEpoch}}]',
+    });
+
+    final urls = await UpdateService.buildApkCandidates(
+        primaryUrl: broken, versionCode: 155);
+
+    expect(urls, isNot(contains(broken)));
+    expect(urls, isNotEmpty);
+  });
+
+  test('el registro de espejos dañados caduca pasadas 6 horas', () async {
+    const broken = 'https://db.kirux.eu/uploads/releases/Kirux-Android.apk';
+    final staleTs = DateTime.now()
+        .subtract(UpdateService.badApkUrlTtl + const Duration(minutes: 5))
+        .millisecondsSinceEpoch;
+    SharedPreferences.setMockInitialValues({
+      UpdateService.prefKeyBadApkUrls:
+          '[{"url":"$broken","build":155,"ts":$staleTs}]',
+    });
+
+    final urls = await UpdateService.buildApkCandidates(
+        primaryUrl: broken, versionCode: 155);
+
+    expect(urls, contains(broken));
+  });
+
+  test('describeDownloadError expone el mensaje de un APK descartado', () {
+    final message = UpdateService.describeDownloadError(
+      const ApkDownloadException('paquete dañado en todos los espejos'),
+    );
+
+    expect(message, contains('paquete dañado'));
+  });
+
+  test('describeDownloadError traduce fallos de red genéricos', () {
+    final message = UpdateService.describeDownloadError(StateError('boom'));
+
+    expect(message, contains('boom'));
+  });
+}

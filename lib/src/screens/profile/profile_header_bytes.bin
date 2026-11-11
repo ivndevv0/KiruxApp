@@ -1,0 +1,1005 @@
+Widget _buildHeaderCard({
+    required AppColors colors,
+    required Color cardBg,
+    required Color textColor,
+    required Color subtextColor,
+    required bool isOwn,
+    required bool isAdmin,
+    required bool isLocked,
+  }) {
+    final hasBanner = _user!.bannerUrl != null && _user!.bannerUrl!.isNotEmpty;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+        boxShadow: colors.cardShadow,
+      ),
+      child: Column(
+        children: [
+          GestureDetector(
+            onTap: isOwn ? _showBannerOptions : null,
+            child: Container(
+              width: double.infinity,
+              height: 180,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    colors.primary,
+                    colors.primaryDark,
+                    colors.surface,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                image: hasBanner
+                    ? DecorationImage(
+                        image: CachedNetworkImageProvider(_user!.bannerUrl!),
+                        fit: BoxFit.cover,
+                        onError: (_, __) {},
+                      )
+                    : null,
+              ),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.black.withValues(alpha: 0.25),
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.45),
+                          ],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (isOwn)
+                    Positioned(
+                      top: 12,
+                      right: 12,
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: _showBannerOptions,
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.6),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.25)),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.3),
+                                  blurRadius: 8,
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  hasBanner
+                                      ? Icons.camera_alt_rounded
+                                      : Icons.add_photo_alternate_rounded,
+                                  color: Colors.white,
+                                  size: 15,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  hasBanner ? 'Banner' : 'AÃ±adir banner',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (_isUploadingBanner)
+                    Positioned.fill(
+                      child: Container(
+                        color: Colors.black.withValues(alpha: 0.65),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CircularProgressIndicator(
+                                  color: colors.primary),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Actualizando banner...',
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+
+          Transform.translate(
+            offset: const Offset(0, -46),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          GestureDetector(
+                            onTap: isOwn
+                                ? () async {
+                                    if (_user == null) return;
+                                    final res = await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) =>
+                                              EditProfileScreen(user: _user!)),
+                                    );
+                                    if (res == true) _load();
+                                  }
+                                : null,
+                            child: Container(
+                              width: 96,
+                              height: 96,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: colors.primaryGradient,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.25),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                                border: Border.all(
+                                  color: cardBg,
+                                  width: 4,
+                                ),
+                              ),
+                              child: CircleAvatar(
+                                radius: 44,
+                                backgroundColor: Colors.transparent,
+                                backgroundImage: (_user!.avatarUrl.isNotEmpty && !_user!.avatarUrl.contains('noimg.png'))
+                                    ? CachedNetworkImageProvider(_user!.avatarUrl)
+                                    : null,
+                                onBackgroundImageError: (_, __) {},
+                                child: (_user!.avatarUrl.isEmpty || _user!.avatarUrl.contains('noimg.png'))
+                                    ? const Icon(
+                                        Icons.person_rounded,
+                                        size: 50,
+                                        color: Colors.white,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                          ),
+                          if (isOwn)
+                            Positioned(
+                              right: 0,
+                              bottom: 0,
+                              child: GestureDetector(
+                                onTap: () async {
+                                  if (_user == null) return;
+                                  final res = await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (_) =>
+                                            EditProfileScreen(user: _user!)),
+                                  );
+                                  if (res == true) _load();
+                                },
+                                child: Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    color: colors.primary,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: cardBg,
+                                      width: 2.5,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: colors.primary.withValues(alpha: 0.35),
+                                        blurRadius: 6,
+                                        offset: const Offset(0, 2),
+                                      ),
+                                    ],
+                                  ),
+                                  child: Icon(
+                                    Icons.edit_rounded,
+                                    color: colors.isDark && colors.themeKey != 'midnight' && colors.themeKey != 'sunset' ? Colors.black : Colors.white,
+                                    size: 16,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (isOwn)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: OutlinedButton.icon(
+                            onPressed: () => _showBadgesModal(context, isOwn: true),
+                            icon: const Icon(Icons.military_tech_rounded, size: 15),
+                            label: Text(
+                              'Insignias',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: colors.text,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(color: colors.border),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  Wrap(
+                    alignment: WrapAlignment.start,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        _user!.fullName,
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          color: textColor,
+                        ),
+                      ),
+                      if (_user!.isVerified)
+                        const Icon(Icons.verified,
+                            size: 20, color: Color(0xFF007AFF)),
+                      if (_user!.isMod)
+                        Icon(Icons.shield,
+                            size: 20, color: colors.primary),
+                      if (_user!.isDev)
+                        const Icon(Icons.code,
+                            size: 20, color: Color(0xFFA855F7)),
+                      if (_user!.isCeo)
+                        const Icon(Icons.star,
+                            size: 20, color: Color(0xFFFFD700)),
+                      if (_user!.isBetaTester)
+                        const Tooltip(
+                          message: 'Betatester Oficial',
+                          child: Icon(Icons.science_rounded,
+                              size: 20, color: Color(0xFF06B6D4)),
+                        ),
+                      if (_user!.equippedBadgeId != null && _user!.equippedBadgeId!.isNotEmpty) ...[
+                        GestureDetector(
+                          onTap: () => _showBadgesModal(context, isOwn: isOwn),
+                          child: BadgeIcon(badgeId: _user!.equippedBadgeId, size: 22),
+                        ),
+                      ],
+                      // Racha de actividad situada al lado de los iconos
+                      if (isOwn)
+                        const ActivityStreakWidget(compact: true)
+                      else if (_user!.activityStreak > 0)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFF5722).withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: const Color(0xFFFF9800).withValues(alpha: 0.5),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.local_fire_department_rounded,
+                                  size: 14, color: Color(0xFFFF9800)),
+                              const SizedBox(width: 3),
+                              Text(
+                                '${_user!.activityStreak}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFFFF9800),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '@${_user!.username}',
+                    textAlign: TextAlign.start,
+                    style: TextStyle(
+                      color: subtextColor,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+
+                  if (_user!.bio != null && _user!.bio!.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      _user!.bio!,
+                      textAlign: TextAlign.start,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: textColor,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: 8),
+
+                  // Fila de metadatos: fecha de uniÃ³n + temporada
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      if (_user!.createdAt != null)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.calendar_today_outlined, size: 12, color: subtextColor),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Desde ${_monthName(_user!.createdAt!.month)} ${_user!.createdAt!.year}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: subtextColor,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      Builder(
+                        builder: (bCtx) {
+                          final event = SeasonalService.getCurrentEvent(null, bCtx);
+                          final isSouth = SeasonalService.isSouthernHemisphere(bCtx);
+                          final accent = event.accentColors.first;
+                          return GestureDetector(
+                            onTap: () => _showSeasonalInfoSheet(context, event, isSouth, isOwn: isOwn),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(event.emoji, style: const TextStyle(fontSize: 12)),
+                                const SizedBox(width: 4),
+                                Text(
+                                  event.title,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: accent,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Stats row â€” limpio y sin borde
+                  Wrap(
+                    spacing: 22,
+                    runSpacing: 8,
+                    children: [
+                      _InkStat(
+                        value: _user!.postsCount,
+                        label: 'posts',
+                      ),
+                      _InkStat(
+                        value: _user!.followersCount,
+                        label: 'seguidores',
+                        onTap: _openFollowers,
+                      ),
+                      _InkStat(
+                        value: _user!.followingCount,
+                        label: 'siguiendo',
+                        onTap: _openFollowing,
+                      ),
+                    ],
+                  ),
+                  _buildBadgesShowcase(colors, isOwn),
+
+                  const SizedBox(height: 12),
+
+                  if (isLocked) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 24, horizontal: 20),
+                      child: Column(
+                        children: [
+                          Icon(Icons.lock_rounded,
+                              size: 44, color: subtextColor),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Esta cuenta es privada',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: textColor,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Sigue esta cuenta para ver sus publicaciones',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: subtextColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else if (isOwn) ...[
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const BookmarksScreen()),
+                        ),
+                        borderRadius: BorderRadius.circular(16),
+                        child: Ink(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          decoration: BoxDecoration(
+                            color: colors.inputBg,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: colors.border,
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.bookmark_outline_rounded,
+                                size: 20,
+                                color: colors.text,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Guardados',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.text,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ] else ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: _isTogglingFollow ? null : _toggleFollow,
+                              borderRadius: BorderRadius.circular(16),
+                              child: Ink(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
+                                decoration: BoxDecoration(
+                                  color: _isFollowing
+                                      ? colors.inputBg
+                                      : colors.primary,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: _isFollowing
+                                      ? Border.all(
+                                          color: colors.border,
+                                        )
+                                      : null,
+                                  boxShadow: _isFollowing ? null : colors.glowShadow,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    if (_isTogglingFollow)
+                                      SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: _isFollowing
+                                              ? colors.text
+                                              : (colors.isDark && colors.themeKey != 'midnight' && colors.themeKey != 'sunset' ? Colors.black : Colors.white),
+                                        ),
+                                      )
+                                    else ...[
+                                      Icon(
+                                        _isFollowing
+                                            ? Icons.person_remove_outlined
+                                            : Icons.person_add_outlined,
+                                        size: 18,
+                                        color: _isFollowing
+                                            ? colors.text
+                                            : (colors.isDark && colors.themeKey != 'midnight' && colors.themeKey != 'sunset' ? Colors.black : Colors.white),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        _isFollowing ? 'Siguiendo' : 'Seguir',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 15,
+                                          color: _isFollowing
+                                              ? colors.text
+                                              : (colors.isDark && colors.themeKey != 'midnight' && colors.themeKey != 'sunset' ? Colors.black : Colors.white),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: _isOpeningChat
+                                  ? null
+                                  : () async {
+                                      final auth = Provider.of<AuthService>(
+                                          context,
+                                          listen: false);
+                                      final currentUid =
+                                          auth.user?['id']?.toString();
+                                      if (currentUid == null || _user == null) {
+                                        return;
+                                      }
+                                      setState(() => _isOpeningChat = true);
+                                      try {
+                                        final conv = await ApiService
+                                            .getOrCreateConversation(
+                                          user1Id: currentUid,
+                                          user2Id: _user!.id,
+                                        );
+                                        if (!mounted) return;
+                                        if (conv != null) {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => ChatScreen(
+                                                  conversation: conv),
+                                            ),
+                                          );
+                                        } else {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                  'No se pudo abrir la conversaciÃ³n.'),
+                                              backgroundColor: Colors.red,
+                                              behavior:
+                                                  SnackBarBehavior.floating,
+                                            ),
+                                          );
+                                        }
+                                      } catch (e) {
+                                        if (!mounted) return;
+                                        ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text('Error al chatear: $e'),
+                                            backgroundColor: Colors.red,
+                                            behavior:
+                                                SnackBarBehavior.floating,
+                                          ),
+                                        );
+                                      } finally {
+                                        if (mounted) {
+                                          setState(
+                                              () => _isOpeningChat = false);
+                                        }
+                                      }
+                                    },
+                              borderRadius: BorderRadius.circular(16),
+                              child: Ink(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
+                                decoration: BoxDecoration(
+                                  color: colors.inputBg,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: colors.primary
+                                        .withValues(alpha: 0.5),
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: _isOpeningChat
+                                    ? Center(
+                                        child: SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.2,
+                                            color: colors.primary,
+                                          ),
+                                        ),
+                                      )
+                                    : Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(Icons.message_outlined,
+                                              size: 18, color: colors.primary),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            'Mensaje',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 15,
+                                              color: colors.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
+  Widget _buildBadgesShowcase(AppColors colors, bool isOwn) {
+    final equippedId = _user?.equippedBadgeId;
+    final hasBadge = equippedId != null && equippedId.isNotEmpty;
+    final badgeInfo = hasBadge ? BadgeIcon.getBadgeInfo(equippedId) : null;
+
+    // Si no hay badge y no es el perfil propio, no mostrar nada
+    if (!hasBadge && !isOwn) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: GestureDetector(
+        onTap: () => _showBadgesModal(context, isOwn: isOwn),
+        child: Row(
+          children: [
+            if (hasBadge && badgeInfo != null) ...[
+              BadgeIcon(badgeId: equippedId, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  badgeInfo['name'] as String,
+                  style: TextStyle(
+                    color: colors.subtext,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ] else ...[
+              Icon(Icons.military_tech_outlined, size: 18, color: colors.subtext.withValues(alpha: 0.5)),
+              const SizedBox(width: 6),
+              Text(
+                'Sin insignia equipada',
+                style: TextStyle(color: colors.subtext.withValues(alpha: 0.5), fontSize: 12),
+              ),
+            ],
+            Icon(Icons.chevron_right_rounded, size: 16, color: colors.subtext.withValues(alpha: 0.4)),
+          ],
+        ),
+      ),
+    );
+  }
+  void _showBadgesModal(BuildContext context, {required bool isOwn}) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final colors = AppColors.of(context);
+        return DraggableScrollableSheet(
+          initialChildSize: 0.65,
+          maxChildSize: 0.9,
+          minChildSize: 0.4,
+          builder: (_, scrollCtrl) {
+            return Container(
+              decoration: BoxDecoration(
+                color: colors.cardElevated,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                border: Border.all(color: colors.border),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+              child: FutureBuilder<List<dynamic>>(
+                future: Future.wait([
+                  ApiService.getAllBadges(),
+                  ApiService.getUserBadges(_user!.id),
+                ]),
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Center(child: CircularProgressIndicator(color: colors.primary));
+                  }
+                  final allBadges = (snapshot.data?[0] as List?)?.whereType<BadgeModel>().toList() ?? [];
+                  final userBadges = (snapshot.data?[1] as List?)?.whereType<BadgeModel>().toList() ?? [];
+                  final unlockedIds = userBadges.map((ub) => ub.id).toSet();
+
+                  final auth = Provider.of<AuthService>(context, listen: false);
+                  final authUserModel = auth.user != null ? UserModel.fromJson(auth.user!) : null;
+                  final isStaff = authUserModel?.isStaff == true || _isAdmin;
+
+                  // Los administradores/staff pueden ponerse la que quieran del catÃ¡logo.
+                  // Los usuarios regulares solo ven en gestionar las que se han ganado o un admin les ha dado.
+                  final List<BadgeModel> displayBadges;
+                  if (isStaff) {
+                    displayBadges = allBadges;
+                  } else {
+                    displayBadges = userBadges;
+                  }
+
+                  return Column(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: colors.border,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFF59E0B), Color(0xFFEF4444)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                            child: const Icon(
+                              Icons.workspace_premium_rounded,
+                              color: Colors.white,
+                              size: 18,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Insignias y Logros',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: colors.text,
+                              ),
+                            ),
+                          ),
+                          if (isOwn && _user?.equippedBadgeId != null)
+                            TextButton(
+                              onPressed: () async {
+                                Navigator.pop(ctx);
+                                final success = await ApiService.equipBadge(null);
+                                if (success && mounted) {
+                                  setState(() {
+                                    _user = _user?.copyWith(clearEquippedBadge: true);
+                                  });
+                                  auth.updateEquippedBadge(null);
+                                  await _load(silent: true);
+                                }
+                              },
+                              child: const Text('Desequipar', style: TextStyle(color: Colors.redAccent, fontSize: 12)),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      if (isStaff && isOwn)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.amber.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.stars_rounded, color: Colors.amber, size: 16),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Permisos de Staff: Puedes equipar cualquier insignia del catÃ¡logo.',
+                                  style: TextStyle(color: Colors.amber[200], fontSize: 11, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      Expanded(
+                        child: displayBadges.isEmpty
+                            ? Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.lock_outline, size: 44, color: Colors.grey),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        'AÃºn no tienes insignias desbloqueadas',
+                                        style: TextStyle(fontWeight: FontWeight.bold, color: colors.text, fontSize: 15),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        'Participa en la comunidad, mantÃ©n rachas diarias de actividad o recÃ­belas de un administrador para agregarlas a tu colecciÃ³n.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(color: colors.subtext, fontSize: 12),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : ListView.builder(
+                                controller: scrollCtrl,
+                                itemCount: displayBadges.length,
+                                itemBuilder: (context, i) {
+                                  final b = displayBadges[i];
+                                  final bId = b.id;
+                                  final name = b.name;
+                                  final desc = b.description ?? '';
+                                  final isEquipped = _user?.equippedBadgeId == bId;
+                                  final isUnlocked = isStaff || unlockedIds.contains(bId);
+
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: isEquipped ? colors.primary.withValues(alpha: 0.12) : colors.inputBg,
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: isEquipped ? colors.primary : colors.border,
+                                        width: isEquipped ? 1.5 : 1,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        BadgeIcon(badgeId: bId, size: 28),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                name,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 14,
+                                                  color: colors.text,
+                                                ),
+                                              ),
+                                              if (desc.isNotEmpty) ...[
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  desc,
+                                                  style: TextStyle(fontSize: 12, color: colors.subtext),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                        if (isOwn) ...[
+                                          const SizedBox(width: 8),
+                                          if (isUnlocked)
+                                            ElevatedButton(
+                                              onPressed: () async {
+                                                final scaffoldMessenger = ScaffoldMessenger.of(context);
+                                                Navigator.pop(ctx);
+                                                final target = isEquipped ? null : bId;
+                                                final success = await ApiService.equipBadge(target);
+                                                if (success && mounted) {
+                                                  setState(() {
+                                                    _user = _user?.copyWith(
+                                                      equippedBadgeId: target,
+                                                      clearEquippedBadge: target == null,
+                                                    );
+                                                  });
+                                                  auth.updateEquippedBadge(target);
+                                                  await _load(silent: true);
+                                                }
+                                                if (!mounted) return;
+                                                scaffoldMessenger.showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(isEquipped ? 'Insignia desequipada' : 'Â¡Insignia equipada!'),
+                                                    backgroundColor: AppTheme.primaryColor,
+                                                    behavior: SnackBarBehavior.floating,
+                                                  ),
+                                                );
+                                              },
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: isEquipped ? Colors.grey[800] : colors.primary,
+                                                foregroundColor: Colors.white,
+                                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                                minimumSize: Size.zero,
+                                              ),
+                                              child: Text(
+                                                isEquipped ? 'Equipada' : 'Equipar',
+                                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                              ),
+                                            )
+                                          else
+                                            const Text(
+                                              'Bloqueada',
+                                              style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Colors.grey),
+                                            ),
+                                        ],
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _InkStat extends StatelessWidget {
+  final int value;
+  final String label;
+  final VoidCallback? onTap;
+  const _InkStat({required this.value, required this.label, this.onTap});
+
+  @override
+  
