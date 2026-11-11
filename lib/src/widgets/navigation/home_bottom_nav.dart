@@ -1,6 +1,8 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
 import '../../services/system/performance_service.dart';
 import '../../theme/app_theme.dart';
@@ -33,75 +35,70 @@ class HomeBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
 
+    final isIOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final bottomInset =
+        MediaQuery.viewPaddingOf(context).bottom.clamp(0.0, 34.0);
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color.lerp(
-                    colors.surface,
-                    Colors.white,
-                    colors.isDark ? .08 : .62,
-                  )!.withValues(alpha: .88),
-                  colors.navBg.withValues(alpha: .94),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: isIOS
+                  ? UiKitView(
+                      key: ValueKey(colors.isDark),
+                      viewType: 'kirux/navigation-glass',
+                      creationParams: colors.isDark,
+                      creationParamsCodec: const StandardMessageCodec(),
+                      hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+                    )
+                  : BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                      child: ColoredBox(
+                        color: colors.navBg.withValues(alpha: .88),
+                      ),
+                    ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(8, 6, 8, 6 + bottomInset),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _NavItem(
+                    icon: Icons.home_outlined,
+                    activeIcon: Icons.home_rounded,
+                    label: 'Inicio',
+                    isActive: currentIndex == 0,
+                    onTap: onHomeTap,
+                  ),
+                  _NavItem(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    activeIcon: Icons.chat_bubble_rounded,
+                    label: 'Mensajes',
+                    isActive: currentIndex == 1,
+                    onTap: onMessagesTap,
+                  ),
+                  _CreatePostNavButton(onTap: onCreatePostTap),
+                  _NavItem(
+                    icon: Icons.groups_outlined,
+                    activeIcon: Icons.groups_rounded,
+                    label: 'Comunidades',
+                    isActive: currentIndex == 3,
+                    onTap: onCommunitiesTap,
+                  ),
+                  _NavItem(
+                    icon: Icons.person_outline_rounded,
+                    activeIcon: Icons.person_rounded,
+                    label: 'Perfil',
+                    isActive: currentIndex == 4,
+                    onTap: onProfileTap,
+                  ),
                 ],
               ),
             ),
-            child: Builder(
-              builder: (context) {
-                // Safe-area acotado: solo admite como mucho el equivalente a la barra
-                // de gestos del sistema. Si el sistema deja un viewPadding residual
-                // (p. ej. tras ocultar el teclado), la barra no se desplaza hacia arriba.
-                final bottomInset = MediaQuery.of(
-                  context,
-                ).viewPadding.bottom.clamp(0.0, 34.0);
-                return Padding(
-                  padding: EdgeInsets.fromLTRB(8, 6, 8, 6 + bottomInset),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _NavItem(
-                        icon: Icons.home_outlined,
-                        activeIcon: Icons.home_rounded,
-                        label: 'Inicio',
-                        isActive: currentIndex == 0,
-                        onTap: onHomeTap,
-                      ),
-                      _NavItem(
-                        icon: Icons.chat_bubble_outline_rounded,
-                        activeIcon: Icons.chat_bubble_rounded,
-                        label: 'Mensajes',
-                        isActive: currentIndex == 1,
-                        onTap: onMessagesTap,
-                      ),
-                      _CreatePostNavButton(onTap: onCreatePostTap),
-                      _NavItem(
-                        icon: Icons.groups_outlined,
-                        activeIcon: Icons.groups_rounded,
-                        label: 'Comunidades',
-                        isActive: currentIndex == 3,
-                        onTap: onCommunitiesTap,
-                      ),
-                      _NavItem(
-                        icon: Icons.person_outline_rounded,
-                        activeIcon: Icons.person_rounded,
-                        label: 'Perfil',
-                        isActive: currentIndex == 4,
-                        onTap: onProfileTap,
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
+          ],
         ),
       ),
     );
@@ -198,9 +195,8 @@ class _NavItem extends StatelessWidget {
     final colors = AppColors.of(context);
     final perf = PerformanceService.instance;
     final animDur = perf.animFast;
-    final activeColor = colors.isDark
-        ? colors.primaryLight
-        : colors.primaryDark;
+    final activeColor =
+        colors.isDark ? colors.primaryLight : colors.primaryDark;
     final inactiveColor = colors.subtext;
 
     return GestureDetector(
