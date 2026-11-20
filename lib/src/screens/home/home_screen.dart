@@ -1886,10 +1886,11 @@ class _HomeScreenState extends State<HomeScreen>
   Widget _buildActiveAdsBanner(AppColors colors) {
     if (_activeAds.isEmpty) return const SizedBox.shrink();
     final ad = _activeAds.first;
-    final title = ad['title']?.toString() ?? 'Anuncio Oficial';
+    final isCampaign = ad['is_campaign'] == true || ad['sponsor'] != null;
+    final title = ad['title']?.toString() ?? (isCampaign ? 'Anuncio Patrocinado' : 'Anuncio Oficial');
     final content =
         ad['content']?.toString() ?? ad['description']?.toString() ?? '';
-    final imageUrl = ad['image_url']?.toString();
+    final imageUrl = ad['image_url']?.toString() ?? ad['media_url']?.toString();
     final targetUrl = ad['target_url']?.toString();
 
     return Container(
@@ -1926,10 +1927,10 @@ class _HomeScreenState extends State<HomeScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(Icons.campaign_rounded, size: 14, color: Colors.white),
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                     Text(
-                      'OFICIAL',
-                      style: TextStyle(
+                      isCampaign ? 'PATROCINADO' : 'OFICIAL',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10,
                         fontWeight: FontWeight.w900,

@@ -10,19 +10,29 @@ class UrlHelper {
   static String fixMediaUrl(String? url) {
     if (url == null || url.trim().isEmpty) return '';
     var clean = url.trim();
-    // Redirect links saved by the retired API/storage hosts to the active one.
+
+    // Redirect links saved by previous or alternate hosts to the active backend host
     final parsedHost = Uri.tryParse(clean);
-    if (parsedHost != null &&
-        const {
-          'db.kirux.eu',
-          'eu-1.veyrohost.xyz',
-          'us-1.veyrohost.xyz',
-          'api.kirux.eu',
+    if (parsedHost != null && parsedHost.hasScheme) {
+      final host = parsedHost.host.toLowerCase();
+      if (const {
+        'db.kirux.eu',
+        'eu-1.veyrohost.xyz',
+        'us-1.veyrohost.xyz',
+        'api.kirux.eu',
+        'kirux.eu',
+        'www.kirux.eu',
+        'ads.kirux.eu',
+      }.contains(host) && (parsedHost.path.contains('/uploads/') || parsedHost.path.contains('/media/'))) {
+        var path = parsedHost.path;
+        if (path.startsWith('/kirux/')) {
+          path = path.substring(6);
         }
-            .contains(parsedHost.host.toLowerCase())) {
-      clean =
-          '${AppConfig.backendUrl}${parsedHost.path}${parsedHost.hasQuery ? '?${parsedHost.query}' : ''}${parsedHost.hasFragment ? '#${parsedHost.fragment}' : ''}';
+        clean =
+            '${AppConfig.backendUrl}$path${parsedHost.hasQuery ? '?${parsedHost.query}' : ''}${parsedHost.hasFragment ? '#${parsedHost.fragment}' : ''}';
+      }
     }
+
     // Older accounts and a few API fallbacks use this path as a placeholder,
     // but the file is not served by the backend. Let avatar widgets render
     // their existing default instead of requesting a broken image.
@@ -35,16 +45,27 @@ class UrlHelper {
     if (clean.contains('://localhost:') || clean.contains('://127.0.0.1:')) {
       final uri = Uri.tryParse(clean);
       if (uri != null) {
+        var path = uri.path;
+        if (path.startsWith('/kirux/')) path = path.substring(6);
         clean =
-            '${AppConfig.backendUrl}${uri.path}${uri.hasQuery ? '?${uri.query}' : ''}';
+            '${AppConfig.backendUrl}$path${uri.hasQuery ? '?${uri.query}' : ''}';
       }
     }
     if (clean.startsWith('http://') || clean.startsWith('https://')) {
-      return clean;
+      return clean.replaceAll('/kirux/kirux/', '/kirux/');
     }
-    if (clean.startsWith('/')) return '${AppConfig.backendUrl}$clean';
-    if (clean.startsWith('uploads/')) return '${AppConfig.backendUrl}/$clean';
-    return '${AppConfig.backendUrl}/uploads/$clean';
+
+    if (clean.startsWith('/kirux/')) {
+      clean = clean.substring(6);
+    }
+    if (clean.startsWith('/')) {
+      clean = '${AppConfig.backendUrl}$clean';
+    } else if (clean.startsWith('uploads/')) {
+      clean = '${AppConfig.backendUrl}/$clean';
+    } else {
+      clean = '${AppConfig.backendUrl}/uploads/$clean';
+    }
+    return clean.replaceAll('/kirux/kirux/', '/kirux/');
   }
 
   /// Uses the API's cached WebP variant for small in-feed images.

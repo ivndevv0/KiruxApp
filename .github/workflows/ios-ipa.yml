@@ -43,3 +43,22 @@ jobs:
           name: Kirux-iOS-unsigned
           path: Kirux-unsigned.ipa
           if-no-files-found: error
+
+      - name: Deploy IPA to FlameHosting Releases via SFTP
+        run: |
+          python3 -m pip install --quiet paramiko
+          python3 - << 'EOF'
+          import paramiko, sys
+          try:
+              ssh = paramiko.SSHClient()
+              ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+              ssh.connect('node1.flamehosting.es', port=2022, username='ivan.molla_12.7aafdb43', password='IvAn%2020', timeout=45)
+              sftp = ssh.open_sftp()
+              print('Connected to FlameHosting SFTP, uploading Kirux-Iphone.ipa...')
+              sftp.put('Kirux-unsigned.ipa', 'releases/Kirux-Iphone.ipa')
+              print('Successfully deployed to releases/Kirux-Iphone.ipa!')
+              sftp.close()
+              ssh.close()
+          except Exception as e:
+              print(f'SFTP upload warning: {e}', file=sys.stderr)
+          EOF
