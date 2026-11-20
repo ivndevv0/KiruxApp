@@ -29,6 +29,11 @@ jobs:
 
       - name: Compile for iPhone
         run: flutter build ios --release --no-codesign
+        env:
+          CODE_SIGNING_ALLOWED: "NO"
+          CODE_SIGNING_REQUIRED: "NO"
+          CODE_SIGN_IDENTITY: ""
+          EXPANDED_CODE_SIGN_IDENTITY: ""
 
       - name: Package the unsigned IPA
         run: |
