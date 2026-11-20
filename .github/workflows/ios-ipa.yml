@@ -53,7 +53,7 @@ jobs:
 
       - name: Deploy IPA to FlameHosting Releases via SFTP
         run: |
-          python3 -m pip install --quiet paramiko
+          python3 -m pip install --quiet --break-system-packages paramiko
           python3 - << 'EOF'
           import paramiko, sys
           try:
