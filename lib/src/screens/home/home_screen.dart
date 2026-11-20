@@ -1923,10 +1923,10 @@ class _HomeScreenState extends State<HomeScreen>
                   color: colors.primary,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.campaign_rounded, size: 14, color: Colors.white),
+                    const Icon(Icons.campaign_rounded, size: 14, color: Colors.white),
                     const SizedBox(width: 4),
                     Text(
                       isCampaign ? 'PATROCINADO' : 'OFICIAL',
