@@ -133,7 +133,16 @@ class _HomeScreenState extends State<HomeScreen>
         }
       } catch (_) {}
 
-      unawaited(_loadActiveAds());
+      _loadActiveAds().then((_) {
+        if (mounted) {
+          Future.delayed(const Duration(milliseconds: 600), () {
+            if (mounted) _showStartupAd();
+          });
+        }
+      });
+      Future.delayed(const Duration(milliseconds: 1400), () {
+        if (mounted && !_startupAdShown) _showStartupAd();
+      });
       unawaited(_loadFeed(refresh: true));
       unawaited(_showOfflineGameOnStartup());
       unawaited(_loadCurrentUser());
@@ -272,6 +281,270 @@ class _HomeScreenState extends State<HomeScreen>
       final ads = await ApiService.getActiveAds();
       if (mounted) setState(() => _activeAds = ads);
     } catch (_) {}
+  }
+
+  bool _startupAdShown = false;
+
+  void _showStartupAd() {
+    if (_startupAdShown || !mounted) return;
+    _startupAdShown = true;
+
+    final ad = _activeAds.isNotEmpty
+        ? _activeAds.first
+        : {
+            'id': 'official_kirux_ads',
+            'title': '¡Impulsa tu proyecto en Kirux Ads!',
+            'content':
+                'Llega a miles de usuarios activos en iOS y Android con publicidad nativa, transparente y sin algoritmos abusivos.',
+            'image_url': 'https://ads.kirux.eu/media/ads-feed-native-3d.png',
+            'target_url': 'https://ads.kirux.eu',
+            'is_campaign': true,
+          };
+
+    final adId = ad['id']?.toString() ?? '';
+    if (adId.isNotEmpty && adId != 'official_kirux_ads') {
+      unawaited(ApiService.registerAdImpression(adId));
+    }
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogCtx) {
+        final colors = AppColors.of(dialogCtx);
+        final title = ad['title']?.toString() ?? 'Anuncio Patrocinado';
+        final content = ad['content']?.toString() ??
+            ad['description']?.toString() ??
+            '';
+        final imageUrl =
+            ad['image_url']?.toString() ?? ad['media_url']?.toString() ?? '';
+        final targetUrl = ad['target_url']?.toString() ?? '';
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 420),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  colors.primary.withValues(alpha: 0.22),
+                  const Color(0xFF07120B),
+                  const Color(0xFF040B07),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: colors.primary.withValues(alpha: 0.45),
+                width: 1.2,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.primary.withValues(alpha: 0.25),
+                  blurRadius: 30,
+                  spreadRadius: 2,
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.8),
+                  blurRadius: 40,
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 14, 8),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.primary,
+                            borderRadius: BorderRadius.circular(999),
+                            boxShadow: [
+                              BoxShadow(
+                                color: colors.primary.withValues(alpha: 0.4),
+                                blurRadius: 10,
+                              ),
+                            ],
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.campaign_rounded,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                              SizedBox(width: 5),
+                              Text(
+                                'PATROCINADO',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () => Navigator.of(dialogCtx).pop(),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.08),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.close_rounded,
+                              size: 18,
+                              color: Colors.white70,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (imageUrl.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: CachedNetworkImage(
+                          imageUrl: UrlHelper.thumbnailUrl(imageUrl, width: 900),
+                          height: 180,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          placeholder: (_, __) => Container(
+                            height: 180,
+                            color: Colors.black26,
+                            child: const Center(
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                          errorWidget: (_, __, ___) => Image.network(
+                            'https://ads.kirux.eu/media/ads-feed-native-3d.png',
+                            height: 180,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        if (content.isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            content,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.75),
+                              fontSize: 13,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: colors.primary,
+                                  foregroundColor: const Color(0xFF041208),
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                onPressed: () async {
+                                  Navigator.of(dialogCtx).pop();
+                                  if (adId.isNotEmpty &&
+                                      adId != 'official_kirux_ads') {
+                                    unawaited(ApiService.registerAdClick(adId));
+                                  }
+                                  if (targetUrl.isNotEmpty) {
+                                    try {
+                                      final uri = Uri.parse(targetUrl);
+                                      if (await canLaunchUrl(uri)) {
+                                        await launchUrl(uri);
+                                      }
+                                    } catch (_) {}
+                                  }
+                                },
+                                child: const Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Ver Anuncio',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    SizedBox(width: 6),
+                                    Icon(Icons.arrow_outward_rounded, size: 16),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.white60,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                              ),
+                              onPressed: () => Navigator.of(dialogCtx).pop(),
+                              child: const Text(
+                                'Cerrar',
+                                style: TextStyle(fontSize: 13),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _onFeedScroll() {

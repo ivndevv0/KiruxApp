@@ -699,6 +699,24 @@ class AdminApi {
     }
   }
 
+  static Future<void> registerAdImpression(String adId) async {
+    if (adId.isEmpty) return;
+    try {
+      await http
+          .post(Uri.parse('$_base/api/ads/campaigns/$adId/impression'))
+          .timeout(const Duration(seconds: 4));
+    } catch (_) {}
+  }
+
+  static Future<void> registerAdClick(String adId) async {
+    if (adId.isEmpty) return;
+    try {
+      await http
+          .post(Uri.parse('$_base/api/ads/campaigns/$adId/click'))
+          .timeout(const Duration(seconds: 4));
+    } catch (_) {}
+  }
+
   static Future<List<Map<String, dynamic>>> getAdminAds() async {
     try {
       final headers = await _authHeaders(json: false);
