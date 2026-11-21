@@ -269,6 +269,65 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   final Set<String> _trackedAdImpressions = <String>{};
+  final Set<String> _dismissedAdIds = <String>{};
+
+  static final List<Map<String, dynamic>> _officialFallbackAds = [
+    {
+      'id': 'official_kirux_ads_promo',
+      'title': '¡Impulsa tu proyecto en Kirux Ads!',
+      'content':
+          'Llega a miles de usuarios activos con publicidad nativa, transparente y sin algoritmos abusivos.',
+      'image_url': 'https://www.kirux.eu/media/ads-meta-preview-card.png',
+      'target_url': 'https://www.kirux.eu/ads',
+      'is_campaign': true,
+      'user': {
+        'username': 'kiruxads',
+        'full_name': 'Kirux Ads',
+        'avatar_url': 'https://www.kirux.eu/media/favicon.png',
+        'is_verified': true,
+      },
+    },
+    {
+      'id': 'official_kirux_community',
+      'title': 'Comunidad Oficial de Kirux',
+      'content':
+          'Conecta con otros creadores, comparte opiniones y descubre las últimas novedades sin censura ni filtros artificiales.',
+      'image_url': 'https://www.kirux.eu/media/login-kirux-cards-hero.png',
+      'target_url': 'https://www.kirux.eu',
+      'is_campaign': true,
+      'user': {
+        'username': 'kirux',
+        'full_name': 'Kirux Oficial',
+        'avatar_url': 'https://www.kirux.eu/media/favicon.png',
+        'is_verified': true,
+      },
+    },
+    {
+      'id': 'official_kirux_apps',
+      'title': 'Descarga Kirux para todos tus dispositivos',
+      'content':
+          'Disponible en iOS, Android, Windows y Linux. Sincronización instantánea y privacidad total.',
+      'image_url': 'https://www.kirux.eu/media/bannertrabaja.jpg',
+      'target_url': 'https://www.kirux.eu/#downloads',
+      'is_campaign': true,
+      'user': {
+        'username': 'kiruxapp',
+        'full_name': 'Kirux Multiplataforma',
+        'avatar_url': 'https://www.kirux.eu/media/favicon.png',
+        'is_verified': true,
+      },
+    },
+  ];
+
+  Map<String, dynamic>? _getAdData(int adIndex) {
+    if (_activeAds.isNotEmpty) {
+      return _activeAds[adIndex % _activeAds.length];
+    }
+    if (_officialFallbackAds.isNotEmpty) {
+      return _officialFallbackAds[adIndex % _officialFallbackAds.length];
+    }
+    return null;
+  }
 
   Future<void> _loadActiveAds() async {
     try {
@@ -1176,8 +1235,10 @@ class _HomeScreenState extends State<HomeScreen>
             },
           ),
 
-          if (_activeAds.isNotEmpty)
-            SliverToBoxAdapter(child: _buildActiveAdsBanner(colors)),
+          // Sí o sí el primer post es un anuncio
+          SliverToBoxAdapter(
+            child: _buildNativeAdPost(colors, adIndex: 0),
+          ),
 
           if (_isOfflineMode)
             SliverToBoxAdapter(
@@ -1374,17 +1435,25 @@ class _HomeScreenState extends State<HomeScreen>
                           ),
                         );
                 }
-                return RepaintBoundary(
-                  key: ValueKey(_posts[index].id),
-                  child: PostCard(
-                    post: _posts[index],
-                    currentUser: _currentUser,
-                    onLikeToggled: () => _toggleLike(_posts[index]),
-                    onDeleted: () => _loadFeed(refresh: true),
-                    onShare: () => _onSharePost(_posts[index]),
-                    onRepost: () => _onRepost(_posts[index]),
-                    onEdited: () => _loadFeed(refresh: true),
-                  ),
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RepaintBoundary(
+                      key: ValueKey(_posts[index].id),
+                      child: PostCard(
+                        post: _posts[index],
+                        currentUser: _currentUser,
+                        onLikeToggled: () => _toggleLike(_posts[index]),
+                        onDeleted: () => _loadFeed(refresh: true),
+                        onShare: () => _onSharePost(_posts[index]),
+                        onRepost: () => _onRepost(_posts[index]),
+                        onEdited: () => _loadFeed(refresh: true),
+                      ),
+                    ),
+                    // Mostrar más anuncios en el feed cada 4 publicaciones
+                    if ((index + 1) % 4 == 0)
+                      _buildNativeAdPost(colors, adIndex: 1 + (index ~/ 4)),
+                  ],
                 );
               }, childCount: _posts.length + 1),
             ),
@@ -1895,10 +1964,20 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _buildActiveAdsBanner(AppColors colors) {
-    if (_activeAds.isEmpty) return const SizedBox.shrink();
-    final ad = _activeAds.first;
-    final adId = ad['id']?.toString() ?? '';
+  Widget _buildNativeAdPost(AppColors colors, {int adIndex = 0}) {
+    final ad = _getAdData(adIndex);
+    if (ad == null) return const SizedBox.shrink();
+
+    final adId = ad['id']?.toString() ?? 'ad_$adIndex';
+    if (_dismissedAdIds.contains(adId)) return const SizedBox.shrink();
+
+    if (adId.isNotEmpty && !_trackedAdImpressions.contains(adId)) {
+      _trackedAdImpressions.add(adId);
+      if (!adId.startsWith('official_')) {
+        unawaited(ApiService.registerAdImpression(adId));
+      }
+    }
+
     final title = ad['title']?.toString() ?? '';
     final content =
         ad['content']?.toString() ?? ad['description']?.toString() ?? '';
@@ -1906,19 +1985,24 @@ class _HomeScreenState extends State<HomeScreen>
         ad['image_url']?.toString() ?? ad['media_url']?.toString() ?? '';
     final targetUrl = ad['target_url']?.toString() ?? '';
 
+    final dynamic rawSponsor = ad['sponsor'];
     final dynamic rawUser = ad['user'];
-    final userMap =
-        rawUser is Map<String, dynamic> ? rawUser : <String, dynamic>{};
-    final sponsorName = userMap['full_name']?.toString() ??
-        ad['sponsor']?.toString() ??
-        userMap['username']?.toString() ??
+    final sponsorMap = rawSponsor is Map<String, dynamic>
+        ? rawSponsor
+        : (rawUser is Map<String, dynamic> ? rawUser : <String, dynamic>{});
+
+    final sponsorName = sponsorMap['name']?.toString() ??
+        sponsorMap['full_name']?.toString() ??
+        (rawSponsor is String ? rawSponsor : null) ??
+        sponsorMap['username']?.toString() ??
         (title.isNotEmpty ? title : 'Kirux Ads');
-    final sponsorHandle =
-        userMap['username']?.toString() ?? 'patrocinado';
-    final avatarUrl =
-        userMap['avatar_url']?.toString() ?? ad['avatar_url']?.toString();
-    final isVerified =
-        userMap['is_verified'] == true || ad['is_verified'] == true;
+
+    final sponsorHandle = sponsorMap['username']?.toString() ?? 'kirux';
+    final avatarUrl = sponsorMap['avatar_url']?.toString() ??
+        ad['avatar_url']?.toString();
+    final isVerified = sponsorMap['is_verified'] == true ||
+        ad['is_verified'] == true ||
+        adId.startsWith('official_');
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -1951,7 +2035,7 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
                 const Spacer(),
                 InkWell(
-                  onTap: () => setState(() => _activeAds.removeAt(0)),
+                  onTap: () => setState(() => _dismissedAdIds.add(adId)),
                   borderRadius: BorderRadius.circular(12),
                   child: Padding(
                     padding: const EdgeInsets.all(4),
@@ -2081,7 +2165,7 @@ class _HomeScreenState extends State<HomeScreen>
               padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
               child: InkWell(
                 onTap: () async {
-                  if (adId.isNotEmpty) {
+                  if (adId.isNotEmpty && !adId.startsWith('official_')) {
                     unawaited(ApiService.registerAdClick(adId));
                   }
                   try {
