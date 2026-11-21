@@ -2176,7 +2176,12 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                   ),
-                  errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                  errorWidget: (_, __, ___) => Image.network(
+                    UrlHelper.fixMediaUrl(imageUrl),
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  ),
                 ),
               ),
             ),
@@ -2252,13 +2257,44 @@ class _HomeScreenState extends State<HomeScreen>
     final adId = 'adsterra_slot_$adIndex';
     if (_dismissedAdIds.contains(adId)) return const SizedBox.shrink();
 
-    final targetUrl = _adsterraConfig?['banner_url']?.toString().isNotEmpty == true
-        ? _adsterraConfig!['banner_url'].toString()
-        : 'https://www.highperformanceformat.com/9a8b7c6d5e4f3a2b1c0d9e8f';
-
+    final rawTargetUrl = _adsterraConfig?['banner_url']?.toString().trim() ??
+        _adsterraConfig?['direct_link']?.toString().trim() ??
+        '';
+    final rawBannerImg =
+        _adsterraConfig?['banner_image_url']?.toString().trim() ?? '';
+    final rawBannerHtml =
+        _adsterraConfig?['banner_html']?.toString().trim() ??
+        _adsterraConfig?['banner_code']?.toString().trim() ??
+        '';
     final enabled = _adsterraConfig?['enabled'] != false;
-    if (!enabled) {
-      return _buildNativeAdPost(colors, adIndex: adIndex + 1);
+
+    // Solo mostrar Adsterra si está activado y tiene links o banners rellenados en el panel
+    // "los anuncios los chupa de los puestos en adsterra si estan rellenados o bien de las campañas existentes"
+    final bool hasAdsterraFilled = enabled &&
+        (rawTargetUrl.isNotEmpty ||
+            rawBannerImg.isNotEmpty ||
+            rawBannerHtml.isNotEmpty);
+
+    if (!hasAdsterraFilled) {
+      return _buildNativeAdPost(colors, adIndex: adIndex);
+    }
+
+    String targetUrl = rawTargetUrl;
+    if (targetUrl.isEmpty && rawBannerHtml.isNotEmpty) {
+      final match = RegExp(r'https?://[^\s"<>\x27]+').firstMatch(rawBannerHtml);
+      if (match != null) targetUrl = match.group(0)!;
+    }
+    if (targetUrl.isEmpty) {
+      targetUrl = 'https://www.highperformanceformat.com/9a8b7c6d5e4f3a2b1c0d9e8f';
+    }
+
+    String bannerImg = rawBannerImg;
+    if (bannerImg.isEmpty && rawBannerHtml.isNotEmpty) {
+      final match = RegExp(
+        r'https?://[^\s"<>\x27]+\.(png|jpg|jpeg|webp|gif)',
+        caseSensitive: false,
+      ).firstMatch(rawBannerHtml);
+      if (match != null) bannerImg = match.group(0)!;
     }
 
     return Container(
@@ -2382,7 +2418,7 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Descubre las mejores ofertas, aplicaciones y promociones exclusivas seleccionadas de nuestra red de anunciantes verificados.',
+                  'Descubre las mejores ofertas y promociones de nuestra red publicitaria asociada.',
                   style: TextStyle(
                     color: colors.text.withValues(alpha: 0.9),
                     fontSize: 14,
@@ -2392,85 +2428,122 @@ class _HomeScreenState extends State<HomeScreen>
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
-            child: InkWell(
-              onTap: () async {
-                try {
-                  final uri = Uri.parse(targetUrl);
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                } catch (_) {}
-              },
-              borderRadius: BorderRadius.circular(14),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      colors.primary.withValues(alpha: 0.18),
-                      colors.cardElevated,
-                      const Color(0xFF07140B),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+          if (bannerImg.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: CachedNetworkImage(
+                  imageUrl: UrlHelper.thumbnailUrl(
+                    bannerImg,
+                    width: (MediaQuery.of(context).size.width *
+                            MediaQuery.of(context).devicePixelRatio)
+                        .round()
+                        .clamp(480, 1600)
+                        .toInt(),
                   ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: colors.primary.withValues(alpha: 0.3),
-                    width: 1,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  placeholder: (_, __) => Container(
+                    height: 180,
+                    color: colors.inputBg,
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(colors.primary),
+                      ),
+                    ),
+                  ),
+                  errorWidget: (_, __, ___) => Image.network(
+                    UrlHelper.fixMediaUrl(bannerImg),
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                   ),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
+              child: InkWell(
+                onTap: () async {
+                  try {
+                    final uri = Uri.parse(targetUrl);
+                    if (await canLaunchUrl(uri)) {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                  } catch (_) {}
+                },
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        colors.primary.withValues(alpha: 0.18),
+                        colors.cardElevated,
+                        const Color(0xFF07140B),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: colors.primary.withValues(alpha: 0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: 0.15),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.rocket_launch_rounded,
+                          color: colors.primary,
+                          size: 26,
+                        ),
                       ),
-                      child: Icon(
-                        Icons.rocket_launch_rounded,
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Descubre Nuevas Oportunidades',
+                              style: TextStyle(
+                                color: colors.text,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Patrocinado por Adsterra Network',
+                              style: TextStyle(
+                                color: colors.subtext,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 14,
                         color: colors.primary,
-                        size: 26,
                       ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Descubre Nuevas Oportunidades',
-                            style: TextStyle(
-                              color: colors.text,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Patrocinado por Adsterra Network',
-                            style: TextStyle(
-                              color: colors.subtext,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 14,
-                      color: colors.primary,
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             child: InkWell(
@@ -2498,7 +2571,10 @@ class _HomeScreenState extends State<HomeScreen>
                   children: [
                     Expanded(
                       child: Text(
-                        'adsterra.com · Anuncio de la Red',
+                        targetUrl
+                            .replaceFirst(RegExp(r'^https?://(www\.)?'), '')
+                            .split('/')
+                            .first,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
