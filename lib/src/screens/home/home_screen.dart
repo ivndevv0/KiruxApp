@@ -2431,35 +2431,46 @@ class _HomeScreenState extends State<HomeScreen>
           if (bannerImg.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
-              child: ClipRRect(
+              child: InkWell(
                 borderRadius: BorderRadius.circular(14),
-                child: CachedNetworkImage(
-                  imageUrl: UrlHelper.thumbnailUrl(
-                    bannerImg,
-                    width: (MediaQuery.of(context).size.width *
-                            MediaQuery.of(context).devicePixelRatio)
-                        .round()
-                        .clamp(480, 1600)
-                        .toInt(),
-                  ),
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  placeholder: (_, __) => Container(
-                    height: 180,
-                    color: colors.inputBg,
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(colors.primary),
-                      ),
+                onTap: () async {
+                  try {
+                    final uri = Uri.parse(targetUrl);
+                    if (await canLaunchUrl(uri)) {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                  } catch (_) {}
+                },
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: CachedNetworkImage(
+                    imageUrl: UrlHelper.thumbnailUrl(
+                      bannerImg,
+                      width: (MediaQuery.of(context).size.width *
+                              MediaQuery.of(context).devicePixelRatio)
+                          .round()
+                          .clamp(480, 1600)
+                          .toInt(),
                     ),
-                  ),
-                  errorWidget: (_, __, ___) => Image.network(
-                    UrlHelper.fixMediaUrl(bannerImg),
                     fit: BoxFit.cover,
                     width: double.infinity,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    placeholder: (_, __) => Container(
+                      height: 180,
+                      color: colors.inputBg,
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor:
+                              AlwaysStoppedAnimation<Color>(colors.primary),
+                        ),
+                      ),
+                    ),
+                    errorWidget: (_, __, ___) => Image.network(
+                      UrlHelper.fixMediaUrl(bannerImg),
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               ),
