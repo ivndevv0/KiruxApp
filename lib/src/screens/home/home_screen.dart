@@ -329,11 +329,21 @@ class _HomeScreenState extends State<HomeScreen>
     return null;
   }
 
+  Map<String, dynamic>? _adsterraConfig;
+
   Future<void> _loadActiveAds() async {
     try {
-      final ads = await ApiService.getActiveAds();
+      final results = await Future.wait([
+        ApiService.getActiveAds(),
+        ApiService.getAdsterraConfig(),
+      ]);
+      final ads = results[0] as List<Map<String, dynamic>>;
+      final adsterra = results[1] as Map<String, dynamic>?;
       if (mounted) {
-        setState(() => _activeAds = ads);
+        setState(() {
+          _activeAds = ads;
+          _adsterraConfig = adsterra;
+        });
         if (ads.isNotEmpty) {
           final adId = ads.first['id']?.toString() ?? '';
           if (adId.isNotEmpty && !_trackedAdImpressions.contains(adId)) {
@@ -1435,6 +1445,18 @@ class _HomeScreenState extends State<HomeScreen>
                           ),
                         );
                 }
+                final position = index + 1; // Contador 1-based de publicaciones
+                // Cada 9 posts o 12 va variando: a los 9 posts Adsterra, 12 posts después Ads Panel (ciclo de 21)
+                final isAdsterraInterval = position % 21 == 9;
+                final isAdsPanelInterval = position % 21 == 0;
+
+                Widget? adWidget;
+                if (isAdsterraInterval) {
+                  adWidget = _buildAdsterraAdPost(colors, adIndex: position ~/ 21);
+                } else if (isAdsPanelInterval) {
+                  adWidget = _buildNativeAdPost(colors, adIndex: 1 + (position ~/ 21));
+                }
+
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1450,9 +1472,7 @@ class _HomeScreenState extends State<HomeScreen>
                         onEdited: () => _loadFeed(refresh: true),
                       ),
                     ),
-                    // Mostrar más anuncios en el feed cada 4 publicaciones
-                    if ((index + 1) % 4 == 0)
-                      _buildNativeAdPost(colors, adIndex: 1 + (index ~/ 4)),
+                    if (adWidget != null) adWidget,
                   ],
                 );
               }, childCount: _posts.length + 1),
@@ -2223,6 +2243,290 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAdsterraAdPost(AppColors colors, {int adIndex = 0}) {
+    final adId = 'adsterra_slot_$adIndex';
+    if (_dismissedAdIds.contains(adId)) return const SizedBox.shrink();
+
+    final targetUrl = _adsterraConfig?['banner_url']?.toString().isNotEmpty == true
+        ? _adsterraConfig!['banner_url'].toString()
+        : 'https://www.highperformanceformat.com/9a8b7c6d5e4f3a2b1c0d9e8f';
+
+    final enabled = _adsterraConfig?['enabled'] != false;
+    if (!enabled) {
+      return _buildNativeAdPost(colors, adIndex: adIndex + 1);
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: colors.primary.withValues(alpha: 0.35),
+          width: 1.0,
+        ),
+        boxShadow: colors.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+            child: Row(
+              children: [
+                Icon(Icons.public_rounded, size: 14, color: colors.primary),
+                const SizedBox(width: 5),
+                Text(
+                  'Red Publicitaria · Adsterra',
+                  style: TextStyle(
+                    color: colors.primary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+                const Spacer(),
+                InkWell(
+                  onTap: () => setState(() => _dismissedAdIds.add(adId)),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: Icon(
+                      Icons.close_rounded,
+                      size: 16,
+                      color: colors.subtext,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: colors.primary.withValues(alpha: 0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.language_rounded,
+                    color: colors.primary,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              'Red de Anuncios',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: colors.text,
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(Icons.verified_rounded,
+                              size: 14, color: colors.primary),
+                        ],
+                      ),
+                      Text(
+                        '@adsterra_network',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.subtext,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Promoción Destacada de la Red',
+                  style: TextStyle(
+                    color: colors.text,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Descubre las mejores ofertas, aplicaciones y promociones exclusivas seleccionadas de nuestra red de anunciantes verificados.',
+                  style: TextStyle(
+                    color: colors.text.withValues(alpha: 0.9),
+                    fontSize: 14,
+                    height: 1.42,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
+            child: InkWell(
+              onTap: () async {
+                try {
+                  final uri = Uri.parse(targetUrl);
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                } catch (_) {}
+              },
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      colors.primary.withValues(alpha: 0.18),
+                      colors.cardElevated,
+                      const Color(0xFF07140B),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: colors.primary.withValues(alpha: 0.3),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.rocket_launch_rounded,
+                        color: colors.primary,
+                        size: 26,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Descubre Nuevas Oportunidades',
+                            style: TextStyle(
+                              color: colors.text,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Patrocinado por Adsterra Network',
+                            style: TextStyle(
+                              color: colors.subtext,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      size: 14,
+                      color: colors.primary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+            child: InkWell(
+              onTap: () async {
+                try {
+                  final uri = Uri.parse(targetUrl);
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                } catch (_) {}
+              },
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: colors.primary.withValues(alpha: 0.35),
+                    width: 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'adsterra.com · Anuncio de la Red',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.subtext,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'Ver oferta',
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.arrow_outward_rounded,
+                      size: 14,
+                      color: colors.primary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

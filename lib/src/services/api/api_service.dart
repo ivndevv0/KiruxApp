@@ -3306,6 +3306,8 @@ class ApiService {
       AdminApi.getMaintenanceStatus();
   static Future<List<Map<String, dynamic>>> getActiveAds() =>
       AdminApi.getActiveAds();
+  static Future<Map<String, dynamic>?> getAdsterraConfig() =>
+      AdminApi.getAdsterraConfig();
   static Future<void> registerAdImpression(String adId) =>
       AdminApi.registerAdImpression(adId);
   static Future<void> registerAdClick(String adId) =>

@@ -699,6 +699,21 @@ class AdminApi {
     }
   }
 
+  static Future<Map<String, dynamic>?> getAdsterraConfig() async {
+    try {
+      final resp = await http
+          .get(Uri.parse('$_base/api/ads/feed?limit=1'))
+          .timeout(const Duration(seconds: 6));
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(resp.body);
+        if (data is Map<String, dynamic> && data['adsterra'] is Map) {
+          return Map<String, dynamic>.from(data['adsterra'] as Map);
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
   static Future<void> registerAdImpression(String adId) async {
     if (adId.isEmpty) return;
     try {
