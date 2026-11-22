@@ -243,6 +243,7 @@ class MessageModel {
   final bool isEdited;
   final Map<String, List<String>> reactions;
   final bool senderIsBetatester;
+  final bool senderIsSponsor;
 
   MessageModel({
     required this.id,
@@ -267,6 +268,7 @@ class MessageModel {
     this.isEdited = false,
     this.reactions = const {},
     this.senderIsBetatester = false,
+    this.senderIsSponsor = false,
   });
 
   MessageModel copyWith({
@@ -292,6 +294,7 @@ class MessageModel {
     bool? isEdited,
     Map<String, List<String>>? reactions,
     bool? senderIsBetatester,
+    bool? senderIsSponsor,
   }) {
     return MessageModel(
       id: id ?? this.id,
@@ -316,6 +319,7 @@ class MessageModel {
       isEdited: isEdited ?? this.isEdited,
       reactions: reactions ?? this.reactions,
       senderIsBetatester: senderIsBetatester ?? this.senderIsBetatester,
+      senderIsSponsor: senderIsSponsor ?? this.senderIsSponsor,
     );
   }
 
@@ -366,6 +370,9 @@ class MessageModel {
         json['is_betatester'] == true ||
         profRole == 'betatester' ||
         profRole == 'tester';
+    final senderIsSponsor = profiles['is_sponsor'] == true ||
+        profiles['is_sponsor'] == 1 ||
+        profiles['is_sponsor']?.toString().toLowerCase() == 'true';
 
     final Map<String, List<String>> parsedReactions = {};
     if (json['reactions'] is Map) {
@@ -413,6 +420,7 @@ class MessageModel {
       isEdited: json['is_edited'] == true,
       reactions: parsedReactions,
       senderIsBetatester: senderIsBeta,
+      senderIsSponsor: senderIsSponsor,
     );
   }
 }

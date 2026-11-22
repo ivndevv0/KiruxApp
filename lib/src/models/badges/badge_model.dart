@@ -11,7 +11,7 @@ class BadgeModel {
     this.rarity = 'common',
     this.requiredMonths,
     this.requirementTarget,
-    this.requirementType = 'admin',
+    this.requirementType = 'manual',
     this.requirementText,
     this.owned = false,
     this.eligible = false,
@@ -144,36 +144,68 @@ class BadgeModel {
         rawIcon.startsWith('http://') ||
         rawIcon.startsWith('/') ||
         rawIcon.startsWith('uploads/');
+    final iconPath = Uri.tryParse(rawIcon)?.path.toLowerCase() ?? '';
+    final isSvg = iconPath.endsWith('.svg');
+    final badgeName = (badge['name'] ?? json['name'] ?? '').toString();
+    final fallbackIcon = _inferIconName(rawName, rawIcon, badgeName);
     final progress = double.tryParse('${json['progress'] ?? 0}') ?? 0;
     final remaining = int.tryParse('${json['months_remaining'] ?? 0}') ?? 0;
+    final requiredMonths = int.tryParse(
+        '${badge['required_months'] ?? json['required_months'] ?? ''}');
 
     return BadgeModel(
       id: (badge['id'] ?? json['id'] ?? '').toString(),
-      name: (badge['name'] ?? json['name'] ?? 'Insignia').toString(),
+      name: badgeName.isEmpty ? 'Insignia' : badgeName,
       description: (badge['description'] ?? json['description'])?.toString(),
-      iconName: rawName.isNotEmpty
+      iconName: rawName.isNotEmpty && rawName.toLowerCase() != 'star'
           ? rawName
-          : (!isUrl && rawIcon.isNotEmpty ? rawIcon : 'star'),
-      customIconUrl: isUrl ? UrlHelper.fixMediaUrl(rawIcon) : null,
+          : (!isUrl && rawIcon.isNotEmpty ? rawIcon : fallbackIcon),
+      customIconUrl: isUrl && !isSvg ? UrlHelper.fixMediaUrl(rawIcon) : null,
       rarity: (badge['rarity'] ?? json['rarity'] ?? 'common').toString(),
-      requiredMonths: int.tryParse(
-          '${badge['required_months'] ?? json['required_months'] ?? ''}'),
+      requiredMonths: requiredMonths,
       requirementTarget: int.tryParse(
           '${badge['requirement_target'] ?? json['requirement_target'] ?? ''}'),
-      requirementType:
-          (json['requirement_type'] ?? badge['requirement_type'] ?? 'admin')
-              .toString(),
+      requirementType: (json['requirement_type'] ??
+              badge['requirement_type'] ??
+              (requiredMonths != null && requiredMonths > 0
+                  ? 'account_months'
+                  : 'manual'))
+          .toString(),
       requirementText:
           (json['requirement_text'] ?? badge['requirement_text'])?.toString(),
-      owned: _bool(json['owned']) || json['user_id'] != null,
+      owned: _bool(json['owned']) ||
+          json['user_id'] != null ||
+          json['awarded_at'] != null ||
+          json['earned_at'] != null ||
+          json['claimed_at'] != null,
       eligible: _bool(json['eligible']),
       equipped: _bool(json['equipped']),
       featured: _bool(json['featured']),
       progress: progress.clamp(0.0, 1.0).toDouble(),
       monthsRemaining: remaining < 0 ? 0 : remaining,
-      awardedAt: _date(json['awarded_at']),
+      awardedAt: _date(json['awarded_at'] ?? json['earned_at']),
       claimedAt: _date(json['claimed_at']),
     );
+  }
+
+  static String _inferIconName(String iconName, String iconUrl, String name) {
+    final source = '$iconName $iconUrl $name'.toLowerCase();
+    if (source.contains('fire') || source.contains('racha')) {
+      return 'local_fire_department';
+    }
+    if (source.contains('code') || source.contains('developer') || source.contains('desarrollador')) {
+      return 'code';
+    }
+    if (source.contains('pen') || source.contains('creator') || source.contains('creador')) {
+      return 'edit_note';
+    }
+    if (source.contains('compass') || source.contains('explorer') || source.contains('explorador')) {
+      return 'explore';
+    }
+    if (source.contains('shield')) return 'shield';
+    if (source.contains('verified')) return 'verified';
+    if (source.contains('crown') || source.contains('owner')) return 'crown';
+    return 'star';
   }
 
   static bool _bool(dynamic value) =>

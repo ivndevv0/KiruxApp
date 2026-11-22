@@ -48,8 +48,11 @@ class _PostPollWidgetState extends State<PostPollWidget> {
       }
     } catch (error) {
       if (mounted) {
+        final message = error
+            .toString()
+            .replaceFirst(RegExp(r'^(Exception|StateError):\s*'), '');
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('No se pudo registrar el voto: $error'),
+          content: Text('No se pudo registrar el voto: $message'),
           backgroundColor: AppTheme.errorColor,
           behavior: SnackBarBehavior.floating,
         ));

@@ -364,28 +364,7 @@ class PostsApi {
   // ─── Encuestas ────────────────────────────────────────────────────────────
 
   static Future<PollModel?> votePoll(String postId, int optionIndex) async {
-    try {
-      final headers = await _authHeaders();
-      final resp = await http
-          .post(
-            Uri.parse('$_base/api/posts/$postId/poll/vote'),
-            headers: headers,
-            body: jsonEncode({'optionIndex': optionIndex}),
-          )
-          .timeout(const Duration(seconds: 10));
-      if (resp.statusCode != 200) {
-        debugPrint('votePoll failed: ${resp.statusCode}: ${resp.body}');
-        return null;
-      }
-      final data = jsonDecode(resp.body) as Map<String, dynamic>;
-      if (data['poll'] is Map<String, dynamic>) {
-        return PollModel.fromJson(data['poll'] as Map<String, dynamic>);
-      }
-      return null;
-    } catch (e) {
-      debugPrint('votePoll error: $e');
-      return null;
-    }
+    return ApiService.votePoll(postId, optionIndex);
   }
 
   // ─── Reportes ─────────────────────────────────────────────────────────────

@@ -25,7 +25,7 @@ class UpdateService {
 
   static String get updatesServerUrl => '$_updatesBaseUrl/api/updates/latest';
   static String get defaultApkUrl =>
-      '${AppConfig.backendUrl}/releases/$defaultApkName';
+      '${AppConfig.updateDownloadBaseUrl}/releases/$defaultApkName';
   static Object? lastError;
 
   static const String defaultApkName = 'Kirux-Android.apk';
@@ -94,23 +94,21 @@ class UpdateService {
 
   static Future<UpdateModel> checkForUpdate() async {
     lastError = null;
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-      final appInfo = await getCurrentAppVersion();
-      final currentVersion = appInfo['version']?.toString() ?? '0.5.0';
-      final currentBuild = (appInfo['build'] as int?) ?? 6282;
-      return UpdateModel.upToDate(
-        currentVersion: currentVersion,
-        currentBuild: currentBuild,
-        title: 'Kirux para iOS',
-        changelog: const [
-          'Las actualizaciones de iOS se instalan desde TestFlight o App Store.',
-        ],
-      );
-    }
-
     final appInfo = await getCurrentAppVersion();
     final String currentVersion = appInfo['version'] as String;
     final int currentBuild = appInfo['build'] as int;
+
+    // iOS apps must be updated through App Store or TestFlight; never offer an APK.
+    if (Platform.isIOS) {
+      return UpdateModel.upToDate(
+        currentVersion: currentVersion,
+        currentBuild: currentBuild,
+        title: 'Actualizaciones de iOS',
+        changelog: const [
+          'Las versiones para iPhone se instalan desde App Store o TestFlight.',
+        ],
+      );
+    }
 
     Map<String, dynamic>? currentUserProfile;
     bool isBetaTester = false;
@@ -479,7 +477,7 @@ class UpdateService {
 
     final filtered =
         ordered.where((url) => !_isMarkedBad(bad, url, versionCode)).toList();
-    return filtered.isEmpty ? ordered : filtered;
+    return filtered;
   }
 
   /// Lista base de espejos para descargar el APK (sin estado ni preferencias).
@@ -490,13 +488,16 @@ class UpdateService {
     String? primaryUrl,
     String apkName = defaultApkName,
   }) {
-    final name = apkName.trim().isEmpty ? defaultApkName : apkName.trim();
+    final requestedName =
+        apkName.trim().isEmpty ? defaultApkName : apkName.trim();
+    final name = RegExp(r'^[A-Za-z0-9._-]+\.apk$', caseSensitive: false)
+            .hasMatch(requestedName)
+        ? requestedName
+        : defaultApkName;
 
     final raw = <String?>[
       primaryUrl,
-      '$_updatesBaseUrl/releases/$name',
-      '${AppConfig.backendUrl}/releases/$name',
-      '${AppConfig.backendUrl}/uploads/apps/$name',
+      '${AppConfig.updateDownloadBaseUrl}/releases/$name',
     ];
 
     final ordered = <String>[];
@@ -508,17 +509,36 @@ class UpdateService {
     return ordered;
   }
 
-  /// Normaliza la URL publicada por el servidor (rutas relativas incluidas).
+  /// Acepta únicamente los hosts HTTPS de descarga configurados para Kirux.
   static String? normalizeApkUrl(String? url) {
     if (url == null) return null;
     var clean = url.trim();
     if (clean.isEmpty) return null;
+    final base = Uri.parse('${AppConfig.updateDownloadBaseUrl}/');
     if (clean.startsWith('//')) clean = 'https:$clean';
-    if (clean.startsWith('/')) clean = '${AppConfig.backendUrl}$clean';
-    if (!clean.startsWith('https://')) {
+    Uri? parsed;
+    if (clean.startsWith('https://')) {
+      parsed = Uri.tryParse(clean);
+    } else if (clean.startsWith('/')) {
+      parsed = base.resolveUri(Uri.parse(clean));
+    } else {
+      parsed = base.resolve(clean);
+    }
+    const allowedHosts = {
+      'node1.flamehosting.es',
+      'update.kirux.eu',
+      // Compatibilidad temporal para las versiones ya instaladas.
+      'updates.kirux.eu',
+    };
+    if (parsed == null ||
+        parsed.scheme != 'https' ||
+        !allowedHosts.contains(parsed.host.toLowerCase()) ||
+        (parsed.hasPort && parsed.port != 443) ||
+        parsed.userInfo.isNotEmpty ||
+        parsed.path != '/kirux/releases/$defaultApkName') {
       return null;
     }
-    return clean;
+    return parsed.replace(query: null, fragment: null).toString();
   }
 
   static Future<List<Map<String, dynamic>>> _readBadApkUrls() async {

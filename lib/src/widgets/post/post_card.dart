@@ -20,6 +20,7 @@ import '../../utils/text_parse.dart';
 import '../../screens/profile/profile_screen.dart';
 import '../../screens/search/search_screen.dart';
 import '../../screens/community/community_detail_screen.dart';
+import '../../screens/home/post_thread_screen.dart';
 import '../../models/community/community_model.dart';
 import '../common/image_viewer.dart';
 import '../sheets/report_sheet.dart';
@@ -28,6 +29,7 @@ import 'link_preview_card.dart';
 import 'comments_sheet.dart';
 import 'post_video_player.dart';
 import '../common/user_avatar.dart';
+import '../common/sponsor_role_mark.dart';
 
 int _feedImageDecodeWidth(BuildContext context) =>
     (MediaQuery.of(context).size.width *
@@ -363,23 +365,11 @@ class _PostCardState extends State<PostCard>
     );
   }
 
-  void _openCommentsForPost(BuildContext context, String postId) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => CommentsSheet(
-        postId: postId,
-        currentUser: widget.currentUser,
-      ),
-    );
-  }
-
   void _defaultRepost(BuildContext context) {
     if (_currentPost.isAnonymous) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('No se puede repostear contenido anónimo'),
+          content: Text('No se puede responder a contenido anónimo'),
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppTheme.errorColor,
         ),
@@ -421,7 +411,7 @@ class _PostCardState extends State<PostCard>
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Repostear',
+                  'Responder',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 18,
@@ -473,7 +463,7 @@ class _PostCardState extends State<PostCard>
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: const Text('¡Post republicado!'),
+                            content: const Text('¡Respuesta publicada!'),
                             behavior: SnackBarBehavior.floating,
                             backgroundColor: colors.primary,
                           ),
@@ -498,7 +488,7 @@ class _PostCardState extends State<PostCard>
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: const Text('Repostear',
+                  child: const Text('Responder',
                       style: TextStyle(fontWeight: FontWeight.w700)),
                 ),
                 const SizedBox(height: 8),
@@ -737,6 +727,7 @@ class _PostCardState extends State<PostCard>
     final imageMediaList =
         mediaList.where((u) => !UrlHelper.isVideoUrl(u)).toList();
     final detectedUrl = _extractFirstUrl(post.content);
+    final poll = post.pollData ?? _extractPoll(post.content);
 
     return VisibilityDetector(
       key: Key('post-view-${post.id}'),
@@ -808,7 +799,7 @@ class _PostCardState extends State<PostCard>
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              '@${post.username} reposteó',
+                              '@${post.username} respondió',
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: colors.primary,
@@ -952,6 +943,10 @@ class _PostCardState extends State<PostCard>
                                     const SizedBox(width: 3),
                                     const Icon(Icons.science_rounded,
                                         size: 13, color: Color(0xFF06B6D4)),
+                                  ],
+                                  if (post.isSponsor) ...[
+                                    const SizedBox(width: 3),
+                                    const SponsorRoleMark(size: 10),
                                   ],
                                 ],
                               ],
@@ -1214,10 +1209,10 @@ class _PostCardState extends State<PostCard>
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           child: LinkPreviewCard(url: detectedUrl),
                         ),
-                      if (_extractPoll(post.content) != null)
+                      if (poll != null)
                         PostPollWidget(
                           postId: post.id,
-                          poll: _extractPoll(post.content)!,
+                          poll: poll,
                         ),
                       if (imageMediaList.length > 1) ...[
                         const SizedBox(height: 6),
@@ -1335,7 +1330,6 @@ class _PostCardState extends State<PostCard>
                                   width: _feedImageDecodeWidth(context),
                                 ),
                                 width: double.infinity,
-                                height: mediaPreviewHeight,
                                 fit: BoxFit.contain,
                                 memCacheWidth: _feedImageDecodeWidth(context),
                                 placeholder: (_, __) => Container(
@@ -1436,7 +1430,7 @@ class _PostCardState extends State<PostCard>
                             color: subColor,
                             activeColor: colors.primary,
                             label: '',
-                            tooltip: 'Repostear',
+                            tooltip: 'Responder',
                             onTap: widget.onRepost ??
                                 () => _defaultRepost(context),
                           ),
@@ -1579,9 +1573,17 @@ class _PostCardState extends State<PostCard>
         borderRadius: BorderRadius.circular(18),
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: repostInfo.originalPostId != null
-              ? () => _openCommentsForPost(context, repostInfo.originalPostId!)
-              : null,
+          onTap: repostInfo.originalPostId == null
+              ? null
+              : () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PostThreadScreen(
+                        postId: repostInfo.originalPostId!,
+                        currentUser: widget.currentUser,
+                      ),
+                    ),
+                  ),
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
@@ -1602,7 +1604,7 @@ class _PostCardState extends State<PostCard>
                     Expanded(
                       child: Text(
                         repostInfo.originalAuthor != null
-                            ? 'Repost de @${repostInfo.originalAuthor}'
+                            ? 'Publicación original de @${repostInfo.originalAuthor}'
                             : 'Publicación original',
                         style: TextStyle(
                           color: colors.primary,

@@ -357,27 +357,14 @@ class CommunitiesApi {
       if (resp.statusCode == 200 || resp.statusCode == 201) {
         final data = jsonDecode(resp.body);
         if (data is Map<String, dynamic>) {
-          if (data['success'] == false) {
-            return {
-              'success': false,
-              'error': data['error']?.toString() ??
-                  'No se pudo actualizar la membresía',
-            };
-          }
-          final rawMembership =
-              data['is_member'] ?? data['isMember'] ?? data['joined'];
-          final isMember = rawMembership == null
-              ? true
-              : const ['true', '1']
-                  .contains(rawMembership.toString().toLowerCase());
+          final isMember = data['is_member'] == true || data['joined'] == true;
           await _setJoinedCommunityId(communityId, isMember);
           return {
             'success': true,
             'is_member': isMember,
             'joined': isMember,
             'role': data['role']?.toString() ?? (isMember ? 'member' : null),
-            'members_count': int.tryParse(
-                (data['members_count'] ?? data['membersCount']).toString()),
+            'members_count': (data['members_count'] as num?)?.toInt(),
             'message': data['message']?.toString() ??
                 (isMember
                     ? '¡Te has unido con éxito!'
@@ -408,34 +395,28 @@ class CommunitiesApi {
 
   static Future<Map<String, dynamic>> leaveCommunity(String idOrSlug) async {
     try {
-      final userId = await ApiClient.currentUserId;
-      final resp = await ApiClient.authenticatedRequest((headers) {
-        return http
-            .post(
-              Uri.parse('${ApiClient.baseUrl}/api/communities/$idOrSlug/leave'),
-              headers: {...headers, if (userId != null) 'x-user-id': userId},
-              body: '{}',
-            )
-            .timeout(const Duration(seconds: 10));
-      }, expectedUserId: userId);
-      final decoded = resp.body.isEmpty ? null : jsonDecode(resp.body);
-      final data = decoded is Map ? decoded : const {};
-      if (resp.statusCode >= 200 &&
-          resp.statusCode < 300 &&
-          data['success'] != false) {
+      final headers = await ApiClient.authHeaders(json: true);
+      final resp = await http
+          .post(
+            Uri.parse('${ApiClient.baseUrl}/api/communities/$idOrSlug/leave'),
+            headers: headers,
+            body: jsonEncode({}),
+          )
+          .timeout(const Duration(seconds: 10));
+      ApiClient.checkUnauthorized(resp);
+      if (resp.statusCode == 200) {
         await _setJoinedCommunityId(idOrSlug, false);
-        return {
-          'success': true,
-          'is_member': false,
-          'joined': false,
-          'members_count': int.tryParse(
-              (data['members_count'] ?? data['membersCount']).toString()),
-          'message':
-              data['message']?.toString() ?? 'Has salido de la comunidad.',
-        };
-      }
-      if (data['error'] != null) {
-        return {'success': false, 'error': data['error'].toString()};
+        final data = jsonDecode(resp.body);
+        if (data is Map<String, dynamic>) {
+          return {
+            'success': true,
+            'is_member': false,
+            'joined': false,
+            'members_count': (data['members_count'] as num?)?.toInt(),
+            'message':
+                data['message']?.toString() ?? 'Has salido de la comunidad.',
+          };
+        }
       }
     } catch (_) {}
 
@@ -706,6 +687,84 @@ class CommunitiesApi {
       return resp.statusCode == 200;
     } catch (_) {
       return false;
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getCommunitySanctions(
+      String idOrSlug) async {
+    final uri = Uri.parse(
+        '${ApiClient.baseUrl}/api/communities/${Uri.encodeComponent(idOrSlug)}/sanctions');
+    final response = await ApiClient.authenticatedRequest(
+      (headers) =>
+          http.get(uri, headers: headers).timeout(const Duration(seconds: 12)),
+    );
+    ApiClient.checkUnauthorized(response);
+    final decoded =
+        response.body.isEmpty ? <String, dynamic>{} : jsonDecode(response.body);
+    if (response.statusCode != 200) {
+      throw Exception(decoded is Map
+          ? decoded['error']?.toString() ??
+              'No se pudieron cargar las sanciones'
+          : 'No se pudieron cargar las sanciones');
+    }
+    final raw = decoded is Map ? decoded['sanctions'] as List? : null;
+    return (raw ?? const [])
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+  }
+
+  static Future<Map<String, dynamic>> applyCommunitySanction({
+    required String idOrSlug,
+    required String memberId,
+    required String type,
+    required String duration,
+    required String reason,
+    bool permanent = false,
+  }) async {
+    final uri = Uri.parse(
+        '${ApiClient.baseUrl}/api/communities/${Uri.encodeComponent(idOrSlug)}/members/${Uri.encodeComponent(memberId)}/sanctions');
+    final response = await ApiClient.authenticatedRequest(
+      (headers) => http
+          .post(uri,
+              headers: headers,
+              body: jsonEncode({
+                'type': type,
+                'duration': duration,
+                'reason': reason,
+                'permanent': permanent,
+              }))
+          .timeout(const Duration(seconds: 12)),
+    );
+    ApiClient.checkUnauthorized(response);
+    final decoded =
+        response.body.isEmpty ? <String, dynamic>{} : jsonDecode(response.body);
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception(decoded is Map
+          ? decoded['error']?.toString() ?? 'No se pudo aplicar la sanción'
+          : 'No se pudo aplicar la sanción');
+    }
+    return decoded is Map ? Map<String, dynamic>.from(decoded) : const {};
+  }
+
+  static Future<void> revokeCommunitySanction({
+    required String idOrSlug,
+    required String memberId,
+    required String type,
+  }) async {
+    final uri = Uri.parse(
+        '${ApiClient.baseUrl}/api/communities/${Uri.encodeComponent(idOrSlug)}/members/${Uri.encodeComponent(memberId)}/sanctions/${Uri.encodeComponent(type)}');
+    final response = await ApiClient.authenticatedRequest(
+      (headers) => http
+          .delete(uri, headers: headers)
+          .timeout(const Duration(seconds: 12)),
+    );
+    ApiClient.checkUnauthorized(response);
+    if (response.statusCode != 200) {
+      final decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+      throw Exception(decoded is Map
+          ? decoded['error']?.toString() ?? 'No se pudo retirar la sanción'
+          : 'No se pudo retirar la sanción');
     }
   }
 

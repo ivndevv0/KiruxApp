@@ -14,7 +14,6 @@ import '../../models/user/user_model.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/sheets/create_post_bottom_sheet.dart';
 import '../../widgets/post/post_card.dart';
-import '../../services/sync/background_sync_service.dart';
 
 import '../../widgets/common/shimmer_loading.dart';
 import '../system/maintenance_screen.dart';
@@ -29,6 +28,7 @@ import '../../services/streak/activity_streak_service.dart';
 import '../../widgets/effects/activity_streak_widget.dart';
 import '../../widgets/dialogs/offline_minigame_dialog.dart';
 import '../community/communities_screen.dart';
+import 'feature_tour_screen.dart';
 import '../../widgets/navigation/home_bottom_nav.dart';
 import '../../widgets/common/user_avatar.dart';
 import '../../utils/url_helper.dart';
@@ -53,6 +53,8 @@ class _HomeScreenState extends State<HomeScreen>
   bool _hasMore = true;
   bool _isOfflineMode = false;
   bool _offlineGameCheckDone = false;
+  bool _featureTourCheckStarted = false;
+  static const String _featureTourSeenKey = 'kirux_feature_tour_seen_v1';
   static const int _feedPageSize = 20;
   String? _feedBefore;
   String? _feedBeforePostId;
@@ -136,15 +138,17 @@ class _HomeScreenState extends State<HomeScreen>
 
       unawaited(_loadActiveAds());
       unawaited(_loadFeed(refresh: true));
-      unawaited(_showOfflineGameOnStartup());
       unawaited(_loadCurrentUser());
       unawaited(_checkEmailNoticeDismissed());
+
+      await _showFirstRunTour();
+      if (!mounted) return;
+      unawaited(_showOfflineGameOnStartup());
 
       _listenMaintenance();
       if (mounted) {
         _checkUpdateOnLaunch();
         UpdateService.listenRealtimeUpdates(context);
-        BackgroundSyncService.instance.checkAndPromptIfNeeded(context);
       }
       unawaited(PushNotificationService.checkInitialMessage());
     });
@@ -170,6 +174,30 @@ class _HomeScreenState extends State<HomeScreen>
         }
       }
     });
+  }
+
+  Future<void> _showFirstRunTour() async {
+    if (_featureTourCheckStarted) return;
+    _featureTourCheckStarted = true;
+    try {
+      final userId = await AuthService.getCurrentUserId();
+      if (userId == null || userId.isEmpty || !mounted) {
+        _featureTourCheckStarted = false;
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_featureTourSeenKey) == true || !mounted) return;
+      await Navigator.of(context, rootNavigator: true).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => const FeatureTourScreen(),
+          fullscreenDialog: true,
+        ),
+      );
+      await prefs.setBool(_featureTourSeenKey, true);
+    } catch (error) {
+      _featureTourCheckStarted = false;
+      debugPrint('home: no se pudo mostrar el tutorial: $error');
+    }
   }
 
   Future<void> _showOfflineGameOnStartup() async {
@@ -807,6 +835,9 @@ class _HomeScreenState extends State<HomeScreen>
       });
     } else if (_activeUserId == null && activeId != null) {
       _activeUserId = activeId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_showFirstRunTour());
+      });
     }
 
     return PopScope(
@@ -1037,11 +1068,22 @@ class _HomeScreenState extends State<HomeScreen>
               child: Container(
                 color: appBarBg,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: SizedBox(
+                child: Container(
                   height: 40,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: colors.isDark
+                        ? Colors.white.withValues(alpha: 0.06)
+                        : Colors.black.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
                   child: TabBar(
                     controller: _modeTabCtrl,
-                    labelColor: colors.text,
+                    labelColor: colors.isDark &&
+                            colors.themeKey != 'midnight' &&
+                            colors.themeKey != 'sunset'
+                        ? Colors.black
+                        : Colors.white,
                     unselectedLabelColor: colors.subtext,
                     labelStyle: const TextStyle(
                       fontWeight: FontWeight.w700,
@@ -1051,15 +1093,11 @@ class _HomeScreenState extends State<HomeScreen>
                       fontWeight: FontWeight.w500,
                       fontSize: 12.5,
                     ),
-                    indicator: UnderlineTabIndicator(
-                      borderSide: BorderSide(
-                        width: 2,
-                        color: colors.isDark
-                            ? colors.primaryLight
-                            : colors.primaryDark,
-                      ),
+                    indicator: BoxDecoration(
+                      color: colors.primary,
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    indicatorSize: TabBarIndicatorSize.label,
+                    indicatorSize: TabBarIndicatorSize.tab,
                     indicatorPadding: EdgeInsets.zero,
                     dividerColor: Colors.transparent,
                     tabs: const [

@@ -17,6 +17,7 @@ class CommentModel {
   final bool isDev;
   final bool isCeo;
   final bool isBetatester;
+  final bool isSponsor;
   final String? equippedBadgeId;
   final DateTime createdAt;
   final int likeCount;
@@ -41,6 +42,7 @@ class CommentModel {
     this.isDev = false,
     this.isCeo = false,
     this.isBetatester = false,
+    this.isSponsor = false,
     this.equippedBadgeId,
     required this.createdAt,
     this.likeCount = 0,
@@ -110,6 +112,7 @@ class CommentModel {
       isDev: isDevVal,
       isCeo: isCeoVal,
       isBetatester: isBetaVal,
+      isSponsor: _parseBool(prof['is_sponsor'] ?? json['is_sponsor']),
       equippedBadgeId: prof['equipped_badge_id']?.toString() ??
           json['equipped_badge_id']?.toString(),
       createdAt: json['created_at'] != null

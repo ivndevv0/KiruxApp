@@ -115,7 +115,7 @@ class _ConfigTabState extends State<AdminConfigTab>
               ? _appUpdate['apk_url'].toString()
               : (_appUpdate['apkUrl']?.toString().isNotEmpty == true
                   ? _appUpdate['apkUrl'].toString()
-                  : 'https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk');
+                  : 'https://updates.kirux.eu/kirux/releases/Kirux-Android.apk');
           _isLoading = false;
         });
       }
@@ -147,7 +147,7 @@ class _ConfigTabState extends State<AdminConfigTab>
     _appUpdate['versionCode'] = code > 0 ? code : 151;
     _appUpdate['apk_url'] = _targetApkUrlCtrl.text.trim().isNotEmpty
         ? _targetApkUrlCtrl.text.trim()
-        : 'https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk';
+        : 'https://updates.kirux.eu/kirux/releases/Kirux-Android.apk';
     _appUpdate['changelog'] = _targetChangelogCtrl.text
         .split('\n')
         .map((s) => s.trim())
@@ -901,7 +901,7 @@ class _ConfigTabState extends State<AdminConfigTab>
             controller: _targetApkUrlCtrl,
             style: const TextStyle(color: _text, fontSize: 13),
             decoration: InputDecoration(
-                hintText: 'https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk',
+                hintText: 'https://updates.kirux.eu/kirux/releases/Kirux-Android.apk',
                 hintStyle: const TextStyle(color: _sub),
                 filled: true, fillColor: Colors.black.withValues(alpha: 0.2),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: _border))),

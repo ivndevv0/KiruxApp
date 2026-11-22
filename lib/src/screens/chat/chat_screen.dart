@@ -18,6 +18,7 @@ import '../../models/user/user_model.dart';
 import '../../config/app_config.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/voice_message_player.dart';
+import '../../widgets/common/sponsor_role_mark.dart';
 import '../../widgets/post/post_video_player.dart';
 import '../../utils/url_helper.dart';
 import 'chat_themes.dart';
@@ -57,6 +58,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   String? _mediaAuthToken;
   Timer? _pollTimer;
   bool _showStickers = false;
+  bool _stickersExpanded = false;
+  double? _stickerPanelDragStartY;
   bool _isSearching = false;
   bool _showSharedMediaOnly = false;
 
@@ -304,6 +307,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   Future<void> _loadMessages({bool silent = false, bool older = false}) async {
     if (_loadingMessages || !mounted) return;
+    final existingIdsAtRequestStart =
+        _messages.map((message) => message.id).toSet();
     _loadingMessages = true;
     if (!silent && mounted) setState(() => _isLoading = true);
     try {
@@ -353,7 +358,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   m.createdAt.isBefore(cutoff.createdAt) ||
                   (m.createdAt == cutoff.createdAt &&
                       m.id.compareTo(cutoff.id) < 0));
-              _messages = [...previous, ...finalMsgs];
+              final responseIds =
+                  finalMsgs.map((message) => message.id).toSet();
+              final arrivedDuringRefresh = _messages.where((message) =>
+                  !existingIdsAtRequestStart.contains(message.id) &&
+                  !responseIds.contains(message.id));
+              final merged = <String, MessageModel>{
+                for (final message in previous) message.id: message,
+                for (final message in finalMsgs) message.id: message,
+                for (final message in arrivedDuringRefresh) message.id: message,
+              };
+              _messages = merged.values.toList()
+                ..sort((a, b) => a.createdAt.compareTo(b.createdAt) != 0
+                    ? a.createdAt.compareTo(b.createdAt)
+                    : a.id.compareTo(b.id));
             } else if (bundle['authoritative'] == true) {
               _messages = finalMsgs;
             }
@@ -572,6 +590,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (stickerUrl.isEmpty) return;
     setState(() {
       _showStickers = false;
+      _stickersExpanded = false;
       _isSending = true;
       _replyingTo = null;
     });
@@ -2196,77 +2215,118 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           ),
               ),
               if (_showStickers) ...[
-                Container(
-                  height: 220,
-                  color: theme.appBarBg,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  child: Column(
-                    children: [
-                      Row(
+                Builder(builder: (context) {
+                  final media = MediaQuery.of(context);
+                  final expandedStickerHeight = (media.size.height * 0.54 -
+                          media.viewInsets.bottom * 0.35)
+                      .clamp(280.0, 500.0)
+                      .toDouble();
+                  return Listener(
+                    onPointerDown: (event) {
+                      _stickerPanelDragStartY = event.position.dy;
+                    },
+                    onPointerUp: (event) {
+                      final startY = _stickerPanelDragStartY;
+                      _stickerPanelDragStartY = null;
+                      if (startY == null) return;
+                      final dragDistance = event.position.dy - startY;
+                      if (dragDistance < -32 && !_stickersExpanded) {
+                        setState(() => _stickersExpanded = true);
+                      } else if (dragDistance > 40 && _stickersExpanded) {
+                        setState(() => _stickersExpanded = false);
+                      }
+                    },
+                    onPointerCancel: (_) => _stickerPanelDragStartY = null,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      height: _stickersExpanded ? expandedStickerHeight : 220,
+                      color: theme.appBarBg,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 8),
+                      child: Column(
                         children: [
-                          Icon(Icons.sticky_note_2_rounded,
-                              size: 16, color: theme.primary),
-                          const SizedBox(width: 6),
-                          Text('Stickers de Kirux',
-                              style: TextStyle(
-                                  color: theme.primary,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13)),
-                          const Spacer(),
-                          GestureDetector(
-                            onTap: () {
-                              Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (_) =>
-                                          const StickerCreatorScreen()));
-                            },
+                          Semantics(
+                            label: 'Desliza hacia arriba para ampliar stickers',
                             child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 4),
+                              width: 34,
+                              height: 4,
+                              margin: const EdgeInsets.only(bottom: 5),
                               decoration: BoxDecoration(
-                                color: theme.primary.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                    color:
-                                        theme.primary.withValues(alpha: 0.4)),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.brush_rounded,
-                                      size: 13, color: theme.primary),
-                                  const SizedBox(width: 4),
-                                  Text('Crear Sticker',
-                                      style: TextStyle(
-                                          color: theme.primary,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold)),
-                                ],
+                                color: Colors.white.withValues(alpha: 0.28),
+                                borderRadius: BorderRadius.circular(4),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          IconButton(
-                            icon: const Icon(Icons.close_rounded,
-                                size: 18, color: Colors.white54),
-                            onPressed: () =>
-                                setState(() => _showStickers = false),
+                          Row(
+                            children: [
+                              Icon(Icons.sticky_note_2_rounded,
+                                  size: 16, color: theme.primary),
+                              const SizedBox(width: 6),
+                              Text('Stickers de Kirux',
+                                  style: TextStyle(
+                                      color: theme.primary,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13)),
+                              const Spacer(),
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                          builder: (_) =>
+                                              const StickerCreatorScreen()));
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        theme.primary.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                        color: theme.primary
+                                            .withValues(alpha: 0.4)),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.brush_rounded,
+                                          size: 13, color: theme.primary),
+                                      const SizedBox(width: 4),
+                                      Text('Crear Sticker',
+                                          style: TextStyle(
+                                              color: theme.primary,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              IconButton(
+                                icon: const Icon(Icons.close_rounded,
+                                    size: 18, color: Colors.white54),
+                                onPressed: () => setState(() {
+                                  _showStickers = false;
+                                  _stickersExpanded = false;
+                                }),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Expanded(
+                            child: StickerLibraryPicker(
+                              onSelected: (sticker) => _sendSticker(
+                                sticker['url']?.toString() ?? '',
+                              ),
+                            ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      Expanded(
-                        child: StickerLibraryPicker(
-                          onSelected: (sticker) => _sendSticker(
-                            sticker['url']?.toString() ?? '',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                }),
               ],
               if (_replyingTo != null)
                 Container(
@@ -2379,8 +2439,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           size: 22,
                         ),
                         tooltip: 'Stickers',
-                        onPressed: () =>
-                            setState(() => _showStickers = !_showStickers),
+                        onPressed: () {
+                          final showStickers = !_showStickers;
+                          if (showStickers) _focusNode.unfocus();
+                          setState(() {
+                            _showStickers = showStickers;
+                            if (!showStickers) _stickersExpanded = false;
+                          });
+                        },
                       ),
                       IconButton(
                         icon: const Icon(Icons.add_photo_alternate_outlined,
@@ -2852,7 +2918,9 @@ class _MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mediaHeaders = mediaToken == null || mediaToken!.isEmpty
+    final mediaHeaders = mediaToken == null ||
+            mediaToken!.isEmpty ||
+            !UrlHelper.isPrivateDmMediaUrl(message.mediaUrl)
         ? null
         : <String, String>{'Authorization': 'Bearer $mediaToken'};
     final isWhatsapp = theme.style == ChatStyle.whatsapp;
@@ -2987,6 +3055,10 @@ class _MessageBubble extends StatelessWidget {
                                   const SizedBox(width: 4),
                                   const Icon(Icons.science_rounded,
                                       size: 12, color: Color(0xFF06B6D4)),
+                                ],
+                                if (message.senderIsSponsor) ...[
+                                  const SizedBox(width: 4),
+                                  const SponsorRoleMark(size: 9),
                                 ],
                               ],
                             ),

@@ -7,35 +7,64 @@ class UrlHelper {
 
   static String resolveBaseUrl() => AppConfig.backendUrl;
 
+  static String _urlForBackendPath(String path,
+      {String? query, String? fragment}) {
+    final base = Uri.parse(AppConfig.backendUrl);
+    final basePath = base.path.replaceFirst(RegExp(r'/+$'), '');
+    final normalizedPath = path.startsWith('/') ? path : '/$path';
+    final alreadyPrefixed = basePath.isNotEmpty &&
+        (normalizedPath == basePath || normalizedPath.startsWith('$basePath/'));
+    return base
+        .replace(
+          path: alreadyPrefixed ? normalizedPath : '$basePath$normalizedPath',
+          query: query,
+          fragment: fragment,
+        )
+        .toString();
+  }
+
+  static bool isPrivateDmMediaUrl(String? url) {
+    if (url == null || url.trim().isEmpty) return false;
+    final uri = Uri.tryParse(fixMediaUrl(url));
+    final base = Uri.tryParse(AppConfig.backendUrl);
+    if (uri == null ||
+        base == null ||
+        uri.scheme != 'https' ||
+        base.scheme != 'https') {
+      return false;
+    }
+    if (uri.host.toLowerCase() != base.host.toLowerCase() ||
+        uri.port != base.port) {
+      return false;
+    }
+    final baseSegments =
+        base.pathSegments.where((part) => part.isNotEmpty).toList();
+    final pathSegments =
+        uri.pathSegments.where((part) => part.isNotEmpty).toList();
+    if (pathSegments.length < baseSegments.length + 3) return false;
+    for (var i = 0; i < baseSegments.length; i++) {
+      if (pathSegments[i] != baseSegments[i]) return false;
+    }
+    final privatePath = pathSegments.skip(baseSegments.length).toList();
+    return privatePath[0] == 'uploads' && privatePath[1] == 'dms';
+  }
+
   static String fixMediaUrl(String? url) {
     if (url == null || url.trim().isEmpty) return '';
     var clean = url.trim();
-
-    // Redirect links saved by previous or alternate hosts to the active backend host
+    // Redirect links saved by the retired API/storage hosts to the active one.
     final parsedHost = Uri.tryParse(clean);
-    if (parsedHost != null && parsedHost.hasScheme) {
-      final host = parsedHost.host.toLowerCase();
-      if (const {
-        'db.kirux.eu',
-        'eu-1.veyrohost.xyz',
-        'us-1.veyrohost.xyz',
-        'api.kirux.eu',
-        'kirux.eu',
-        'www.kirux.eu',
-        'ads.kirux.eu',
-        'updates.kirux.eu',
-        'kirux.net',
-        'www.kirux.net',
-      }.contains(host) && parsedHost.path.contains('/uploads/')) {
-        var path = parsedHost.path;
-        if (path.startsWith('/kirux/')) {
-          path = path.substring(6);
-        }
-        clean =
-            '${AppConfig.backendUrl}$path${parsedHost.hasQuery ? '?${parsedHost.query}' : ''}${parsedHost.hasFragment ? '#${parsedHost.fragment}' : ''}';
-      }
+    if (parsedHost != null &&
+        const {
+          'db.kirux.eu',
+          'eu-1.veyrohost.xyz',
+          'us-1.veyrohost.xyz',
+          'api.kirux.eu',
+        }.contains(parsedHost.host.toLowerCase())) {
+      clean = _urlForBackendPath(parsedHost.path,
+          query: parsedHost.hasQuery ? parsedHost.query : null,
+          fragment: parsedHost.hasFragment ? parsedHost.fragment : null);
     }
-
     // Older accounts and a few API fallbacks use this path as a placeholder,
     // but the file is not served by the backend. Let avatar widgets render
     // their existing default instead of requesting a broken image.
@@ -48,27 +77,17 @@ class UrlHelper {
     if (clean.contains('://localhost:') || clean.contains('://127.0.0.1:')) {
       final uri = Uri.tryParse(clean);
       if (uri != null) {
-        var path = uri.path;
-        if (path.startsWith('/kirux/')) path = path.substring(6);
-        clean =
-            '${AppConfig.backendUrl}$path${uri.hasQuery ? '?${uri.query}' : ''}';
+        clean = _urlForBackendPath(uri.path,
+            query: uri.hasQuery ? uri.query : null,
+            fragment: uri.hasFragment ? uri.fragment : null);
       }
     }
     if (clean.startsWith('http://') || clean.startsWith('https://')) {
-      return clean.replaceAll('/kirux/kirux/', '/kirux/');
+      return clean;
     }
-
-    if (clean.startsWith('/kirux/')) {
-      clean = clean.substring(6);
-    }
-    if (clean.startsWith('/')) {
-      clean = '${AppConfig.backendUrl}$clean';
-    } else if (clean.startsWith('uploads/')) {
-      clean = '${AppConfig.backendUrl}/$clean';
-    } else {
-      clean = '${AppConfig.backendUrl}/uploads/$clean';
-    }
-    return clean.replaceAll('/kirux/kirux/', '/kirux/');
+    if (clean.startsWith('/')) return _urlForBackendPath(clean);
+    if (clean.startsWith('uploads/')) return _urlForBackendPath(clean);
+    return _urlForBackendPath('/uploads/$clean');
   }
 
   /// Uses the API's cached WebP variant for small in-feed images.

@@ -76,7 +76,7 @@ class NotificationModel {
       case 'mention_comment':
         return 'te mencionó en un comentario';
       case 'repost':
-        return 'reposteó tu publicación';
+        return 'respondió a tu publicación';
       case 'dm':
         return 'te envió un mensaje directo';
       case 'dm_accepted':
@@ -120,7 +120,7 @@ class NotificationModel {
       case 'mention_comment':
         return 'Mención';
       case 'repost':
-        return 'Repost';
+        return 'Respuesta';
       case 'dm':
         return 'Mensaje directo';
       case 'dm_accepted':

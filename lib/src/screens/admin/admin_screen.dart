@@ -15,10 +15,10 @@ import 'tabs/admin_logs_tab.dart';
 import 'tabs/admin_config_tab.dart';
 import 'tabs/admin_anonymous_tab.dart';
 
-const _bg = Color(0xFF000000);
-const _surface = Color(0xFF000000);
+const _bg = Color(0xFF0A0E17);
+const _surface = Color(0xFF131B2A);
 const _text = Color(0xFFF1F5F9);
-const _sub = Color(0xFF9CA5AD);
+const _sub = Color(0xFF94A3B8);
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -63,36 +63,91 @@ class _AdminScreenState extends State<AdminScreen>
     switch (role) {
       case StaffRole.mod:
         return [
-          const _AdminTabItem(id: 'stats', group: 'overview', label: 'Resumen'),
           const _AdminTabItem(
-              id: 'posts', group: 'moderation', label: 'Publicaciones'),
+              id: 'stats',
+              group: 'overview',
+              label: 'Resumen',
+              icon: Icons.bar_chart_rounded),
           const _AdminTabItem(
-              id: 'reports', group: 'moderation', label: 'Reportes'),
+              id: 'posts',
+              group: 'moderation',
+              label: 'Posts',
+              icon: Icons.article_rounded),
           const _AdminTabItem(
-              id: 'stickers', group: 'content', label: 'Stickers'),
+              id: 'reports',
+              group: 'moderation',
+              label: 'Reportes',
+              icon: Icons.flag_rounded),
           const _AdminTabItem(
-              id: 'badges', group: 'content', label: 'Insignias'),
-          const _AdminTabItem(id: 'logs', group: 'system', label: 'Auditoría'),
+              id: 'stickers',
+              group: 'content',
+              label: 'Stickers',
+              icon: Icons.auto_awesome_rounded),
+          const _AdminTabItem(
+              id: 'badges',
+              group: 'content',
+              label: 'Insignias',
+              icon: Icons.emoji_events_rounded),
+          const _AdminTabItem(
+              id: 'logs',
+              group: 'system',
+              label: 'Auditoría',
+              icon: Icons.receipt_long_rounded),
         ];
       case StaffRole.admin:
       case StaffRole.dev:
       case StaffRole.owner:
         return [
-          const _AdminTabItem(id: 'stats', group: 'overview', label: 'Resumen'),
-          const _AdminTabItem(id: 'users', group: 'people', label: 'Usuarios'),
           const _AdminTabItem(
-              id: 'posts', group: 'moderation', label: 'Publicaciones'),
+              id: 'stats',
+              group: 'overview',
+              label: 'Resumen',
+              icon: Icons.bar_chart_rounded),
           const _AdminTabItem(
-              id: 'anonymous', group: 'moderation', label: 'Anónimos'),
+              id: 'users',
+              group: 'people',
+              label: 'Usuarios',
+              icon: Icons.people_rounded),
           const _AdminTabItem(
-              id: 'reports', group: 'moderation', label: 'Reportes'),
+              id: 'posts',
+              group: 'moderation',
+              label: 'Posts',
+              icon: Icons.article_rounded),
           const _AdminTabItem(
-              id: 'stickers', group: 'content', label: 'Stickers'),
-          const _AdminTabItem(id: 'ads', group: 'content', label: 'Anuncios'),
+              id: 'anonymous',
+              group: 'moderation',
+              label: 'Anónimos',
+              icon: Icons.visibility_rounded),
           const _AdminTabItem(
-              id: 'badges', group: 'content', label: 'Insignias'),
-          const _AdminTabItem(id: 'logs', group: 'system', label: 'Auditoría'),
-          const _AdminTabItem(id: 'config', group: 'system', label: 'Ajustes'),
+              id: 'reports',
+              group: 'moderation',
+              label: 'Reportes',
+              icon: Icons.flag_rounded),
+          const _AdminTabItem(
+              id: 'stickers',
+              group: 'content',
+              label: 'Stickers',
+              icon: Icons.auto_awesome_rounded),
+          const _AdminTabItem(
+              id: 'ads',
+              group: 'content',
+              label: 'Anuncios',
+              icon: Icons.campaign_rounded),
+          const _AdminTabItem(
+              id: 'badges',
+              group: 'content',
+              label: 'Insignias',
+              icon: Icons.emoji_events_rounded),
+          const _AdminTabItem(
+              id: 'logs',
+              group: 'system',
+              label: 'Auditoría',
+              icon: Icons.receipt_long_rounded),
+          const _AdminTabItem(
+              id: 'config',
+              group: 'system',
+              label: 'Ajustes',
+              icon: Icons.settings_rounded),
         ];
       case StaffRole.betatester:
       case StaffRole.none:
@@ -170,7 +225,7 @@ class _AdminScreenState extends State<AdminScreen>
     if (_isLoading) {
       return Scaffold(
         backgroundColor: _bg,
-        appBar: _appBar('Administración'),
+        appBar: _appBar('Panel de Administración'),
         body: const Center(
             child: CircularProgressIndicator(color: AppTheme.primaryColor)),
       );
@@ -179,7 +234,7 @@ class _AdminScreenState extends State<AdminScreen>
     if (!_isAuthorized || _myProfile == null || _tabCtrl == null) {
       return Scaffold(
         backgroundColor: _bg,
-        appBar: _appBar('Administración'),
+        appBar: _appBar('Panel de Administración'),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
@@ -201,7 +256,7 @@ class _AdminScreenState extends State<AdminScreen>
                   _permissionCheckFailed
                       ? 'No se pudieron verificar los permisos'
                       : 'Acceso Restringido',
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: _text, fontSize: 22, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               Text(
@@ -242,66 +297,106 @@ class _AdminScreenState extends State<AdminScreen>
               const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Administración',
-          style: TextStyle(
-              color: _text, fontSize: 20, fontWeight: FontWeight.w800),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Panel Staff',
+                style: TextStyle(
+                    color: _text, fontWeight: FontWeight.w900, fontSize: 17)),
+            Text(role.title,
+                style: TextStyle(
+                    color: role.color,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600)),
+          ],
         ),
-        bottom: PreferredSize(
-          preferredSize: Size.fromHeight(_visibleTabs.length > 1 ? 94 : 48),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                height: 48,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  children: [
-                    for (final group in _availableGroups(role))
-                      Semantics(
-                        selected: _selectedGroup == group.id,
-                        child: TextButton(
-                          onPressed: () => _selectGroup(group.id, role),
-                          style: TextButton.styleFrom(
-                            foregroundColor:
-                                _selectedGroup == group.id ? _text : _sub,
-                          ),
-                          child: Text(
-                            group.label,
-                            style: TextStyle(
-                              fontWeight: _selectedGroup == group.id
-                                  ? FontWeight.w800
-                                  : FontWeight.w500,
-                              decoration: _selectedGroup == group.id
-                                  ? TextDecoration.underline
-                                  : TextDecoration.none,
-                              decorationColor: const Color(0xFF1D9BF0),
-                              decorationThickness: 2,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 14),
+            child: Center(
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: role.color.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: role.color.withValues(alpha: 0.4)),
+                ),
+                child: Text(
+                  role.label,
+                  style: TextStyle(
+                      color: role.color,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5),
                 ),
               ),
-              if (_visibleTabs.length > 1)
-                TabBar(
-                  controller: _tabCtrl,
-                  labelColor: _text,
-                  unselectedLabelColor: _sub,
-                  indicatorColor: const Color(0xFF1D9BF0),
-                  indicatorSize: TabBarIndicatorSize.label,
-                  dividerColor: const Color(0xFF2F3336),
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [
-                    for (final tab in _visibleTabs)
-                      Tab(height: 46, text: tab.label),
-                  ],
-                ),
-            ],
+            ),
           ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(112),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox(
+              height: 42,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: _availableGroups(role).map((group) {
+                  final selected = _selectedGroup == group.id;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 7),
+                    child: ChoiceChip(
+                      label: Text(group.label),
+                      selected: selected,
+                      onSelected: (_) => _selectGroup(group.id, role),
+                      selectedColor: role.color,
+                      backgroundColor: _bg,
+                      side: BorderSide(
+                          color: selected ? role.color : Colors.white12),
+                      labelStyle: TextStyle(
+                        color: selected ? Colors.white : _sub,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+            Container(
+              margin: const EdgeInsets.fromLTRB(12, 1, 12, 6),
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: _bg,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              ),
+              child: TabBar(
+                controller: _tabCtrl,
+                labelColor: Colors.white,
+                unselectedLabelColor: _sub,
+                indicator: BoxDecoration(
+                  color: role.color,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                labelStyle:
+                    const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                unselectedLabelStyle:
+                    const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                tabs: _visibleTabs
+                    .map(
+                        (t) => Tab(icon: Icon(t.icon, size: 15), text: t.label))
+                    .toList(),
+              ),
+            ),
+          ]),
         ),
       ),
       body: TabBarView(
@@ -394,8 +489,12 @@ class _AdminTabItem {
   final String id;
   final String group;
   final String label;
+  final IconData icon;
   const _AdminTabItem(
-      {required this.id, required this.group, required this.label});
+      {required this.id,
+      required this.group,
+      required this.label,
+      required this.icon});
 }
 
 class _AdminGroup {

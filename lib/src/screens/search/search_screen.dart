@@ -54,6 +54,11 @@ class _SearchScreenState extends State<SearchScreen>
   static const String _recentKey = 'kirux_recent_searches_v2';
   static const String _mushhxId = 'e43f9dc1-b2f1-49f8-8da0-31c73fe09c99';
 
+  Future<String> _recentKeyForCurrentUser() async {
+    final userId = await AuthService.getCurrentUserId();
+    return '$_recentKey:${userId?.isNotEmpty == true ? userId : 'guest'}';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -97,7 +102,7 @@ class _SearchScreenState extends State<SearchScreen>
   Future<void> _loadRecentSearches() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final list = prefs.getStringList(_recentKey) ?? [];
+      final list = prefs.getStringList(await _recentKeyForCurrentUser()) ?? [];
       if (mounted) {
         setState(() => _recentSearches = list);
       }
@@ -109,11 +114,13 @@ class _SearchScreenState extends State<SearchScreen>
     if (q.length < 2) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      final list = List<String>.from(_recentSearches);
+      final key = await _recentKeyForCurrentUser();
+      final list =
+          List<String>.from(prefs.getStringList(key) ?? const <String>[]);
       list.remove(q);
       list.insert(0, q);
       if (list.length > 10) list.removeLast();
-      await prefs.setStringList(_recentKey, list);
+      await prefs.setStringList(key, list);
       if (mounted) setState(() => _recentSearches = list);
     } catch (_) {}
   }
@@ -121,8 +128,11 @@ class _SearchScreenState extends State<SearchScreen>
   Future<void> _removeRecentSearch(String q) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final list = List<String>.from(_recentSearches)..remove(q);
-      await prefs.setStringList(_recentKey, list);
+      final key = await _recentKeyForCurrentUser();
+      final list =
+          List<String>.from(prefs.getStringList(key) ?? const <String>[])
+            ..remove(q);
+      await prefs.setStringList(key, list);
       if (mounted) setState(() => _recentSearches = list);
     } catch (_) {}
   }
@@ -130,7 +140,7 @@ class _SearchScreenState extends State<SearchScreen>
   Future<void> _clearRecentSearches() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_recentKey);
+      await prefs.remove(await _recentKeyForCurrentUser());
       if (mounted) setState(() => _recentSearches = []);
     } catch (_) {}
   }
@@ -231,6 +241,16 @@ class _SearchScreenState extends State<SearchScreen>
           });
         }
       } catch (_) {
+        if (mounted &&
+            requestId == _searchRequestId &&
+            _controller.text.trim() == query) {
+          setState(() {
+            _userResults = [];
+            _postResults = [];
+            _hashtagResults = [];
+            _communityResults = [];
+          });
+        }
       } finally {
         if (mounted && requestId == _searchRequestId) {
           setState(() => _isLoading = false);

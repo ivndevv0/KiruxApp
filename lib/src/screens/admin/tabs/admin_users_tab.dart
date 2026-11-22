@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../../models/user/user_model.dart';
 import '../../../services/api/api_service.dart';
 import '../../../theme/app_theme.dart';
+import '../../../widgets/common/sponsor_role_mark.dart';
 import '../../profile/profile_screen.dart';
 
 const _border = Color(0xFF26354A);
@@ -155,6 +156,10 @@ class _UsersTabState extends State<AdminUsersTab>
           await ApiService.adminToggleBetatester(targetUser.id,
               targetUsername: targetUser.username);
           break;
+        case 'toggle_sponsor':
+          await ApiService.adminToggleSponsor(targetUser.id,
+              targetUsername: targetUser.username);
+          break;
         case 'delete_account':
           final confirm = await showDialog<bool>(
             context: context,
@@ -289,6 +294,7 @@ class _UsersTabState extends State<AdminUsersTab>
             const SizedBox(height: 8),
             _infoRow('UUID', user.id, isCopyable: true),
             _infoRow('Rango Actual', user.staffRole.title),
+            if (user.isSponsor) _infoRow('Rol decorativo', 'Patrocinador'),
             _infoRow('Seguidores', '${user.followersCount}'),
             _infoRow('Siguiendo', '${user.followingCount}'),
             _infoRow('Publicaciones', '${user.postsCount}'),
@@ -607,6 +613,10 @@ class _UserCard extends StatelessWidget {
                       const Icon(Icons.verified,
                           size: 14, color: Color(0xFF007AFF)),
                     ],
+                    if (user.isSponsor) ...[
+                      const SizedBox(width: 4),
+                      const SponsorRoleMark(size: 10),
+                    ],
                     if (userRole != StaffRole.none) ...[
                       const SizedBox(width: 6),
                       Container(
@@ -718,6 +728,13 @@ class _UserCard extends StatelessWidget {
                 color: const Color(0xFF06B6D4),
                 onTap: () => onAction(user, 'toggle_betatester')),
           ],
+          if (myRole.canManageBadges)
+            AdminChip(
+                label: user.isSponsor
+                    ? '🧭 Quitar Patrocinador'
+                    : '🧭 Patrocinador',
+                color: const Color(0xFF3196F5),
+                onTap: () => onAction(user, 'toggle_sponsor')),
           AdminChip(
               label: '🔑 Forzar Clave',
               color: Colors.amberAccent,

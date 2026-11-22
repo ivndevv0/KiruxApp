@@ -31,8 +31,8 @@ class AppColors extends ThemeExtension<AppColors> {
     const darkForeground = Color(0xFF07140B);
     const lightForeground = Colors.white;
     final luminance = primary.computeLuminance();
-    final darkContrast =
-        (luminance + 0.05) / (darkForeground.computeLuminance() + 0.05);
+    final darkContrast = (luminance + 0.05) /
+        (darkForeground.computeLuminance() + 0.05);
     final lightContrast = 1.05 / (luminance + 0.05);
     return darkContrast >= lightContrast ? darkForeground : lightForeground;
   }
@@ -72,21 +72,21 @@ class AppColors extends ThemeExtension<AppColors> {
   static const AppColors light = AppColors(
     themeKey: 'light',
     isDark: false,
-    bg: Color(0xFFFFFFFF),
-    surface: Color(0xFFFFFFFF),
-    card: Color(0xFFF7F9F9),
-    cardElevated: Color(0xFFEFF3F4),
-    text: Color(0xFF0F1419),
-    subtext: Color(0xFF536471),
-    border: Color(0xFFCFD9DE),
-    divider: Color(0xFFEFF3F4),
-    inputBg: Color(0xFFF7F9F9),
+    bg: Color(0xFFF1FCF5),
+    surface: Color(0xFFFCFFFD),
+    card: Color(0xFFF6FCF8),
+    cardElevated: Color(0xFFE8F7ED),
+    text: Color(0xFF17251B),
+    subtext: Color(0xFF586B5D),
+    border: Color(0xFFCFE7D7),
+    divider: Color(0xFFDFF0E5),
+    inputBg: Color(0xFFECF8F0),
     primary: Color(0xFF10D466),
     primaryDark: Color(0xFF0B9850),
     primaryLight: Color(0xFFA8F1C7),
     secondary: Color(0xFF833AB4),
     accent: Color(0xFF10D466),
-    navBg: Color(0xFFFFFFFF),
+    navBg: Color(0xFFFAFEFB),
     chipBg: Color(0xFFE2F6E9),
     primaryGradient: LinearGradient(
       colors: [Color(0xFF1ADD75), Color(0xFF10D466)],
@@ -122,22 +122,22 @@ class AppColors extends ThemeExtension<AppColors> {
   static const AppColors dark = AppColors(
     themeKey: 'dark',
     isDark: true,
-    bg: Color(0xFF000000),
-    surface: Color(0xFF000000),
-    card: Color(0xFF16181C),
-    cardElevated: Color(0xFF202327),
-    text: Color(0xFFE7E9EA),
-    subtext: Color(0xFF8B98A5),
-    border: Color(0xFF2F3336),
-    divider: Color(0xFF2F3336),
-    inputBg: Color(0xFF16181C),
+    bg: Color(0xFF0A100D),
+    surface: Color(0xFF101914),
+    card: Color(0xFF141E17),
+    cardElevated: Color(0xFF1B2920),
+    text: Color(0xFFEDF5EF),
+    subtext: Color(0xFF9AA99D),
+    border: Color(0xFF29382E),
+    divider: Color(0xFF1E2A22),
+    inputBg: Color(0xFF0D1510),
     primary: Color(0xFF10D466),
     primaryDark: Color(0xFF12BA5D),
     primaryLight: Color(0xFF8DEEB5),
     secondary: Color(0xFF833AB4),
     accent: Color(0xFF10D466),
-    navBg: Color(0xFF000000),
-    chipBg: Color(0xFF202327),
+    navBg: Color(0xFF0A100D),
+    chipBg: Color(0xFF1B2920),
     primaryGradient: LinearGradient(
       colors: [Color(0xFF1ADD75), Color(0xFF10D466)],
       begin: Alignment.topLeft,
@@ -917,7 +917,7 @@ class AppTheme {
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: colors.primary,
-        foregroundColor: colors.onPrimary,
+          foregroundColor: colors.onPrimary,
         elevation: 4,
         highlightElevation: 7,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),

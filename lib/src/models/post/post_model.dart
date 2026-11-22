@@ -1,5 +1,6 @@
 import 'dart:convert';
 import '../../utils/url_helper.dart';
+import 'poll_model.dart';
 
 class RepostInfo {
   final String? originalPostId;
@@ -38,6 +39,7 @@ class PostModel {
   final bool isDev;
   final bool isCeo;
   final bool isBetaTester;
+  final bool isSponsor;
   final bool isPinned;
   final bool isAnnouncement;
   final String? stickerUrl;
@@ -45,6 +47,7 @@ class PostModel {
   final String? communityId;
   final String? communityName;
   final String? communitySlug;
+  final PollModel? pollData;
 
   String get cleanContent => stripInlineMediaUrls(formatCleanContent(content));
   RepostInfo? get repostInfo => extractRepostInfo(content);
@@ -260,12 +263,14 @@ class PostModel {
     this.isDev = false,
     this.isCeo = false,
     this.isBetaTester = false,
+    this.isSponsor = false,
     this.isPinned = false,
     this.isAnnouncement = false,
     this.equippedBadgeId,
     this.communityId,
     this.communityName,
     this.communitySlug,
+    this.pollData,
   });
 
   factory PostModel.fromJson(Map<String, dynamic> json) {
@@ -309,6 +314,17 @@ class PostModel {
     }
 
     final contentStr = json['content']?.toString() ?? '';
+    dynamic rawPollData = json['poll_data'] ?? json['pollData'];
+    if (rawPollData is String && rawPollData.trim().isNotEmpty) {
+      try {
+        rawPollData = jsonDecode(rawPollData);
+      } catch (_) {
+        rawPollData = null;
+      }
+    }
+    final parsedPollData = rawPollData is Map
+        ? PollModel.fromJson(Map<String, dynamic>.from(rawPollData))
+        : null;
     final inlineMediaUrls = RegExp(r'https?://[^\s<>]+')
         .allMatches(contentStr)
         .map((match) {
@@ -450,6 +466,7 @@ class PostModel {
       isDev: isDevVal,
       isCeo: isCeoVal,
       isBetaTester: isBetaVal,
+      isSponsor: parseBool(prof['is_sponsor'] ?? json['is_sponsor']),
       isPinned: isPinnedVal,
       isAnnouncement:
           parseBool(json['is_announcement'] ?? json['isAnnouncement']),
@@ -460,6 +477,7 @@ class PostModel {
           json['communityName']?.toString(),
       communitySlug: json['community_slug']?.toString() ??
           json['communitySlug']?.toString(),
+      pollData: parsedPollData,
     );
   }
 
@@ -487,12 +505,14 @@ class PostModel {
     bool? isDev,
     bool? isCeo,
     bool? isBetaTester,
+    bool? isSponsor,
     bool? isPinned,
     bool? isAnnouncement,
     String? equippedBadgeId,
     String? communityId,
     String? communityName,
     String? communitySlug,
+    PollModel? pollData,
   }) {
     return PostModel(
       id: id ?? this.id,
@@ -518,12 +538,14 @@ class PostModel {
       isDev: isDev ?? this.isDev,
       isCeo: isCeo ?? this.isCeo,
       isBetaTester: isBetaTester ?? this.isBetaTester,
+      isSponsor: isSponsor ?? this.isSponsor,
       isPinned: isPinned ?? this.isPinned,
       isAnnouncement: isAnnouncement ?? this.isAnnouncement,
       equippedBadgeId: equippedBadgeId ?? this.equippedBadgeId,
       communityId: communityId ?? this.communityId,
       communityName: communityName ?? this.communityName,
       communitySlug: communitySlug ?? this.communitySlug,
+      pollData: pollData ?? this.pollData,
     );
   }
 }

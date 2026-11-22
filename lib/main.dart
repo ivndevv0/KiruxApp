@@ -16,17 +16,19 @@ import 'src/services/notifications/push_notification_service.dart';
 import 'src/services/api/api_service.dart';
 import 'src/services/system/performance_service.dart';
 import 'src/services/theme/seasonal_service.dart';
+import 'src/services/system/managed_media_service.dart';
 import 'src/services/sync/background_sync_service.dart';
 import 'src/services/system/app_refresh_service.dart';
 import 'src/services/offline/bluetooth_offline_service.dart';
 import 'src/services/system/accessibility_preferences.dart';
 import 'src/theme/app_theme.dart';
+import 'src/widgets/common/managed_animation_image.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   PaintingBinding.instance.imageCache.maximumSize = 100;
   PaintingBinding.instance.imageCache.maximumSizeBytes = 50 * 1024 * 1024;
-  if (kIsWeb) usePathUrlStrategy();
+  usePathUrlStrategy();
 
   if (!kIsWeb) {
     await SystemChrome.setPreferredOrientations([
@@ -34,9 +36,7 @@ void main() async {
       DeviceOrientation.portraitDown,
     ]);
 
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-    }
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
 
   final firebaseReadyFuture = () async {
@@ -59,6 +59,7 @@ void main() async {
   final firebaseReady = await firebaseReadyFuture;
   final authService = await authFuture;
   unawaited(BluetoothOfflineSyncService.instance.flushQueue());
+  unawaited(ManagedMediaService.initialize());
   final themeProvider = await themeFuture;
   await Future.wait<void>([
     performanceFuture,
@@ -405,6 +406,8 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final useHalloweenSplash = SeasonalService.isEnabled &&
+        SeasonalService.getCurrentEvent().type == SeasonalThemeType.halloween;
     return Scaffold(
       backgroundColor: const Color(0xFF0A0D14),
       body: FadeTransition(
@@ -437,13 +440,16 @@ class _SplashScreenState extends State<SplashScreen>
                       child: child,
                     );
                   },
-                  child: Image.asset(
-                    'assets/images/kirux-original-loop.gif',
+                  child: ManagedAnimationImage(
+                    mediaKey:
+                        useHalloweenSplash ? 'splash_halloween' : 'splash',
+                    fallbackAsset: useHalloweenSplash
+                        ? 'assets/images/kirux-halloween-loop.gif'
+                        : 'assets/images/kirux-original-loop.gif',
                     width: 220,
                     height: 220,
                     fit: BoxFit.contain,
                     filterQuality: FilterQuality.high,
-                    gaplessPlayback: true,
                   ),
                 ),
               ),

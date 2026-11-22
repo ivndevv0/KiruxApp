@@ -16,13 +16,18 @@ class NotificationsApi {
 
   static String _fixAvatar(String? url) => ApiClient.fixMediaUrl(url);
 
-  static Future<List<NotificationModel>> getNotifications(String userId) =>
-      _retry(() => _getNotificationsImpl(userId));
+  static Future<List<NotificationModel>> getNotifications(String userId,
+          {int limit = 40, int offset = 0}) =>
+      _retry(() => _getNotificationsImpl(userId, limit: limit, offset: offset));
 
   static Future<List<NotificationModel>> _getNotificationsImpl(
-      String userId) async {
+      String userId, {int limit = 40, int offset = 0}) async {
     final uri = Uri.parse('$_base/api/notifications').replace(
-      queryParameters: userId.isNotEmpty ? {'userId': userId} : null,
+      queryParameters: {
+        if (userId.isNotEmpty) 'userId': userId,
+        'limit': '${limit.clamp(1, 100)}',
+        'offset': '${offset.clamp(0, 10000)}',
+      },
     );
     final resp = await ApiClient.authenticatedRequest(
       (headers) => http.get(uri, headers: headers)

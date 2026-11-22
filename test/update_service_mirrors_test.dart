@@ -17,7 +17,7 @@ void main() {
 
     expect(urls.first, 'https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk');
     expect(urls,
-        contains('https://node1.flamehosting.es/kirux/uploads/apps/Kirux-Android.apk'));
+        contains('https://updates.kirux.eu/kirux/releases/Kirux-Android.apk'));
     expect(urls.every((url) => url.startsWith('https://')), isTrue);
     expect(urls,
         contains('https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk'));
@@ -26,11 +26,11 @@ void main() {
 
   test('resuelve rutas relativas del manifiesto contra el backend', () {
     final urls = UpdateService.apkCandidateUrls(
-      primaryUrl: '/uploads/releases/Kirux-Android.apk',
+      primaryUrl: '/kirux/releases/Kirux-Android.apk',
     );
 
     expect(urls.first,
-        'https://node1.flamehosting.es/kirux/uploads/releases/Kirux-Android.apk');
+        'https://updates.kirux.eu/kirux/releases/Kirux-Android.apk');
   });
 
   test('ignora URLs inválidas o vacías del manifiesto', () {
@@ -44,7 +44,7 @@ void main() {
       () async {
     SharedPreferences.setMockInitialValues({
       UpdateService.prefKeyLastGoodApkUrl:
-          'https://node1.flamehosting.es/kirux/uploads/apps/Kirux-Android.apk|155',
+          'https://updates.kirux.eu/kirux/releases/Kirux-Android.apk|155',
     });
 
     final urls = await UpdateService.buildApkCandidates(
@@ -53,7 +53,7 @@ void main() {
     );
 
     expect(urls.first,
-        'https://node1.flamehosting.es/kirux/uploads/apps/Kirux-Android.apk');
+        'https://updates.kirux.eu/kirux/releases/Kirux-Android.apk');
   });
 
   test('no prioriza un espejo guardado del servidor retirado', () async {
@@ -105,7 +105,7 @@ void main() {
   });
 
   test('un espejo con APK dañado no se reintenta en la misma build', () async {
-    const broken = 'https://db.kirux.eu/uploads/releases/Kirux-Android.apk';
+    const broken = 'https://updates.kirux.eu/kirux/releases/Kirux-Android.apk';
     SharedPreferences.setMockInitialValues({
       UpdateService.prefKeyBadApkUrls:
           '[{"url":"$broken","build":155,"ts":${DateTime.now().millisecondsSinceEpoch}}]',
@@ -115,11 +115,27 @@ void main() {
         primaryUrl: broken, versionCode: 155);
 
     expect(urls, isNot(contains(broken)));
-    expect(urls, isNotEmpty);
+    expect(urls, isEmpty);
+  });
+
+  test('usa el espejo sano si otro ya entregó un APK dañado', () async {
+    const broken = 'https://node1.flamehosting.es/kirux/releases/Kirux-Android.apk';
+    const healthy = 'https://updates.kirux.eu/kirux/releases/Kirux-Android.apk';
+    SharedPreferences.setMockInitialValues({
+      UpdateService.prefKeyBadApkUrls:
+          '[{"url":"$broken","build":155,"ts":${DateTime.now().millisecondsSinceEpoch}}]',
+    });
+
+    final urls = await UpdateService.buildApkCandidates(
+      primaryUrl: broken,
+      versionCode: 155,
+    );
+
+    expect(urls, [healthy]);
   });
 
   test('el registro de espejos dañados caduca pasadas 6 horas', () async {
-    const broken = 'https://db.kirux.eu/uploads/releases/Kirux-Android.apk';
+    const broken = 'https://updates.kirux.eu/kirux/releases/Kirux-Android.apk';
     final staleTs = DateTime.now()
         .subtract(UpdateService.badApkUrlTtl + const Duration(minutes: 5))
         .millisecondsSinceEpoch;

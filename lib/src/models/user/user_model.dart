@@ -124,6 +124,7 @@ class UserModel {
   final bool isVerified;
   final bool isCeo;
   final bool isBetaTester;
+  final bool isSponsor;
   final String? role;
   final String? equippedBadgeId;
   final List<String> featuredBadgeIds;
@@ -168,6 +169,7 @@ class UserModel {
     this.isVerified = false,
     this.isCeo = false,
     this.isBetaTester = false,
+    this.isSponsor = false,
     this.role,
     this.equippedBadgeId,
     this.featuredBadgeIds = const [],
@@ -295,9 +297,10 @@ class UserModel {
       isMod: isModVal,
       isAdmin: isAdminVal,
       isDev: isDevVal,
-      isVerified: _parseBool(json['is_verified'] ?? json['isVerified']),
+      isVerified: _parseBool(json['is_verified']),
       isCeo: isCeoVal,
       isBetaTester: isBetaVal,
+      isSponsor: _parseBool(json['is_sponsor']),
       role: r,
       equippedBadgeId: json['equipped_badge_id']?.toString(),
       featuredBadgeIds: _parseStringList(json['featured_badge_ids']),
@@ -343,6 +346,7 @@ class UserModel {
     bool? isVerified,
     bool? isCeo,
     bool? isBetaTester,
+    bool? isSponsor,
     String? role,
     String? equippedBadgeId,
     bool clearEquippedBadge = false,
@@ -387,6 +391,7 @@ class UserModel {
       isVerified: isVerified ?? this.isVerified,
       isCeo: isCeo ?? this.isCeo,
       isBetaTester: isBetaTester ?? this.isBetaTester,
+      isSponsor: isSponsor ?? this.isSponsor,
       role: role ?? this.role,
       equippedBadgeId:
           clearEquippedBadge ? null : (equippedBadgeId ?? this.equippedBadgeId),

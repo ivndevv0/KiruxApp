@@ -143,7 +143,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       final userId = auth.user?['id']?.toString();
       if (userId == null) return;
       final data = await ApiService.getNotifications(userId);
-      if (mounted) setState(() => _notifs = data);
+      if (mounted) setState(() => _notifs = List<NotificationModel>.of(data));
 
       await ApiService.markAllNotificationsAsRead(userId);
     } catch (e) {

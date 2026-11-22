@@ -426,12 +426,13 @@ class ApiService {
             : '[VIDEO:$vUrl]';
       }
     }
+    Map<String, dynamic>? pollData;
     if (pollQuestion != null &&
         pollQuestion.trim().isNotEmpty &&
         pollOptions != null &&
         pollOptions.where((o) => o.trim().isNotEmpty).length >= 2) {
       final validOpts = pollOptions.where((o) => o.trim().isNotEmpty).toList();
-      final pollMap = {
+      pollData = {
         'question': pollQuestion.trim(),
         'options': validOpts
             .asMap()
@@ -441,7 +442,7 @@ class ApiService {
             .toList(),
         'total_votes': 0,
       };
-      final pollJson = jsonEncode(pollMap);
+      final pollJson = jsonEncode(pollData);
       finalContent = finalContent.isNotEmpty
           ? '$finalContent\n[POLL:$pollJson]'
           : '[POLL:$pollJson]';
@@ -462,6 +463,9 @@ class ApiService {
           headers: headers,
           body: jsonEncode({
             'content': finalContent,
+            if (videoUrl != null && videoUrl.trim().isNotEmpty)
+              'video_url': videoUrl.trim(),
+            if (pollData != null) 'poll_data': pollData,
             'image_url': primaryImg,
             'image_urls': cleanImgList,
             'client_request_id': requestId,
@@ -489,6 +493,41 @@ class ApiService {
       }
       throw Exception(errMsg);
     }
+  }
+
+  static Future<PostModel> getPostById(String postId) async {
+    final uri = Uri.parse('$_base/api/posts/${Uri.encodeComponent(postId)}');
+    final resp = await ApiClient.authenticatedRequest((headers) =>
+        http.get(uri, headers: headers).timeout(const Duration(seconds: 12)));
+    _checkUnauthorized(resp);
+    if (resp.statusCode != 200) {
+      throw Exception('No se pudo cargar la publicación (${resp.statusCode})');
+    }
+    final decoded = jsonDecode(resp.body);
+    if (decoded is! Map) throw const FormatException('Publicación inválida');
+    return PostModel.fromJson(Map<String, dynamic>.from(decoded));
+  }
+
+  static Future<List<PostModel>> getPostResponses(String postId,
+      {int limit = 50}) async {
+    final uri = Uri.parse(
+      '$_base/api/posts/${Uri.encodeComponent(postId)}/responses',
+    ).replace(queryParameters: {'limit': '${limit.clamp(1, 100)}'});
+    final resp = await ApiClient.authenticatedRequest((headers) =>
+        http.get(uri, headers: headers).timeout(const Duration(seconds: 15)));
+    _checkUnauthorized(resp);
+    if (resp.statusCode != 200) {
+      throw Exception(
+          'No se pudieron cargar las respuestas (${resp.statusCode})');
+    }
+    final decoded = jsonDecode(resp.body);
+    final rows = decoded is List
+        ? decoded
+        : ((decoded is Map ? decoded['posts'] as List? : null) ?? const []);
+    return rows
+        .whereType<Map>()
+        .map((row) => PostModel.fromJson(Map<String, dynamic>.from(row)))
+        .toList();
   }
 
   static Future<bool> togglePinPost(String postId) async {
@@ -634,7 +673,7 @@ class ApiService {
         .timeout(const Duration(seconds: 10));
     _checkUnauthorized(resp);
     if (resp.statusCode != 200 && resp.statusCode != 201) {
-      String message = 'No se pudo repostear (${resp.statusCode})';
+      String message = 'No se pudo responder (${resp.statusCode})';
       try {
         final data = jsonDecode(resp.body);
         if (data is Map && data['error'] != null) {
@@ -825,7 +864,14 @@ class ApiService {
       _checkUnauthorized(resp);
 
       if (resp.statusCode != 200) {
-        throw Exception('No se pudo registrar el voto (${resp.statusCode})');
+        var message = 'No se pudo registrar el voto';
+        try {
+          final errorData = jsonDecode(resp.body);
+          if (errorData is Map && errorData['error'] != null) {
+            message = errorData['error'].toString();
+          }
+        } catch (_) {}
+        throw Exception('$message (${resp.statusCode})');
       }
       final data = jsonDecode(resp.body) as Map<String, dynamic>;
       if (data['poll'] is Map<String, dynamic>) {
@@ -1210,8 +1256,8 @@ class ApiService {
   }
 
   static Future<void> updateProfile({
-    String? fullName,
-    String? username,
+    required String fullName,
+    required String username,
     String? email,
     String? phone,
     String? bio,
@@ -1225,14 +1271,10 @@ class ApiService {
     bool? allowTagging,
     String? dmPrivacy,
   }) async {
-    final userId = await ApiClient.currentUserId;
-    if (userId == null || userId.isEmpty) {
-      throw StateError('Inicia sesión para editar el perfil');
-    }
+    final headers = await _authHeaders();
     final body = <String, dynamic>{
-      'userId': userId,
-      if (fullName != null) 'fullName': fullName,
-      if (username != null) 'username': username,
+      'fullName': fullName,
+      'username': username,
       if (email != null) 'email': email.trim().toLowerCase(),
       if (phone != null) 'phone': phone.trim(),
       if (bio != null) 'bio': bio,
@@ -1246,15 +1288,13 @@ class ApiService {
       if (allowTagging != null) 'allowTagging': allowTagging,
       if (dmPrivacy != null) 'dmPrivacy': dmPrivacy,
     };
-    final resp = await ApiClient.authenticatedRequest((headers) {
-      return http
-          .post(
-            Uri.parse('$_base/api/profiles/update'),
-            headers: {...headers, 'x-user-id': userId},
-            body: jsonEncode(body),
-          )
-          .timeout(const Duration(seconds: 15));
-    }, expectedUserId: userId);
+    final resp = await http
+        .post(
+          Uri.parse('$_base/api/profiles/update'),
+          headers: headers,
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 15));
     if (resp.statusCode != 200) {
       final err = jsonDecode(resp.body) as Map?;
       throw Exception(err?['error'] ?? 'Error al actualizar perfil');
@@ -1605,14 +1645,19 @@ class ApiService {
     }
   }
 
-  static Future<List<NotificationModel>> getNotifications(String userId) async {
-    return _retry(() => _getNotificationsImpl(userId));
+  static Future<List<NotificationModel>> getNotifications(String userId,
+      {int limit = 40, int offset = 0}) async {
+    return _retry(() => _getNotificationsImpl(userId, limit: limit, offset: offset));
   }
 
   static Future<List<NotificationModel>> _getNotificationsImpl(
-      String userId) async {
+      String userId, {int limit = 40, int offset = 0}) async {
     final uri = Uri.parse('$_base/api/notifications').replace(
-      queryParameters: userId.isNotEmpty ? {'userId': userId} : null,
+      queryParameters: {
+        if (userId.isNotEmpty) 'userId': userId,
+        'limit': '${limit.clamp(1, 100)}',
+        'offset': '${offset.clamp(0, 10000)}',
+      },
     );
     final resp = await ApiClient.authenticatedRequest(
       (headers) =>
@@ -2136,6 +2181,38 @@ class ApiService {
   static Future<bool> kickCommunityMember(String idOrSlug, String memberId) =>
       CommunitiesApi.kickCommunityMember(idOrSlug, memberId);
 
+  static Future<List<Map<String, dynamic>>> getCommunitySanctions(
+          String idOrSlug) =>
+      CommunitiesApi.getCommunitySanctions(idOrSlug);
+
+  static Future<Map<String, dynamic>> applyCommunitySanction({
+    required String idOrSlug,
+    required String memberId,
+    required String type,
+    required String duration,
+    required String reason,
+    bool permanent = false,
+  }) =>
+      CommunitiesApi.applyCommunitySanction(
+        idOrSlug: idOrSlug,
+        memberId: memberId,
+        type: type,
+        duration: duration,
+        reason: reason,
+        permanent: permanent,
+      );
+
+  static Future<void> revokeCommunitySanction({
+    required String idOrSlug,
+    required String memberId,
+    required String type,
+  }) =>
+      CommunitiesApi.revokeCommunitySanction(
+        idOrSlug: idOrSlug,
+        memberId: memberId,
+        type: type,
+      );
+
   static Future<List<Map<String, dynamic>>> getCommunityCategories() =>
       CommunitiesApi.getCommunityCategories();
 
@@ -2553,13 +2630,6 @@ class ApiService {
         mediaType = MediaType('image', 'jpeg');
       }
 
-      final isProfileImage = bucket == AppConfig.bucketAvatars ||
-          bucket == AppConfig.bucketBanners;
-      final userId = isProfileImage ? await ApiClient.currentUserId : null;
-      if (isProfileImage && (userId == null || userId.isEmpty)) {
-        throw const MediaUploadException(
-            'Inicia sesión para cambiar la imagen.');
-      }
       final resp = await ApiClient.authenticatedRequest((headers) async {
         final request = http.MultipartRequest(
             'POST',
@@ -2567,10 +2637,6 @@ class ApiService {
                 .replace(queryParameters: {'bucket': bucket}));
         request.headers.addAll(headers);
         request.fields['bucket'] = bucket;
-        if (userId != null) {
-          request.headers['x-user-id'] = userId;
-          request.fields['userId'] = userId;
-        }
         if (streamFile != null && streamLength != null) {
           request.files.add(http.MultipartFile(
             'file',
@@ -2593,7 +2659,7 @@ class ApiService {
                   : const Duration(seconds: 45),
             );
         return http.Response.fromStream(streamed);
-      }, json: false, expectedUserId: userId);
+      }, json: false);
 
       if (resp.statusCode == 200 || resp.statusCode == 201) {
         final data = jsonDecode(resp.body) as Map<String, dynamic>;
@@ -2647,13 +2713,6 @@ class ApiService {
       final prefix = bucket == AppConfig.bucketStickers ? 'sticker' : 'profile';
       final fileName =
           '${prefix}_${DateTime.now().millisecondsSinceEpoch}$extension';
-      final userId = await ApiClient.currentUserId;
-      final isProfileImage = bucket == AppConfig.bucketAvatars ||
-          bucket == AppConfig.bucketBanners;
-      if (isProfileImage && (userId == null || userId.isEmpty)) {
-        throw const MediaUploadException(
-            'Inicia sesión para cambiar la imagen.');
-      }
       final uri = Uri.parse('$_base/api/upload')
           .replace(queryParameters: {'bucket': bucket});
 
@@ -2662,7 +2721,6 @@ class ApiService {
           uri,
           data: dio.FormData.fromMap({
             'bucket': bucket,
-            if (isProfileImage) 'userId': userId,
             'file': dio.MultipartFile.fromBytes(
               bytes,
               filename: fileName,
@@ -2670,10 +2728,7 @@ class ApiService {
             ),
           }),
           options: dio.Options(
-            headers: {
-              ...headers,
-              if (isProfileImage && userId != null) 'x-user-id': userId
-            },
+            headers: headers,
             contentType: 'multipart/form-data',
             validateStatus: (status) => status != null && status < 600,
           ),
@@ -2684,7 +2739,7 @@ class ApiService {
             ? result.data as String
             : jsonEncode(result.data ?? <String, dynamic>{});
         return http.Response(body, result.statusCode ?? 500);
-      }, json: false, expectedUserId: userId);
+      }, json: false);
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -2953,6 +3008,9 @@ class ApiService {
   static Future<void> adminToggleBetatester(String userId,
           {String? targetUsername}) =>
       AdminApi.adminToggleBetatester(userId, targetUsername: targetUsername);
+  static Future<void> adminToggleSponsor(String userId,
+          {String? targetUsername}) =>
+      AdminApi.adminToggleSponsor(userId, targetUsername: targetUsername);
   static Future<void> adminDeletePost(String postId,
           {String? postContent, String? authorUsername}) =>
       AdminApi.adminDeletePost(postId,
@@ -3306,12 +3364,6 @@ class ApiService {
       AdminApi.getMaintenanceStatus();
   static Future<List<Map<String, dynamic>>> getActiveAds() =>
       AdminApi.getActiveAds();
-  static Future<Map<String, dynamic>?> getAdsterraConfig() =>
-      AdminApi.getAdsterraConfig();
-  static Future<void> registerAdImpression(String adId) =>
-      AdminApi.registerAdImpression(adId);
-  static Future<void> registerAdClick(String adId) =>
-      AdminApi.registerAdClick(adId);
   static Future<Map<String, dynamic>>
       checkGlobalPasswordResetRequirement() async {
     try {
@@ -3422,4 +3474,8 @@ class ApiService {
     }
     return codes.toList();
   }
+
+  static Future<Map<String, dynamic>?> getAdsterraConfig() => AdminApi.getAdsterraConfig();
+  static Future<void> registerAdImpression(String adId) => AdminApi.registerAdImpression(adId);
+  static Future<void> registerAdClick(String adId) => AdminApi.registerAdClick(adId);
 }

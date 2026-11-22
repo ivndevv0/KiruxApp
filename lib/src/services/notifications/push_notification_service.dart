@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show DartPluginRegistrant;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -20,6 +21,7 @@ import '../system/update_service.dart';
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   WidgetsFlutterBinding.ensureInitialized();
+  DartPluginRegistrant.ensureInitialized();
   try {
     await Firebase.initializeApp();
   } catch (_) {}
@@ -27,10 +29,13 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       '[PushNotificationService] Background message received: id=${message.messageId}, hasNotif=${message.notification != null}, hasData=${message.data.isNotEmpty}');
 
   try {
-    const settings = InitializationSettings(
-      android: AndroidInitializationSettings('@drawable/ic_notification'),
-      iOS: DarwinInitializationSettings(),
+    const android = AndroidInitializationSettings('@drawable/ic_notification');
+    const darwin = DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
     );
+    const settings = InitializationSettings(android: android, iOS: darwin);
     await PushNotificationService._local.initialize(settings: settings);
 
     await PushNotificationService._createAndroidChannels();
@@ -99,6 +104,7 @@ class PushNotificationService {
   static Future<void>? _tokenRegistrationInFlight;
   static String? _lastRegisteredToken;
   static String? _lastRegisteredUserId;
+  static bool _isLoggingOut = false;
 
   static String _categoryForType(String type) {
     if (const {'dm', 'message', 'dm_accepted'}.contains(type)) {
@@ -321,10 +327,14 @@ class PushNotificationService {
   static Future<void> _initLocal() async {
     if (kIsWeb) return;
     try {
-      const settings = InitializationSettings(
-        android: AndroidInitializationSettings('@drawable/ic_notification'),
-        iOS: DarwinInitializationSettings(),
+      const android =
+          AndroidInitializationSettings('@drawable/ic_notification');
+      const darwin = DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
       );
+      const settings = InitializationSettings(android: android, iOS: darwin);
       await _local.initialize(
         settings: settings,
         onDidReceiveNotificationResponse: _onNotificationTap,
@@ -387,6 +397,7 @@ class PushNotificationService {
   }
 
   static Future<void> onUserLoggedIn(String userId) async {
+    _isLoggingOut = false;
     debugPrint(
         '[PushNotificationService] User logged in: $userId. Saving token and subscribing to realtime...');
     await _saveFcmToken();
@@ -395,25 +406,45 @@ class PushNotificationService {
   }
 
   static Future<void> onUserLoggedOut() async {
-    final token = await AuthService.getToken();
+    _isLoggingOut = true;
+    final pendingRegistration = _tokenRegistrationInFlight;
+    if (pendingRegistration != null) {
+      try {
+        await pendingRegistration;
+      } catch (_) {}
+    }
     try {
-      if (token != null) {
+      final authToken = await AuthService.getToken();
+      final fcmToken = await _fcm.getToken();
+      if (authToken != null && fcmToken != null) {
         final response = await http
-            .post(Uri.parse('${AppConfig.backendUrl}/api/users/fcm-token'),
+            .delete(
+                Uri.parse(
+                    '${AppConfig.backendUrl}/api/notifications/fcm-token'),
                 headers: {
                   'Content-Type': 'application/json',
-                  'Authorization': 'Bearer $token'
+                  'Authorization': 'Bearer $authToken'
                 },
-                body: jsonEncode({'token': null}))
+                body: jsonEncode({'token': fcmToken}))
             .timeout(const Duration(seconds: 8));
         if (response.statusCode != 200) {
           throw Exception('No se pudo desvincular el dispositivo');
         }
       }
     } catch (e) {
-      // Deleting the installation token also invalidates delivery if the API is offline.
       debugPrint('[PushNotificationService] Device unregister: $e');
     }
+    try {
+      // If the API is temporarily unreachable, invalidate this installation token
+      // locally so the previous account cannot keep receiving its notifications.
+      await _fcm.deleteToken();
+    } catch (e) {
+      debugPrint('[PushNotificationService] FCM token deletion failed: $e');
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('fcm_token');
+    } catch (_) {}
     try {
       await _local.cancelAll();
     } catch (_) {}
@@ -442,15 +473,14 @@ class PushNotificationService {
 
   static Future<void> _storeFcmToken(String token) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('fcm_token', token);
+      if (_isLoggingOut) return;
 
       final uid = await AuthService.getCurrentUserId();
       if (uid == null) {
-        debugPrint(
-            '[PushNotificationService] No user logged in yet. Token cached locally.');
+        debugPrint('[PushNotificationService] No user logged in yet.');
         return;
       }
+      if (_isLoggingOut) return;
 
       final authToken = await AuthService.getToken();
       if (authToken == null) return;
@@ -488,12 +518,12 @@ class PushNotificationService {
       try {
         final response = await http
             .post(
-              Uri.parse('${AppConfig.backendUrl}/api/users/fcm-token'),
+              Uri.parse('${AppConfig.backendUrl}/api/notifications/fcm-token'),
               headers: {
                 'Content-Type': 'application/json',
                 'Authorization': 'Bearer $authToken'
               },
-              body: jsonEncode({'token': token}),
+              body: jsonEncode({'token': token, 'platform': 'android'}),
             )
             .timeout(const Duration(seconds: 8));
         if (response.statusCode == 200) {
@@ -579,7 +609,7 @@ class PushNotificationService {
       final data = _pendingNotificationData!;
       final type = data['type']?.toString() ?? '';
       debugPrint(
-          '[PushNotificationService] Executing pending notification navigation: type=$type, data=$data');
+          '[PushNotificationService] Executing pending notification navigation: type=$type');
       _pendingNotificationData = null;
       _handleNotificationNav(type, data);
     }
@@ -700,19 +730,20 @@ class PushNotificationService {
         visibility: NotificationVisibility.private,
       );
 
+      const darwinDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        presentBanner: true,
+        presentList: true,
+      );
       await _local.show(
         id: id,
         title: title,
         body: body,
         notificationDetails: NotificationDetails(
           android: androidDetails,
-          iOS: const DarwinNotificationDetails(
-            presentAlert: true,
-            presentBadge: true,
-            presentSound: true,
-            presentBanner: true,
-            presentList: true,
-          ),
+          iOS: darwinDetails,
         ),
         payload: finalPayload,
       );
@@ -753,8 +784,7 @@ class PushNotificationService {
       return;
     }
 
-    debugPrint(
-        '[PushNotificationService] Executing navigation for type=$type, data=$data');
+    debugPrint('[PushNotificationService] Executing navigation for type=$type');
     final root = Navigator.of(ctx, rootNavigator: true);
 
     try {
@@ -986,7 +1016,7 @@ class PushNotificationService {
       case 'mention_comment':
         return '@ Kirux — Te mencionaron';
       case 'repost':
-        return '🔁 Kirux — Nuevo repost';
+        return '🔁 Kirux — Nueva respuesta';
       case 'new_post':
       case 'post':
         return '✨ Kirux — Nueva publicación';
@@ -1032,7 +1062,7 @@ class PushNotificationService {
       case 'mention_comment':
         return '$actor te mencionó en una publicación';
       case 'repost':
-        return '$actor reposteó tu publicación';
+        return '$actor respondió a tu publicación';
       case 'new_post':
       case 'post':
         return '$actor ha publicado un nuevo post';

@@ -21,8 +21,7 @@ class BadgesScreen extends StatefulWidget {
 class _BadgesScreenState extends State<BadgesScreen> {
   List<BadgeModel> _badges = const [];
   List<String> _featuredIds = const [];
-  String? _legacyEquippedId;
-  bool _savingEquipment = false;
+  String? _equippedId;
   String _filter = 'Todas';
   bool _loading = true;
   String? _error;
@@ -50,10 +49,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
             .map((badge) => badge.id)
             .toList();
         final equipped = badges.where((badge) => badge.equipped).toList();
-        _legacyEquippedId = equipped.isEmpty ? null : equipped.first.id;
-        if (_featuredIds.isEmpty && _legacyEquippedId != null) {
-          _featuredIds = [_legacyEquippedId!];
-        }
+        _equippedId = equipped.isEmpty ? null : equipped.first.id;
         _loading = false;
       });
     } catch (_) {
@@ -188,40 +184,115 @@ class _BadgesScreenState extends State<BadgesScreen> {
     );
   }
 
-  Future<void> _toggleEquipment(BadgeModel badge) async {
-    if (_savingEquipment) return;
+  Future<void> _equip(BadgeModel badge) async {
+    final colors = AppColors.of(context);
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Vista previa del perfil'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Así se verá «${badge.name}» junto a tu nombre:',
+                textAlign: TextAlign.center),
+            const SizedBox(height: 18),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: colors.cardElevated,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: colors.border),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                      backgroundColor: colors.primary.withValues(alpha: .18),
+                      child: Icon(Icons.person_rounded, color: colors.primary)),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                      child: Text('Tu perfil',
+                          style: TextStyle(fontWeight: FontWeight.w800))),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(begin: .65, end: 1),
+                    duration: const Duration(milliseconds: 380),
+                    curve: Curves.easeOutBack,
+                    builder: (_, scale, child) =>
+                        Transform.scale(scale: scale, child: child),
+                    child: BadgeIcon(
+                      badgeId: badge.id,
+                      badgeName: badge.name,
+                      iconUrl: badge.iconUrl,
+                      iconText: badge.iconEmoji,
+                      iconData: badge.icon,
+                      accentColor: badge.rarityColor,
+                      size: 18,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(badge.rarityLabel,
+                style: TextStyle(
+                    color: badge.rarityColor,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .6)),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Equipar')),
+        ],
+      ),
+    );
+    if (accepted != true) return;
+    final success = await ApiService.equipBadge(badge.id);
+    if (!mounted) return;
+    if (!success) {
+      _message(
+          'No se pudo equipar. Comprueba que la insignia siga en tu colección.');
+      return;
+    }
+    setState(() => _equippedId = badge.id);
+    _message('Insignia equipada en tu perfil.');
+  }
+
+  Future<void> _clearEquipped() async {
+    final success = await ApiService.equipBadge(null);
+    if (!mounted) return;
+    if (success) {
+      setState(() => _equippedId = null);
+      _message('Insignia quitada del perfil.');
+    } else {
+      _message('No se pudo actualizar el perfil.');
+    }
+  }
+
+  Future<void> _toggleFeatured(BadgeModel badge) async {
     final next = [..._featuredIds];
-    final removing = next.remove(badge.id);
-    if (!removing) {
+    if (next.contains(badge.id)) {
+      next.remove(badge.id);
+    } else {
       if (next.length >= 3) {
-        _message('Puedes equipar hasta 3 insignias.');
+        _message('Puedes destacar un máximo de 3 insignias.');
         return;
       }
       next.add(badge.id);
     }
-
-    setState(() => _savingEquipment = true);
-    try {
-      if (removing &&
-          _legacyEquippedId != null &&
-          (badge.id == _legacyEquippedId || next.isEmpty)) {
-        if (!await ApiService.equipBadge(null)) {
-          if (mounted) _message('No se pudo quitar la insignia.');
-          return;
-        }
-        _legacyEquippedId = null;
-      }
-      if (!await ApiService.setFeaturedBadgeIds(next)) {
-        if (mounted) {
-          _message('No se pudieron guardar las insignias.');
-          await _load();
-        }
-        return;
-      }
-      if (!mounted) return;
+    final saved = await ApiService.setFeaturedBadgeIds(next);
+    if (!mounted) return;
+    if (saved) {
       setState(() => _featuredIds = next);
-    } finally {
-      if (mounted) setState(() => _savingEquipment = false);
+      _message(next.contains(badge.id)
+          ? 'Insignia destacada en tu perfil.'
+          : 'Insignia retirada de destacados.');
+    } else {
+      _message('No se pudieron guardar los cambios.');
     }
   }
 
@@ -232,7 +303,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Orden de insignias equipadas'),
+          title: const Text('Orden de insignias destacadas'),
           content: SizedBox(
             width: 360,
             height: 280,
@@ -301,9 +372,9 @@ class _BadgesScreenState extends State<BadgesScreen> {
       appBar: AppBar(
         title: const Text('Insignias'),
         actions: [
-          if (widget.isOwn && !_savingEquipment && _featuredIds.length > 1)
+          if (widget.isOwn && _featuredIds.length > 1)
             IconButton(
-                tooltip: 'Ordenar insignias equipadas',
+                tooltip: 'Ordenar insignias destacadas',
                 onPressed: _reorderFeatured,
                 icon: const Icon(Icons.swap_vert_rounded)),
           IconButton(
@@ -338,10 +409,10 @@ class _BadgesScreenState extends State<BadgesScreen> {
                           if (widget.isOwn)
                             SliverToBoxAdapter(
                               child: SizedBox(
-                                height: 44,
+                                height: 58,
                                 child: ListView(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 16, vertical: 0),
+                                      horizontal: 16, vertical: 10),
                                   scrollDirection: Axis.horizontal,
                                   children: [
                                     for (final filter in const [
@@ -388,18 +459,19 @@ class _BadgesScreenState extends State<BadgesScreen> {
                               sliver: SliverList.builder(
                                 itemCount: visible.length,
                                 itemBuilder: (context, index) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 4),
+                                  padding: const EdgeInsets.only(bottom: 12),
                                   child: _BadgeCard(
                                     key: ValueKey(visible[index].id),
                                     badge: visible[index],
                                     isOwn: widget.isOwn,
-                                    equipped: _featuredIds
+                                    equipped: _equippedId == visible[index].id,
+                                    featured: _featuredIds
                                         .contains(visible[index].id),
                                     onClaim: () => _claim(visible[index]),
-                                    onToggleEquipment: _savingEquipment
-                                        ? null
-                                        : () =>
-                                            _toggleEquipment(visible[index]),
+                                    onEquip: () => _equip(visible[index]),
+                                    onClearEquipped: _clearEquipped,
+                                    onToggleFeatured: () =>
+                                        _toggleFeatured(visible[index]),
                                     colors: colors,
                                   ),
                                 ),
@@ -427,7 +499,15 @@ class _CollectionSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = total == 0 ? 0.0 : count / total;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: [
+          colors.primary.withValues(alpha: .20),
+          colors.cardElevated
+        ]),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: colors.primary.withValues(alpha: .25)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -442,7 +522,7 @@ class _CollectionSummary extends StatelessWidget {
                         fontSize: 18,
                         fontWeight: FontWeight.w900))),
             if (featuredCount > 0)
-              Text('$featuredCount/3 equipadas',
+              Text('$featuredCount/3 destacadas',
                   style: TextStyle(
                       color: colors.subtext,
                       fontSize: 12,
@@ -528,14 +608,20 @@ class _BadgeCard extends StatelessWidget {
       required this.badge,
       required this.isOwn,
       required this.equipped,
+      required this.featured,
       required this.onClaim,
-      required this.onToggleEquipment,
+      required this.onEquip,
+      required this.onClearEquipped,
+      required this.onToggleFeatured,
       required this.colors});
   final BadgeModel badge;
   final bool isOwn;
   final bool equipped;
+  final bool featured;
   final VoidCallback onClaim;
-  final VoidCallback? onToggleEquipment;
+  final VoidCallback onEquip;
+  final VoidCallback onClearEquipped;
+  final VoidCallback onToggleFeatured;
   final AppColors colors;
 
   String get _requirement {
@@ -560,7 +646,7 @@ class _BadgeCard extends StatelessWidget {
       label:
           '${badge.name}, ${badge.rarityLabel}, ${badge.owned ? 'conseguida' : 'bloqueada'}',
       child: Container(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(15),
         decoration: BoxDecoration(
           color: colors.card,
           borderRadius: BorderRadius.circular(21),
@@ -606,7 +692,9 @@ class _BadgeCard extends StatelessWidget {
                         const _Tag(
                             label: 'CONSEGUIDA', color: Color(0xFF38C987)),
                       if (equipped)
-                        const _Tag(label: 'EQUIPADA', color: Color(0xFF50BDEB))
+                        const _Tag(label: 'EQUIPADA', color: Color(0xFF50BDEB)),
+                      if (featured)
+                        const _Tag(label: 'DESTACADA', color: Color(0xFFB48AFF))
                     ])
                   ])),
               if (locked)
@@ -645,10 +733,26 @@ class _BadgeCard extends StatelessWidget {
             ],
             if (isOwn && badge.owned) ...[
               const SizedBox(height: 13),
-              TextButton(
-                onPressed: onToggleEquipment,
-                child: Text(equipped ? 'Quitar del perfil' : 'Equipar'),
-              ),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                OutlinedButton.icon(
+                    onPressed: equipped ? onClearEquipped : onEquip,
+                    icon: Icon(
+                        equipped
+                            ? Icons.check_circle_rounded
+                            : Icons.visibility_rounded,
+                        size: 17),
+                    label:
+                        Text(equipped ? 'Quitar' : 'Vista previa y equipar')),
+                OutlinedButton.icon(
+                    onPressed: onToggleFeatured,
+                    icon: Icon(
+                        featured
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        size: 17),
+                    label:
+                        Text(featured ? 'Quitar de destacados' : 'Destacar')),
+              ]),
             ] else if (isOwn && badge.eligible && !badge.owned) ...[
               const SizedBox(height: 13),
               FilledButton.icon(

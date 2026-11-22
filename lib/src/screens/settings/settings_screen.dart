@@ -19,7 +19,6 @@ import '../auth/login_screen.dart';
 import '../../widgets/sheets/account_switcher_sheet.dart';
 import '../../services/theme/seasonal_service.dart';
 import '../../services/system/performance_service.dart';
-import '../../services/sync/background_sync_service.dart';
 import '../../services/notifications/push_notification_service.dart';
 import '../../services/system/accessibility_preferences.dart';
 import 'active_sessions_screen.dart';
@@ -74,10 +73,9 @@ class _SettingsScreenState extends State<SettingsScreen>
   bool _hasLocalFile = false;
   List<String> _mutedWords = [];
   bool _ghostMode = false;
-  bool _batteryOptIgnored = false;
 
   static const _settingsSearchGroups = <String>[
-    'notificaciones notification notifications notificacion likes comentarios seguidores mensajes directos menciones actualizaciones horario silencio bateria segundo plano',
+    'notificaciones notification notifications notificacion likes comentarios seguidores mensajes directos menciones actualizaciones horario silencio',
     'seguridad security 2fa autenticacion dos pasos pin telefono verificado recuperacion recovery codigos dispositivos sessions sesiones activas historial cerrar sesion password contraseña',
     'privacidad privacy cuenta privada estado online etiquetado mensajes directos bloqueados bloquear desbloquear palabras silenciadas modo fantasma exportar datos perfil avatar banner foto imagen correo usuario nombre bio',
     'apariencia appearance theme tema color claro oscuro light dark modo texto tamano accesibilidad contraste idioma language filtro contenido movimiento reducir animaciones',
@@ -122,19 +120,6 @@ class _SettingsScreenState extends State<SettingsScreen>
     _initStorageAndVersion();
     _loadSecurity();
     _loadPrivacyPrefs();
-    _loadBatteryStatus();
-  }
-
-  Future<void> _loadBatteryStatus() async {
-    try {
-      final status =
-          await BackgroundSyncService.instance.isBatteryOptimizationIgnored();
-      if (mounted) {
-        setState(() => _batteryOptIgnored = status);
-      }
-    } catch (_) {
-      // Some Android versions do not expose battery optimization status.
-    }
   }
 
   Future<void> _loadPrivacyPrefs() async {
@@ -1110,34 +1095,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                       onTap: () => _pickQuietHoursTime(isStart: false),
                     ),
                   ],
-                  _LinkTile(
-                    icon: Icons.bolt_rounded,
-                    title: 'Segundo Plano y Batería',
-                    subtitle: _batteryOptIgnored
-                        ? '⚡ Sin restricciones (Notificaciones instantáneas)'
-                        : '⚠️ Restringido por el sistema (Toca para activar)',
-                    isDark: isDark,
-                    textColor: textColor,
-                    subtextColor: _batteryOptIgnored
-                        ? const Color(0xFF00C853)
-                        : Colors.amber,
-                    onTap: () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      final ok = await BackgroundSyncService.instance
-                          .promptBatteryOptimization(context);
-                      _loadBatteryStatus();
-                      if (ok && mounted) {
-                        messenger.showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                                '⚡ Segundo plano sin restricciones activado'),
-                            backgroundColor: Color(0xFF00C853),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      }
-                    },
-                  ),
                   Container(
                     margin: const EdgeInsets.fromLTRB(12, 6, 12, 10),
                     padding: const EdgeInsets.all(12),

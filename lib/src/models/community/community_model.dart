@@ -14,6 +14,7 @@ class CommunityMemberModel {
   final bool isVerified;
   final bool isMod;
   final bool isDev;
+  final bool isSponsor;
   final String role;
   final DateTime? joinedAt;
 
@@ -25,6 +26,7 @@ class CommunityMemberModel {
     this.isVerified = false,
     this.isMod = false,
     this.isDev = false,
+    this.isSponsor = false,
     this.role = 'member',
     this.joinedAt,
   });
@@ -63,6 +65,7 @@ class CommunityMemberModel {
       isVerified: json['is_verified'] == true,
       isMod: json['is_mod'] == true,
       isDev: json['is_dev'] == true,
+      isSponsor: _communityJsonBool(json['is_sponsor']),
       role: (json['role']?.toString() ?? 'member').toLowerCase(),
       joinedAt: json['joined_at'] != null
           ? DateTime.tryParse(json['joined_at'].toString())
@@ -180,7 +183,6 @@ class CommunityModel {
     bool? isOwner,
     bool? isAdminOrOwner,
     String? userRole,
-    bool clearUserRole = false,
     DateTime? createdAt,
     DateTime? updatedAt,
     List<CommunityMemberModel>? recentMembers,
@@ -206,7 +208,7 @@ class CommunityModel {
       isMember: isMember ?? this.isMember,
       isOwner: isOwner ?? this.isOwner,
       isAdminOrOwner: isAdminOrOwner ?? this.isAdminOrOwner,
-      userRole: clearUserRole ? null : userRole ?? this.userRole,
+      userRole: userRole ?? this.userRole,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       recentMembers: recentMembers ?? this.recentMembers,
@@ -258,11 +260,10 @@ class CommunityModel {
           _communityJsonBool(json['chat_enabled'] ?? json['chatEnabled']),
       newsEnabled:
           _communityJsonBool(json['news_enabled'] ?? json['newsEnabled']),
-      isMember: _communityJsonBool(
-          json['is_member'] ?? json['isMember'] ?? json['joined']),
+      isMember: _communityJsonBool(json['is_member']),
       isOwner: owner,
       isAdminOrOwner: adminOrOwner,
-      userRole: (json['user_role'] ?? json['userRole'])?.toString(),
+      userRole: json['user_role']?.toString(),
       createdAt: json['created_at'] != null
           ? DateTime.tryParse(json['created_at'].toString())
           : null,

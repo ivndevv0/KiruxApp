@@ -41,6 +41,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
 
   final List<XFile> _selectedImages = [];
   final List<Uint8List> _selectedImageBytes = [];
+  XFile? _selectedVideo;
 
   // Encuesta opcional
   bool _hasPoll = false;
@@ -63,6 +64,13 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
 
   Future<void> _pickImages() async {
     try {
+      if (_selectedVideo != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Quita el vídeo antes de añadir fotos.')),
+        );
+        return;
+      }
       HapticFeedback.lightImpact();
       final images = await _picker.pickMultiImage(
         imageQuality: 82,
@@ -111,6 +119,29 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
     }
   }
 
+  Future<void> _pickVideo() async {
+    if (_selectedImages.isNotEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Quita las fotos antes de añadir un vídeo.')),
+      );
+      return;
+    }
+    try {
+      HapticFeedback.lightImpact();
+      final video = await _picker.pickVideo(
+        source: ImageSource.gallery,
+        maxDuration: const Duration(minutes: 5),
+      );
+      if (video != null && mounted) setState(() => _selectedVideo = video);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No se pudo seleccionar el vídeo: $error')),
+      );
+    }
+  }
+
   void _removeImage(int index) {
     HapticFeedback.selectionClick();
     setState(() {
@@ -129,7 +160,10 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
     final hasValidPoll = _hasPoll &&
         _pollQuestionCtrl.text.trim().isNotEmpty &&
         pollOptions.length >= 2;
-    if (rawText.isEmpty && _selectedImages.isEmpty && !hasValidPoll) {
+    if (rawText.isEmpty &&
+        _selectedImages.isEmpty &&
+        _selectedVideo == null &&
+        !hasValidPoll) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Escribe algo o adjunta una imagen antes de publicar'),
@@ -166,6 +200,17 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
         }
       }
 
+      String? uploadedVideoUrl;
+      if (_selectedVideo != null) {
+        uploadedVideoUrl = await ApiService.uploadVideo(
+          _selectedVideo!,
+          throwOnError: true,
+        );
+        if (uploadedVideoUrl == null || uploadedVideoUrl.isEmpty) {
+          throw StateError('No se pudo subir el vídeo.');
+        }
+      }
+
       String? pollQ;
       List<String>? pollOpts;
       if (hasValidPoll) {
@@ -181,6 +226,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
         isAnnouncement: _isAnnouncement,
         imageUrls: uploadedUrls.isNotEmpty ? uploadedUrls : null,
         imageUrl: uploadedUrls.isNotEmpty ? uploadedUrls.first : null,
+        videoUrl: uploadedVideoUrl,
         pollQuestion: pollQ,
         pollOptions: pollOpts,
       );
@@ -198,9 +244,11 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    _showInFeed
-                        ? '¡Publicado en c/${widget.community.slug} y en el Feed!'
-                        : '¡Publicado exclusivamente en c/${widget.community.slug}!',
+                    _isAnnouncement
+                        ? '¡Noticia publicada en c/${widget.community.slug}!'
+                        : _showInFeed
+                            ? '¡Publicado en c/${widget.community.slug} y en el Feed!'
+                            : '¡Publicado exclusivamente en c/${widget.community.slug}!',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -282,7 +330,10 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildDestinationSelector(colors, catStyle),
+                        if (_isAnnouncement)
+                          _buildAnnouncementDestination(colors, catStyle)
+                        else
+                          _buildDestinationSelector(colors, catStyle),
                         const SizedBox(height: 12),
 
                         if (widget.community.newsEnabled &&
@@ -291,8 +342,10 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                             contentPadding:
                                 const EdgeInsets.symmetric(horizontal: 8),
                             value: _isAnnouncement,
-                            onChanged: (value) =>
-                                setState(() => _isAnnouncement = value),
+                            onChanged: (value) => setState(() {
+                              _isAnnouncement = value;
+                              if (value) _showInFeed = false;
+                            }),
                             secondary: Icon(Icons.campaign_rounded,
                                 color: colors.primary),
                             title: const Text('Publicar como noticia'),
@@ -317,6 +370,39 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                         if (_selectedImageBytes.isNotEmpty) ...[
                           _buildImageAttachmentsList(colors, isDark),
                           const SizedBox(height: 12),
+                        ],
+                        if (_selectedVideo != null) ...[
+                          Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: colors.cardElevated,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: colors.border),
+                            ),
+                            child: Row(children: [
+                              Icon(Icons.video_file_rounded,
+                                  color: colors.primary),
+                              const SizedBox(width: 9),
+                              Expanded(
+                                child: Text(
+                                  _selectedVideo!.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      color: colors.text,
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Quitar vídeo',
+                                onPressed: () =>
+                                    setState(() => _selectedVideo = null),
+                                icon: const Icon(Icons.close_rounded),
+                              ),
+                            ]),
+                          ),
                         ],
 
                         // Editor de encuesta si está activada
@@ -516,6 +602,44 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
           style: TextStyle(color: colors.subtext, fontSize: 11.5),
         ),
       ],
+    );
+  }
+
+  Widget _buildAnnouncementDestination(
+    AppColors colors,
+    CommunityCategoryStyle catStyle,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.campaign_rounded, color: catStyle.gradient.first),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Solo en Noticias',
+                  style: TextStyle(
+                    color: colors.text,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  'No aparecerá en el feed ni en Publicaciones.',
+                  style: TextStyle(color: colors.subtext, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -843,6 +967,14 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
             colors: colors,
           ),
           const SizedBox(width: 8),
+          _ToolbarActionBtn(
+            icon: Icons.videocam_outlined,
+            label: _selectedVideo == null ? 'Vídeo' : 'Vídeo listo',
+            isActive: _selectedVideo != null,
+            onTap: _pickVideo,
+            colors: colors,
+          ),
+          const SizedBox(width: 8),
 
           // Botón agregar encuesta
           _ToolbarActionBtn(
@@ -920,6 +1052,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
             .length;
         final canSubmit = _textCtrl.text.trim().isNotEmpty ||
             _selectedImages.isNotEmpty ||
+            _selectedVideo != null ||
             (_hasPoll &&
                 _pollQuestionCtrl.text.trim().isNotEmpty &&
                 validPollOptions >= 2);
@@ -968,9 +1101,11 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                             size: 18, color: colors.onPrimary),
                         const SizedBox(width: 8),
                         Text(
-                          _showInFeed
-                              ? 'Publicar en comunidad y feed'
-                              : 'Publicar solo en la comunidad',
+                          _isAnnouncement
+                              ? 'Publicar noticia'
+                              : _showInFeed
+                                  ? 'Publicar en comunidad y feed'
+                                  : 'Publicar solo en la comunidad',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,

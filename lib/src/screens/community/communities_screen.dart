@@ -265,9 +265,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
 
     Map<String, dynamic> res;
     try {
-      res = comm.isMember
-          ? await ApiService.leaveCommunity(comm.id)
-          : await ApiService.joinCommunity(comm.id);
+      res = await ApiService.joinCommunity(comm.id);
     } catch (_) {
       if (!mounted) return;
       setState(() => _joiningCommunityId = null);
@@ -290,26 +288,16 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               : (comm.membersCount > 0 ? comm.membersCount - 1 : 0));
 
       setState(() {
-        ++_communityLoadGeneration;
-        _isLoading = false;
-        _isRefreshing = false;
-        _isLoadingMore = false;
-        _communities = _communities
-            .map((c) {
-              if (c.id == comm.id) {
-                return c.copyWith(
-                  clearUserRole: !isJoined,
-                  isAdminOrOwner: isJoined && c.isAdminOrOwner,
-                  isMember: isJoined,
-                  membersCount: newCount,
-                  userRole:
-                      isJoined ? (res['role']?.toString() ?? 'member') : null,
-                );
-              }
-              return c;
-            })
-            .where((c) => _activeFilter != 'mine' || c.isMember || c.isOwner)
-            .toList();
+        _communities = _communities.map((c) {
+          if (c.id == comm.id) {
+            return c.copyWith(
+              isMember: isJoined,
+              membersCount: newCount,
+              userRole: isJoined ? (res['role']?.toString() ?? 'member') : null,
+            );
+          }
+          return c;
+        }).toList();
       });
 
       ScaffoldMessenger.of(context).showSnackBar(

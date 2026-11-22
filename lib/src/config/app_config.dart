@@ -8,6 +8,11 @@ class AppConfig {
     'API_BASE_URL',
     defaultValue: 'https://node1.flamehosting.es/kirux',
   );
+  // Alias HTTPS que ahora sirve los releases del servidor activo.
+  static const String updateDownloadBaseUrl = String.fromEnvironment(
+    'UPDATE_DOWNLOAD_BASE_URL',
+    defaultValue: 'https://updates.kirux.eu/kirux',
+  );
 
   static const bool _useDevUrl = false;
   static const String _devBackendUrl = 'http://192.168.1.25:3002';

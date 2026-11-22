@@ -14,6 +14,7 @@ import '../../models/user/user_model.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
 import '../../widgets/dialogs/profile_media_cropper_dialog.dart';
+import 'badges_screen.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final UserModel user;
@@ -236,8 +237,6 @@ class _EditProfileScreenState extends State<EditProfileScreen>
 
   Future<void> _save() async {
     if (_isSaving) return;
-    final auth = context.read<AuthService>();
-    if (auth.currentUserId != widget.user.id) return;
     if (!_formKey.currentState!.validate()) return;
     setState(() {
       _isSaving = true;
@@ -293,12 +292,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           _uploadProgress = null;
         });
       }
-      if (!mounted || auth.currentUserId != widget.user.id) return;
       await ApiService.updateProfile(
         fullName: _nameCtrl.text.trim(),
-        username: _userCtrl.text.trim() == widget.user.username
-            ? null
-            : _userCtrl.text.trim().toLowerCase(),
+        username: _userCtrl.text.trim().toLowerCase(),
         phone: _phoneCtrl.text.trim(),
         bio: _bioCtrl.text.trim(),
         website: _websiteCtrl.text.trim(),
@@ -312,6 +308,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       );
 
       if (!mounted) return;
+      final auth = Provider.of<AuthService>(context, listen: false);
       var profileRefreshFailed = false;
       try {
         await auth.refreshProfile();
@@ -1092,6 +1089,36 @@ class _EditProfileScreenState extends State<EditProfileScreen>
         const SizedBox(height: 24),
         _buildLiveProfilePreview(colors),
         const SizedBox(height: 18),
+        Card(
+          color: colors.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: colors.border.withValues(alpha: 0.7)),
+          ),
+          child: ListTile(
+            leading:
+                Icon(Icons.workspace_premium_rounded, color: colors.primary),
+            title: Text('Insignias del perfil',
+                style:
+                    TextStyle(color: colors.text, fontWeight: FontWeight.w800)),
+            subtitle: Text('Elige cuáles mostrar en tu perfil.',
+                style: TextStyle(color: colors.subtext, fontSize: 12)),
+            trailing: Icon(Icons.chevron_right_rounded, color: colors.subtext),
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => BadgesScreen(
+                    userId: widget.user.id,
+                    isOwn: true,
+                  ),
+                ),
+              );
+              if (mounted) Navigator.of(context).pop(true);
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
         _KField(
           controller: _nameCtrl,
           label: 'Nombre',
@@ -1115,7 +1142,6 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9._]')),
           ],
           validator: (v) {
-            if (v?.trim() == widget.user.username) return null;
             if (v == null || v.trim().isEmpty) {
               return 'El username no puede estar vacío';
             }

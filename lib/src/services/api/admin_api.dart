@@ -359,6 +359,37 @@ class AdminApi {
         details: 'Alternado rol betatester');
   }
 
+  static Future<void> adminToggleSponsor(String userId,
+      {String? targetUsername}) async {
+    final headers = await _authHeaders();
+    final res = await http
+        .patch(
+          Uri.parse('$_base/api/admin/users/$userId'),
+          headers: headers,
+          body: jsonEncode({'action': 'toggle_sponsor'}),
+        )
+        .timeout(const Duration(seconds: 10));
+
+    if (res.statusCode >= 400) {
+      String msg = 'Error ${res.statusCode}';
+      try {
+        final j = jsonDecode(res.body);
+        if (j is Map && j['error'] != null) msg = j['error'].toString();
+      } catch (_) {}
+      throw Exception(msg);
+    }
+    await invalidateProfileCache(userId);
+    if (targetUsername != null && targetUsername.isNotEmpty) {
+      await invalidateProfileCache(targetUsername);
+    }
+    logAuditEvent(
+      action: 'toggle_sponsor',
+      targetId: userId,
+      targetName: targetUsername,
+      details: 'Alternado rol decorativo Patrocinador',
+    );
+  }
+
   static Future<void> adminSetRoleDetailed(String userId,
       {bool? isMod,
       bool? isAdmin,
@@ -1015,8 +1046,7 @@ class AdminApi {
       'title': 'Kirux v0.3.14 (Build 134)',
       'changelog': ['Nuevas mejoras de rendimiento y estabilidad.'],
       'mandatory': false,
-      'apk_url':
-          'https://node1.flamehosting.es/kirux/uploads/apps/Kirux-Android.apk',
+      'apk_url': 'https://updates.kirux.eu/kirux/releases/Kirux-Android.apk',
       'discord_url': 'https://discord.gg/K8FQrFj7mK',
     };
   }

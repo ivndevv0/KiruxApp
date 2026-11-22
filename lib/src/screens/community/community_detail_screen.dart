@@ -12,6 +12,7 @@ import '../../utils/url_helper.dart';
 import '../../widgets/post/post_card.dart';
 import '../../widgets/community/community_post_bottom_sheet.dart';
 import '../../widgets/common/user_avatar.dart';
+import '../../widgets/common/sponsor_role_mark.dart';
 import '../../widgets/community/community_visuals.dart';
 import '../../widgets/dialogs/profile_media_cropper_dialog.dart';
 import '../profile/profile_screen.dart';
@@ -25,7 +26,7 @@ class CommunityDetailScreen extends StatefulWidget {
 }
 
 class _CommunityDetailScreenState extends State<CommunityDetailScreen>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   static const int _communityPostsPageSize = 20;
 
   late CommunityModel _comm;
@@ -233,42 +234,63 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
 
   Future<void> _toggleCommunityPostLike(PostModel post) async {
     if (!_likingPostIds.add(post.id)) return;
-    final index = _posts.indexWhere((item) => item.id == post.id);
-    if (index < 0) {
+    final postsIndex = _posts.indexWhere((item) => item.id == post.id);
+    final newsIndex = _newsPosts.indexWhere((item) => item.id == post.id);
+    if (postsIndex < 0 && newsIndex < 0) {
       _likingPostIds.remove(post.id);
       return;
     }
 
-    final original = _posts[index];
+    final original =
+        postsIndex >= 0 ? _posts[postsIndex] : _newsPosts[newsIndex];
     final liked = !original.userHasLiked;
+    PostModel reconcileLike(PostModel current, bool serverLiked) {
+      if (current.userHasLiked == serverLiked) return current;
+      return current.copyWith(
+        userHasLiked: serverLiked,
+        likeCount: (current.likeCount + (serverLiked ? 1 : -1))
+            .clamp(0, 0x7fffffff)
+            .toInt(),
+      );
+    }
+
     final updated = original.copyWith(
       userHasLiked: liked,
       likeCount:
           (original.likeCount + (liked ? 1 : -1)).clamp(0, 0x7fffffff).toInt(),
     );
-    setState(() => _posts[index] = updated);
+    setState(() {
+      if (postsIndex >= 0) _posts[postsIndex] = updated;
+      if (newsIndex >= 0) _newsPosts[newsIndex] = updated;
+    });
 
     try {
       final serverLiked = await ApiService.toggleLike(post.id);
       if (!mounted) return;
-      final currentIndex = _posts.indexWhere((item) => item.id == post.id);
-      if (currentIndex >= 0 && serverLiked != liked) {
-        final current = _posts[currentIndex];
-        setState(() {
-          _posts[currentIndex] = current.copyWith(
-            userHasLiked: serverLiked,
-            likeCount: (current.likeCount + (serverLiked ? 1 : -1))
-                .clamp(0, 0x7fffffff)
-                .toInt(),
-          );
-        });
-      }
+      setState(() {
+        final currentPostsIndex =
+            _posts.indexWhere((item) => item.id == post.id);
+        final currentNewsIndex =
+            _newsPosts.indexWhere((item) => item.id == post.id);
+        if (currentPostsIndex >= 0) {
+          _posts[currentPostsIndex] =
+              reconcileLike(_posts[currentPostsIndex], serverLiked);
+        }
+        if (currentNewsIndex >= 0) {
+          _newsPosts[currentNewsIndex] =
+              reconcileLike(_newsPosts[currentNewsIndex], serverLiked);
+        }
+      });
     } catch (error) {
       if (mounted) {
-        final currentIndex = _posts.indexWhere((item) => item.id == post.id);
-        if (currentIndex >= 0) {
-          setState(() => _posts[currentIndex] = original);
-        }
+        setState(() {
+          final currentPostsIndex =
+              _posts.indexWhere((item) => item.id == post.id);
+          final currentNewsIndex =
+              _newsPosts.indexWhere((item) => item.id == post.id);
+          if (currentPostsIndex >= 0) _posts[currentPostsIndex] = original;
+          if (currentNewsIndex >= 0) _newsPosts[currentNewsIndex] = original;
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -356,6 +378,34 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       _isOwner ||
       (_isMember &&
           (_comm.userRole == 'admin' || _comm.normalizedRole == 'admin'));
+  bool get _canModerateMembers =>
+      _isOwner ||
+      (_isMember &&
+          const {'admin', 'moderator', 'mod'}.contains(_comm.normalizedRole));
+
+  bool _canModerateTarget(CommunityMemberModel member) {
+    int rank(String role) {
+      switch (role.toLowerCase().trim()) {
+        case 'owner':
+          return 4;
+        case 'admin':
+          return 3;
+        case 'moderator':
+        case 'mod':
+          return 2;
+        case 'member':
+          return 1;
+        default:
+          return 0;
+      }
+    }
+
+    final actorRole = _isOwner ? 'owner' : _comm.normalizedRole;
+    final targetRole = member.isOwner || member.id == _comm.creatorId
+        ? 'owner'
+        : member.normalizedRole;
+    return rank(actorRole) >= 2 && rank(actorRole) > rank(targetRole);
+  }
 
   Future<void> _toggleJoin() async {
     if (_isToggling) return;
@@ -407,9 +457,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     }
 
     setState(() => _isToggling = true);
-    final res = _comm.isMember
-        ? await ApiService.leaveCommunity(_comm.id)
-        : await ApiService.joinCommunity(_comm.id);
+    final res = await ApiService.joinCommunity(_comm.id);
     if (!mounted) return;
     setState(() => _isToggling = false);
 
@@ -420,12 +468,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ? _comm.membersCount + 1
               : (_comm.membersCount > 0 ? _comm.membersCount - 1 : 0));
       setState(() {
-        ++_communityLoadGeneration;
-        _isLoading = false;
-        _isLoadingMorePosts = false;
         _comm = _comm.copyWith(
-          clearUserRole: !isJoined,
-          isAdminOrOwner: isJoined && _comm.isAdminOrOwner,
           isMember: isJoined,
           membersCount: newCount,
           userRole: isJoined ? (res['role']?.toString() ?? 'member') : null,
@@ -985,7 +1028,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
   }
 
   void _showMemberActionSheet(CommunityMemberModel member) {
-    if (!_canManage) return;
+    if (!_canModerateMembers || !_canModerateTarget(member)) return;
     final colors = AppColors.of(context);
     final isTargetOwner = member.isOwner || member.id == _comm.creatorId;
 
@@ -1033,63 +1076,89 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ),
               const SizedBox(height: 12),
               ListTile(
-                leading:
-                    const Icon(Icons.shield_rounded, color: Color(0xFF8B5CF6)),
-                title: const Text('Nombrar Administrador',
+                leading: Icon(Icons.volume_off_rounded, color: colors.warning),
+                title: const Text('Silenciar temporalmente',
                     style: TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: const Text('Control de ajustes y moderación'),
-                onTap: () async {
+                subtitle: const Text(
+                    'No podrá publicar, comentar ni escribir en el chat'),
+                onTap: () {
                   Navigator.pop(ctx);
-                  final ok = await ApiService.updateCommunityMemberRole(
-                      _comm.id, member.id, 'admin');
-                  if (ok && mounted) {
-                    _loadMembers();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                          content: Text(
-                              '@${member.username} es ahora Administrador')),
-                    );
-                  }
+                  _showCommunitySanctionDialog(member, 'mute');
                 },
               ),
               ListTile(
-                leading:
-                    const Icon(Icons.gavel_rounded, color: Color(0xFF06B6D4)),
-                title: const Text('Nombrar Moderador',
+                leading: Icon(Icons.gavel_rounded, color: colors.error),
+                title: const Text('Banear de la comunidad',
                     style: TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: const Text('Moderación de contenido'),
-                onTap: () async {
+                subtitle: const Text(
+                    'Se quitará de la comunidad y no podrá volver a entrar'),
+                onTap: () {
                   Navigator.pop(ctx);
-                  final ok = await ApiService.updateCommunityMemberRole(
-                      _comm.id, member.id, 'moderator');
-                  if (ok && mounted) {
-                    _loadMembers();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                          content:
-                              Text('@${member.username} es ahora Moderador')),
-                    );
-                  }
+                  _showCommunitySanctionDialog(member, 'ban');
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.person_rounded, color: Colors.grey),
-                title: const Text('Degradar a Miembro normal',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  final ok = await ApiService.updateCommunityMemberRole(
-                      _comm.id, member.id, 'member');
-                  if (ok && mounted) {
-                    _loadMembers();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                          content: Text(
-                              '@${member.username} es ahora Miembro regular')),
-                    );
-                  }
-                },
-              ),
+              const Divider(),
+              if (_canManage)
+                ListTile(
+                  leading: const Icon(Icons.shield_rounded,
+                      color: Color(0xFF8B5CF6)),
+                  title: const Text('Nombrar Administrador',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Control de ajustes y moderación'),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final ok = await ApiService.updateCommunityMemberRole(
+                        _comm.id, member.id, 'admin');
+                    if (ok && mounted) {
+                      _loadMembers();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                            content: Text(
+                                '@${member.username} es ahora Administrador')),
+                      );
+                    }
+                  },
+                ),
+              if (_canManage)
+                ListTile(
+                  leading:
+                      const Icon(Icons.gavel_rounded, color: Color(0xFF06B6D4)),
+                  title: const Text('Nombrar Moderador',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: const Text('Moderación de contenido'),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final ok = await ApiService.updateCommunityMemberRole(
+                        _comm.id, member.id, 'moderator');
+                    if (ok && mounted) {
+                      _loadMembers();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                            content:
+                                Text('@${member.username} es ahora Moderador')),
+                      );
+                    }
+                  },
+                ),
+              if (_canManage)
+                ListTile(
+                  leading: const Icon(Icons.person_rounded, color: Colors.grey),
+                  title: const Text('Degradar a Miembro normal',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  onTap: () async {
+                    Navigator.pop(ctx);
+                    final ok = await ApiService.updateCommunityMemberRole(
+                        _comm.id, member.id, 'member');
+                    if (ok && mounted) {
+                      _loadMembers();
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                            content: Text(
+                                '@${member.username} es ahora Miembro regular')),
+                      );
+                    }
+                  },
+                ),
               const Divider(),
               ListTile(
                 leading: Icon(Icons.person_remove_rounded, color: colors.error),
@@ -1141,6 +1210,268 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           ),
         );
       },
+    );
+  }
+
+  void _showCommunitySanctionDialog(CommunityMemberModel member, String type) {
+    final colors = AppColors.of(context);
+    final durationCtrl = TextEditingController(text: '7d');
+    final reasonCtrl = TextEditingController();
+    var permanent = false;
+    final isBan = type == 'ban';
+
+    showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          backgroundColor: colors.cardElevated,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+              isBan
+                  ? 'Banear a @${member.username}'
+                  : 'Silenciar a @${member.username}',
+              style: const TextStyle(fontWeight: FontWeight.w800)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(isBan
+                    ? 'El baneo le quitará el acceso a esta comunidad.'
+                    : 'Mientras dure, no podrá publicar, comentar ni enviar mensajes en el chat.'),
+                if (isBan)
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    value: permanent,
+                    title: const Text('Baneo permanente'),
+                    onChanged: (value) =>
+                        setDialogState(() => permanent = value),
+                  ),
+                if (!permanent) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: durationCtrl,
+                    enabled: !permanent,
+                    textCapitalization: TextCapitalization.none,
+                    decoration: const InputDecoration(
+                      labelText: 'Duración',
+                      hintText: 'Ejemplo: 1d, 2m o 1a',
+                      prefixIcon: Icon(Icons.schedule_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final duration in const ['1d', '7d', '30d', '2m'])
+                        ActionChip(
+                          label: Text(duration),
+                          onPressed: () => setDialogState(
+                              () => durationCtrl.text = duration),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 12),
+                TextField(
+                  controller: reasonCtrl,
+                  maxLength: 500,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Motivo (opcional)',
+                    prefixIcon: Icon(Icons.notes_rounded),
+                  ),
+                ),
+                Text('d = días · m = meses · a = años',
+                    style: TextStyle(color: colors.subtext, fontSize: 12)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                  backgroundColor: isBan ? colors.error : colors.warning),
+              onPressed: () {
+                if (!permanent &&
+                    !RegExp(r'^[1-9][0-9]{0,3}[dma]$', caseSensitive: false)
+                        .hasMatch(durationCtrl.text.trim())) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                        content: Text('Usa un formato como 1d, 2m o 1a')),
+                  );
+                  return;
+                }
+                Navigator.pop(dialogContext, true);
+              },
+              icon:
+                  Icon(isBan ? Icons.gavel_rounded : Icons.volume_off_rounded),
+              label: Text(isBan ? 'Aplicar baneo' : 'Silenciar'),
+            ),
+          ],
+        ),
+      ),
+    ).then((confirmed) async {
+      final duration = durationCtrl.text.trim();
+      durationCtrl.dispose();
+      final reason = reasonCtrl.text.trim();
+      reasonCtrl.dispose();
+      if (confirmed != true || !mounted) return;
+      try {
+        await ApiService.applyCommunitySanction(
+          idOrSlug: _comm.id,
+          memberId: member.id,
+          type: type,
+          duration: duration,
+          reason: reason,
+          permanent: permanent,
+        );
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(isBan
+                ? '@${member.username} ha sido baneado de la comunidad.'
+                : '@${member.username} ha sido silenciado.')));
+        await _loadMembers();
+        await _loadData();
+      } catch (error) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(error.toString().replaceFirst('Exception: ', ''))));
+      }
+    });
+  }
+
+  void _showActiveCommunitySanctions() {
+    final colors = AppColors.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    var sanctionsFuture = ApiService.getCommunitySanctions(_comm.id);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => Container(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.72,
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+          decoration: BoxDecoration(
+            color: colors.cardElevated,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(color: colors.border),
+          ),
+          child: Column(
+            children: [
+              Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: colors.border,
+                      borderRadius: BorderRadius.circular(3))),
+              const SizedBox(height: 14),
+              Row(children: [
+                const Icon(Icons.shield_moon_rounded),
+                const SizedBox(width: 10),
+                const Expanded(
+                    child: Text('Sanciones activas',
+                        style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w800))),
+                IconButton(
+                    onPressed: () => setSheetState(() => sanctionsFuture =
+                        ApiService.getCommunitySanctions(_comm.id)),
+                    icon: const Icon(Icons.refresh_rounded)),
+              ]),
+              const SizedBox(height: 8),
+              Expanded(
+                child: FutureBuilder<List<Map<String, dynamic>>>(
+                  future: sanctionsFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    if (snapshot.hasError) {
+                      return Center(
+                          child: Text(snapshot.error
+                              .toString()
+                              .replaceFirst('Exception: ', '')));
+                    }
+                    final sanctions = snapshot.data ?? const [];
+                    if (sanctions.isEmpty) {
+                      return Center(
+                          child: Text('No hay sanciones activas',
+                              style: TextStyle(color: colors.subtext)));
+                    }
+                    return ListView.separated(
+                      itemCount: sanctions.length,
+                      separatorBuilder: (_, __) =>
+                          Divider(color: colors.border),
+                      itemBuilder: (context, index) {
+                        final sanction = sanctions[index];
+                        final type = sanction['type']?.toString() ?? 'mute';
+                        final userId = sanction['user_id']?.toString() ?? '';
+                        final expiry = sanction['expires_at'] == null
+                            ? 'Permanente'
+                            : 'Hasta ${sanction['expires_at']}';
+                        return ListTile(
+                          leading: Icon(
+                              type == 'ban'
+                                  ? Icons.gavel_rounded
+                                  : Icons.volume_off_rounded,
+                              color: type == 'ban'
+                                  ? colors.error
+                                  : colors.warning),
+                          title: Text(
+                              '@${sanction['username'] ?? 'usuario'} · ${type == 'ban' ? 'Baneo' : 'Silencio'}',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text(
+                              '$expiry${(sanction['reason']?.toString().isNotEmpty ?? false) ? '\n${sanction['reason']}' : ''}',
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis),
+                          trailing: IconButton(
+                            tooltip: type == 'ban'
+                                ? 'Retirar baneo'
+                                : 'Retirar silencio',
+                            icon: const Icon(Icons.undo_rounded),
+                            onPressed: () async {
+                              try {
+                                await ApiService.revokeCommunitySanction(
+                                  idOrSlug: _comm.id,
+                                  memberId: userId,
+                                  type: type,
+                                );
+                                if (!sheetContext.mounted) return;
+                                setSheetState(() => sanctionsFuture =
+                                    ApiService.getCommunitySanctions(_comm.id));
+                                if (mounted) {
+                                  messenger.showSnackBar(SnackBar(
+                                      content: Text(
+                                          'Se retiró el ${type == 'ban' ? 'baneo' : 'silencio'} de @${sanction['username']}')));
+                                  _loadMembers();
+                                  _loadData();
+                                }
+                              } catch (error) {
+                                if (mounted) {
+                                  messenger.showSnackBar(SnackBar(
+                                      content: Text(error
+                                          .toString()
+                                          .replaceFirst('Exception: ', ''))));
+                                }
+                              }
+                            },
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -2010,6 +2341,18 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
 
     return Column(
       children: [
+        if (_canModerateMembers)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _showActiveCommunitySanctions,
+                icon: const Icon(Icons.shield_moon_rounded),
+                label: const Text('Sanciones activas'),
+              ),
+            ),
+          ),
         // Buscador de miembros
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -2194,6 +2537,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                             const Icon(Icons.code_rounded,
                                 size: 13, color: Colors.purpleAccent),
                           ],
+                          if (m.isSponsor) ...[
+                            const SizedBox(width: 4),
+                            const SponsorRoleMark(size: 10),
+                          ],
                         ],
                       ),
                       subtitle: Text(
@@ -2237,9 +2584,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                           ),
 
                           // Menú de gestión para admins/owners
-                          if (_canManage &&
+                          if (_canModerateMembers &&
+                              _canModerateTarget(m) &&
                               !isTargetOwner &&
-                              m.id != _currentUser?.id)
+                              m.id != _currentUid)
                             IconButton(
                               tooltip: 'Acciones para @${m.username}',
                               icon:

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../models/post/comment_model.dart';
+import '../common/sponsor_role_mark.dart';
 import '../../models/user/user_model.dart';
 import '../../services/api/api_service.dart';
 import '../../services/auth/auth_service.dart';
@@ -931,6 +932,10 @@ class _CommentTile extends StatelessWidget {
                             child: Icon(Icons.science_rounded,
                                 size: 13, color: Color(0xFF06B6D4)),
                           ),
+                        ],
+                        if (comment.isSponsor) ...[
+                          const SizedBox(width: 4),
+                          const SponsorRoleMark(size: 10),
                         ],
                         if (comment.equippedBadgeId != null &&
                             comment.equippedBadgeId!.isNotEmpty) ...[
