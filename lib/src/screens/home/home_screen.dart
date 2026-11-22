@@ -2296,6 +2296,9 @@ class _HomeScreenState extends State<HomeScreen>
       ).firstMatch(rawBannerHtml);
       if (match != null) bannerImg = match.group(0)!;
     }
+    if (bannerImg.isEmpty) {
+      bannerImg = 'https://www.kirux.eu/media/adsterra-sponsored-banner.jpg';
+    }
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -2428,133 +2431,112 @@ class _HomeScreenState extends State<HomeScreen>
               ],
             ),
           ),
-          if (bannerImg.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () async {
-                  try {
-                    final uri = Uri.parse(targetUrl);
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
-                    }
-                  } catch (_) {}
-                },
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: CachedNetworkImage(
-                    imageUrl: UrlHelper.thumbnailUrl(
-                      bannerImg,
-                      width: (MediaQuery.of(context).size.width *
-                              MediaQuery.of(context).devicePixelRatio)
-                          .round()
-                          .clamp(480, 1600)
-                          .toInt(),
-                    ),
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    placeholder: (_, __) => Container(
-                      height: 180,
-                      color: colors.inputBg,
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          valueColor:
-                              AlwaysStoppedAnimation<Color>(colors.primary),
-                        ),
-                      ),
-                    ),
-                    errorWidget: (_, __, ___) => Image.network(
-                      UrlHelper.fixMediaUrl(bannerImg),
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                    ),
-                  ),
+          // Aviso de recompensas por ver anuncios en el feed
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
+                  width: 1,
                 ),
               ),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
-              child: InkWell(
-                onTap: () async {
-                  try {
-                    final uri = Uri.parse(targetUrl);
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri, mode: LaunchMode.externalApplication);
-                    }
-                  } catch (_) {}
-                },
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        colors.primary.withValues(alpha: 0.18),
-                        colors.cardElevated,
-                        const Color(0xFF07140B),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF59E0B).withValues(alpha: 0.22),
+                      shape: BoxShape.circle,
                     ),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: colors.primary.withValues(alpha: 0.3),
-                      width: 1,
+                    child: const Icon(
+                      Icons.stars_rounded,
+                      color: Color(0xFFFBBF24),
+                      size: 16,
                     ),
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.rocket_launch_rounded,
-                          color: colors.primary,
-                          size: 26,
-                        ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Pronto recibirás recompensas por ver anuncios aquí en el feed clicando estos posts.',
+                      style: const TextStyle(
+                        color: Color(0xFFFDE68A),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Descubre Nuevas Oportunidades',
-                              style: TextStyle(
-                                color: colors.text,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              'Patrocinado por Adsterra Network',
-                              style: TextStyle(
-                                color: colors.subtext,
-                                fontSize: 12,
-                              ),
-                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () async {
+                try {
+                  final uri = Uri.parse(targetUrl);
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                } catch (_) {}
+              },
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: CachedNetworkImage(
+                  imageUrl: bannerImg,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  placeholder: (_, __) => Container(
+                    height: 180,
+                    color: colors.inputBg,
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(colors.primary),
+                      ),
+                    ),
+                  ),
+                  errorWidget: (_, __, ___) => Image.network(
+                    bannerImg,
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    errorBuilder: (_, __, ___) => Container(
+                      height: 140,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            colors.primary.withValues(alpha: 0.18),
+                            colors.cardElevated,
+                            const Color(0xFF07140B),
                           ],
                         ),
                       ),
-                      Icon(
-                        Icons.arrow_forward_ios_rounded,
-                        size: 14,
-                        color: colors.primary,
+                      alignment: Alignment.center,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.ads_click_rounded,
+                              color: colors.primary, size: 24),
+                          const SizedBox(width: 8),
+                          Text('Toca para ver la oferta patrocinada',
+                              style: TextStyle(
+                                  color: colors.text,
+                                  fontWeight: FontWeight.w700)),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
             child: InkWell(
@@ -2580,6 +2562,12 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
                 child: Row(
                   children: [
+                    Icon(
+                      Icons.open_in_new_rounded,
+                      size: 15,
+                      color: colors.primary,
+                    ),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         targetUrl
@@ -2596,7 +2584,7 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                     Text(
-                      'Ver oferta',
+                      'Abrir Anuncio',
                       style: TextStyle(
                         color: colors.primary,
                         fontSize: 12.5,
@@ -2605,8 +2593,8 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                     const SizedBox(width: 4),
                     Icon(
-                      Icons.arrow_outward_rounded,
-                      size: 14,
+                      Icons.arrow_forward_ios_rounded,
+                      size: 12,
                       color: colors.primary,
                     ),
                   ],

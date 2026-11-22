@@ -26,7 +26,7 @@ class UrlHelper {
         'updates.kirux.eu',
         'kirux.net',
         'www.kirux.net',
-      }.contains(host) && (parsedHost.path.contains('/uploads/') || parsedHost.path.contains('/media/'))) {
+      }.contains(host) && parsedHost.path.contains('/uploads/')) {
         var path = parsedHost.path;
         if (path.startsWith('/kirux/')) {
           path = path.substring(6);
