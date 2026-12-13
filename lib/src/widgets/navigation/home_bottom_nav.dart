@@ -1,4 +1,8 @@
+import 'dart:ui' show ImageFilter;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
 import '../../services/system/performance_service.dart';
 import '../../theme/app_theme.dart';
@@ -31,61 +35,71 @@ class HomeBottomNav extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.navBg,
-        border: Border(
-          top: BorderSide(
-            color: colors.border.withValues(alpha: 0.3),
-            width: 0.5,
-          ),
-        ),
-      ),
-      child: Builder(
-        builder: (context) {
-          // Safe-area acotado: solo admite como mucho el equivalente a la barra
-          // de gestos del sistema. Si el sistema deja un viewPadding residual
-          // (p. ej. tras ocultar el teclado), la barra no se desplaza hacia arriba.
-          final bottomInset =
-              MediaQuery.of(context).viewPadding.bottom.clamp(0.0, 34.0);
-          return Padding(
-            padding: EdgeInsets.fromLTRB(8, 6, 8, 6 + bottomInset),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _NavItem(
-                  icon: Icons.home_outlined,
-                  activeIcon: Icons.home_rounded,
-                  label: 'Inicio',
-                  isActive: currentIndex == 0,
-                  onTap: onHomeTap,
-                ),
-                _NavItem(
-                  icon: Icons.chat_bubble_outline_rounded,
-                  activeIcon: Icons.chat_bubble_rounded,
-                  label: 'Mensajes',
-                  isActive: currentIndex == 1,
-                  onTap: onMessagesTap,
-                ),
-                _CreatePostNavButton(onTap: onCreatePostTap),
-                _NavItem(
-                  icon: Icons.groups_outlined,
-                  activeIcon: Icons.groups_rounded,
-                  label: 'Comunidades',
-                  isActive: currentIndex == 3,
-                  onTap: onCommunitiesTap,
-                ),
-                _NavItem(
-                  icon: Icons.person_outline_rounded,
-                  activeIcon: Icons.person_rounded,
-                  label: 'Perfil',
-                  isActive: currentIndex == 4,
-                  onTap: onProfileTap,
-                ),
-              ],
+    final isIOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final bottomInset =
+        MediaQuery.viewPaddingOf(context).bottom.clamp(0.0, 34.0);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(8, 0, 8, 2 + bottomInset),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(40),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: isIOS
+                  ? UiKitView(
+                      key: ValueKey(colors.isDark),
+                      viewType: 'kirux/navigation-glass',
+                      creationParams: colors.isDark,
+                      creationParamsCodec: const StandardMessageCodec(),
+                      hitTestBehavior: PlatformViewHitTestBehavior.transparent,
+                    )
+                  : BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                      child: ColoredBox(
+                        color: colors.navBg.withValues(alpha: .88),
+                      ),
+                    ),
             ),
-          );
-        },
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _NavItem(
+                    icon: Icons.home_outlined,
+                    activeIcon: Icons.home_rounded,
+                    label: 'Inicio',
+                    isActive: currentIndex == 0,
+                    onTap: onHomeTap,
+                  ),
+                  _NavItem(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    activeIcon: Icons.chat_bubble_rounded,
+                    label: 'Mensajes',
+                    isActive: currentIndex == 1,
+                    onTap: onMessagesTap,
+                  ),
+                  _CreatePostNavButton(onTap: onCreatePostTap),
+                  _NavItem(
+                    icon: Icons.groups_outlined,
+                    activeIcon: Icons.groups_rounded,
+                    label: 'Comunidades',
+                    isActive: currentIndex == 3,
+                    onTap: onCommunitiesTap,
+                  ),
+                  _NavItem(
+                    icon: Icons.person_outline_rounded,
+                    activeIcon: Icons.person_rounded,
+                    label: 'Perfil',
+                    isActive: currentIndex == 4,
+                    onTap: onProfileTap,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -154,11 +168,7 @@ class _CreatePostNavButtonState extends State<_CreatePostNavButton>
               ),
             ],
           ),
-          child: Icon(
-            Icons.add_rounded,
-            color: colors.onPrimary,
-            size: 28,
-          ),
+          child: Icon(Icons.add_rounded, color: colors.onPrimary, size: 28),
         ),
       ),
     );
@@ -185,8 +195,9 @@ class _NavItem extends StatelessWidget {
     final colors = AppColors.of(context);
     final perf = PerformanceService.instance;
     final animDur = perf.animFast;
-    final activeColor = colors.primary;
-    final inactiveColor = colors.subtext.withValues(alpha: 0.75);
+    final activeColor =
+        colors.isDark ? colors.primaryLight : colors.primaryDark;
+    final inactiveColor = colors.subtext;
 
     return GestureDetector(
       onTap: () {
@@ -199,58 +210,58 @@ class _NavItem extends StatelessWidget {
         selected: isActive,
         label: label,
         child: SizedBox(
-        width: 54,
-        height: 58,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedScale(
-              scale: isActive ? 1.14 : 1.0,
-              duration: animDur,
-              curve: Curves.easeOutBack,
-              child: Icon(
-                isActive ? activeIcon : icon,
-                color: isActive ? activeColor : inactiveColor,
-                size: 24,
+          width: 54,
+          height: 58,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedScale(
+                scale: isActive ? 1.14 : 1.0,
+                duration: animDur,
+                curve: Curves.easeOutBack,
+                child: Icon(
+                  isActive ? activeIcon : icon,
+                  color: isActive ? activeColor : inactiveColor,
+                  size: 24,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: isActive ? activeColor : inactiveColor,
-                    fontSize: 11,
-                    fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+              const SizedBox(height: 2),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: isActive ? activeColor : inactiveColor,
+                      fontSize: 11,
+                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 3),
-            AnimatedContainer(
-              duration: animDur,
-              width: isActive ? 18 : 0,
-              height: 3,
-              decoration: BoxDecoration(
-                color: isActive ? activeColor : Colors.transparent,
-                borderRadius: BorderRadius.circular(2),
-                boxShadow: isActive
-                    ? [
-                        BoxShadow(
-                          color: activeColor.withValues(alpha: 0.6),
-                          blurRadius: 4,
-                          offset: const Offset(0, 1),
-                        ),
-                      ]
-                    : null,
+              const SizedBox(height: 3),
+              AnimatedContainer(
+                duration: animDur,
+                width: isActive ? 18 : 0,
+                height: 3,
+                decoration: BoxDecoration(
+                  color: isActive ? activeColor : Colors.transparent,
+                  borderRadius: BorderRadius.circular(2),
+                  boxShadow: isActive
+                      ? [
+                          BoxShadow(
+                            color: activeColor.withValues(alpha: 0.6),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1),
+                          ),
+                        ]
+                      : null,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
