@@ -153,6 +153,10 @@ class BadgeIcon extends StatelessWidget {
     final label = badgeName?.trim().isNotEmpty == true
         ? badgeName!.trim()
         : info['name'] as String;
+    if (RegExp(r'\b(founder|fundador|crown|corona)\b', caseSensitive: false)
+        .hasMatch('$badgeId $label')) {
+      return FounderCrown(size: size * 1.25, showTooltip: showTooltip);
+    }
     final diameter = size * 1.65;
     final emblem = Container(
       width: diameter,
@@ -196,4 +200,52 @@ class BadgeIcon extends StatelessWidget {
             ? Text(iconText!, style: TextStyle(fontSize: size * .95))
             : Icon(icon, size: size * .9, color: color),
       );
+}
+
+class FounderCrown extends StatelessWidget {
+  const FounderCrown({super.key, this.size = 20, this.showTooltip = true});
+
+  final double size;
+  final bool showTooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final crown = Semantics(
+      label: 'Fundador',
+      image: true,
+      child:
+          CustomPaint(size: Size.square(size), painter: const _CrownPainter()),
+    );
+    return showTooltip ? Tooltip(message: 'Fundador', child: crown) : crown;
+  }
+}
+
+class _CrownPainter extends CustomPainter {
+  const _CrownPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24, size.height / 24);
+    final gold = Paint()..color = const Color(0xFFF4B740);
+    final crown = Path()
+      ..moveTo(2, 7)
+      ..lineTo(7.3, 11)
+      ..lineTo(12, 4.5)
+      ..lineTo(16.7, 11)
+      ..lineTo(22, 7)
+      ..lineTo(19.3, 17.5)
+      ..lineTo(4.7, 17.5)
+      ..close();
+    canvas.drawPath(crown, gold);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+          const Rect.fromLTRB(4.7, 19, 19.3, 21), const Radius.circular(1)),
+      gold,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CrownPainter oldDelegate) => false;
 }

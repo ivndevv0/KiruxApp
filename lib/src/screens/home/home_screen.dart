@@ -138,12 +138,12 @@ class _HomeScreenState extends State<HomeScreen>
 
       unawaited(_loadActiveAds());
       unawaited(_loadFeed(refresh: true));
+      unawaited(_showOfflineGameOnStartup());
       unawaited(_loadCurrentUser());
       unawaited(_checkEmailNoticeDismissed());
 
       await _showFirstRunTour();
       if (!mounted) return;
-      unawaited(_showOfflineGameOnStartup());
 
       _listenMaintenance();
       if (mounted) {
@@ -835,9 +835,6 @@ class _HomeScreenState extends State<HomeScreen>
       });
     } else if (_activeUserId == null && activeId != null) {
       _activeUserId = activeId;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_showFirstRunTour());
-      });
     }
 
     return PopScope(
@@ -1068,22 +1065,11 @@ class _HomeScreenState extends State<HomeScreen>
               child: Container(
                 color: appBarBg,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Container(
+                child: SizedBox(
                   height: 40,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: colors.isDark
-                        ? Colors.white.withValues(alpha: 0.06)
-                        : Colors.black.withValues(alpha: 0.06),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
                   child: TabBar(
                     controller: _modeTabCtrl,
-                    labelColor: colors.isDark &&
-                            colors.themeKey != 'midnight' &&
-                            colors.themeKey != 'sunset'
-                        ? Colors.black
-                        : Colors.white,
+                    labelColor: colors.text,
                     unselectedLabelColor: colors.subtext,
                     labelStyle: const TextStyle(
                       fontWeight: FontWeight.w700,
@@ -1093,11 +1079,15 @@ class _HomeScreenState extends State<HomeScreen>
                       fontWeight: FontWeight.w500,
                       fontSize: 12.5,
                     ),
-                    indicator: BoxDecoration(
-                      color: colors.primary,
-                      borderRadius: BorderRadius.circular(16),
+                    indicator: UnderlineTabIndicator(
+                      borderSide: BorderSide(
+                        width: 2,
+                        color: colors.isDark
+                            ? colors.primaryLight
+                            : colors.primaryDark,
+                      ),
                     ),
-                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicatorSize: TabBarIndicatorSize.label,
                     indicatorPadding: EdgeInsets.zero,
                     dividerColor: Colors.transparent,
                     tabs: const [
