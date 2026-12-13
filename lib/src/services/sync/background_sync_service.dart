@@ -28,6 +28,9 @@ class BackgroundSyncService with WidgetsBindingObserver {
     }
   }
 
+  /// Android-only battery optimization prompt. iOS handles background work.
+  Future<void> checkAndPromptIfNeeded(BuildContext context) async {}
+
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _syncTimer?.cancel();

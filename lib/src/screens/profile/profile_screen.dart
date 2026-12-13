@@ -5,12 +5,10 @@ import 'package:share_plus/share_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/api/api_service.dart';
-import '../../services/api/emeralds_api.dart';
 import '../../models/user/user_model.dart';
 import '../../models/post/post_model.dart';
 import '../../models/badges/badge_model.dart';
 import '../../widgets/common/badge_icon.dart';
-import '../../widgets/common/sponsor_role_mark.dart';
 import '../../theme/app_theme.dart';
 import '../home/home_screen.dart' show PostCard, HomeScreen;
 import '../settings/settings_screen.dart';
@@ -18,14 +16,13 @@ import '../admin/admin_screen.dart';
 import 'bookmarks_screen.dart';
 import 'edit_profile_screen.dart';
 import 'badges_screen.dart';
-import '../suggestions/suggestions_screen.dart';
 import '../../widgets/sheets/account_switcher_sheet.dart';
 import '../../widgets/effects/seasonal_particles_overlay.dart';
 import '../../services/system/app_refresh_service.dart';
 import '../../utils/url_helper.dart';
 import '../../widgets/dialogs/profile_media_cropper_dialog.dart';
 import '../chat/chat_screen.dart';
-import '../shop/emerald_shop_screen.dart';
+import '../search/search_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -51,8 +48,6 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   UserModel? _user;
   List<BadgeModel> _userBadges = const [];
-  Map<String, dynamic> _profileCosmetics = const {};
-  int _profileCosmeticsGeneration = 0;
   int _badgeLoadGeneration = 0;
   List<PostModel> _posts = [];
   final Set<String> _likingPostIds = <String>{};
@@ -115,8 +110,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           'profile_${oldWidget.userId ?? oldWidget.initialUsername ?? "current"}');
       _user = null;
       _userBadges = const [];
-      _profileCosmetics = const {};
-      _profileCosmeticsGeneration++;
       _badgeLoadGeneration++;
       _posts = [];
       _postsLoading = false;
@@ -173,10 +166,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
       if (fetchedUser != null) {
         _loadUserBadges(fetchedUser.id, isOwn: fetchedUser.id == currentId);
-        _loadProfileCosmetics(fetchedUser.id);
       } else {
         _userBadges = const [];
-        _profileCosmetics = const {};
       }
       // Refresh posts alongside profile fields even during silent refreshes.
       // Skipping this left the profile stale after returning from post flows.
@@ -188,26 +179,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     }
   }
-
-  Future<void> _loadProfileCosmetics(String userId) async {
-    final generation = ++_profileCosmeticsGeneration;
-    try {
-      final response = await EmeraldsApi.getProfile(userId);
-      if (!mounted ||
-          generation != _profileCosmeticsGeneration ||
-          _user?.id != userId) {
-        return;
-      }
-      setState(() => _profileCosmetics = response);
-    } catch (_) {
-      if (mounted && generation == _profileCosmeticsGeneration) {
-        setState(() => _profileCosmetics = const {});
-      }
-    }
-  }
-
-  Map<String, dynamic> _cosmeticMap(dynamic value) =>
-      value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
 
   Future<void> _loadUserBadges(String userId, {required bool isOwn}) async {
     final generation = ++_badgeLoadGeneration;
@@ -491,28 +462,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (res == true && mounted) await _load();
   }
 
-  Future<void> _openEmeraldShop() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const EmeraldShopScreen()),
-    );
-    if (mounted && _user != null) await _loadProfileCosmetics(_user!.id);
-  }
-
-  Future<void> _openBadges({required bool canEdit}) async {
-    final user = _user;
-    if (user == null) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => BadgesScreen(userId: user.id, isOwn: canEdit),
-      ),
-    );
-    if (mounted && canEdit) await _load(silent: true);
-  }
-
-  Widget _buildProfileBio(String bio, Color color, Color linkColor,
-      {String? fontFamily}) {
+  Widget _buildProfileBio(String bio, Color color, Color linkColor) {
     final spans = <TextSpan>[];
     final linkPattern = RegExp(r'https?://[^\\s]+', caseSensitive: false);
     var cursor = 0;
@@ -540,11 +490,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (cursor < bio.length) spans.add(TextSpan(text: bio.substring(cursor)));
     return RichText(
         text: TextSpan(
-            style: TextStyle(
-                fontFamily: fontFamily,
-                color: color,
-                height: 1.35,
-                fontSize: 13.5),
+            style: TextStyle(color: color, height: 1.35, fontSize: 13.5),
             children: spans));
   }
 
@@ -1045,62 +991,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }) {
     final user = _user!;
     final bannerUrl = user.bannerUrl;
-    final equipped = _cosmeticMap(_profileCosmetics['equipped']);
-    final profileFrame = _cosmeticMap(equipped['frame']);
-    final profileTheme = _cosmeticMap(equipped['theme']);
-    final profileEffect = _cosmeticMap(equipped['effect']);
-    final profileFont = _cosmeticMap(equipped['font']);
-    final themeMetadata = _cosmeticMap(profileTheme['metadata']);
-    final rawThemeColors = themeMetadata['colors'] is List
-        ? List<dynamic>.from(themeMetadata['colors'] as List)
-        : const <dynamic>[];
-    Color themeColor(dynamic value, Color fallback) =>
-        _parseRingColor(value?.toString()) ?? fallback;
-    final windows98 = themeMetadata['style'] == 'windows98';
-    final skyGlass = themeMetadata['style'] == 'sky_glass' ||
-        profileTheme['id'] == 'sky_glass' ||
-        profileTheme['id'] == 'theme_sky_glass';
-    final headerCardBg = skyGlass
-        ? const Color(0xFFB7E6F7).withValues(alpha: 0.22)
-        : rawThemeColors.isNotEmpty
-            ? themeColor(rawThemeColors.first, cardBg)
-            : cardBg;
-    final headerTextColor = windows98 ? const Color(0xFF101820) : textColor;
-    final frameMetadata = _cosmeticMap(profileFrame['metadata']);
-    final rawFrameColors = frameMetadata['colors'] is List
-        ? List<dynamic>.from(frameMetadata['colors'] as List)
-        : const <dynamic>[];
-    final equippedFrameColor = rawFrameColors.isNotEmpty
-        ? themeColor(rawFrameColors.first, _avatarRingColor)
-        : _avatarRingColor;
-    final frameGradientColors = rawFrameColors.length > 1
-        ? rawFrameColors
-            .take(3)
-            .map((value) => themeColor(value, equippedFrameColor))
-            .toList()
-        : [
-            equippedFrameColor,
-            equippedFrameColor.withValues(alpha: 0.62),
-          ];
-    final frameGradient = LinearGradient(
-      colors: frameGradientColors,
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    );
-    final effectStyle =
-        _cosmeticMap(profileEffect['metadata'])['style']?.toString() ?? '';
-    final profileFontFamily =
-        _cosmeticMap(profileFont['metadata'])['fontFamily']?.toString();
-    final profileStickers = equipped['stickers'] is List
-        ? List<Map<String, dynamic>>.from((equipped['stickers'] as List)
-            .whereType<Map>()
-            .map((item) => Map<String, dynamic>.from(item)))
-        : const <Map<String, dynamic>>[];
     final screenWidth = MediaQuery.sizeOf(context).width;
-    // The Card has 16 px outer margins on both sides. Use its content width so
-    // saved sticker coordinates line up with the shop preview and stay visible.
-    final bannerContentWidth =
-        (screenWidth - 32).clamp(1.0, screenWidth).toDouble();
     final bannerHeight = (screenWidth * 0.34).clamp(118.0, 170.0).toDouble();
     final avatarSize = screenWidth < 370 ? 70.0 : 78.0;
     final titleFontSize = (screenWidth * 0.058).clamp(20.0, 24.0).toDouble();
@@ -1119,7 +1010,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         .toList();
 
     return Card(
-      color: headerCardBg,
+      color: cardBg,
       clipBehavior: Clip.antiAlias,
       margin: const EdgeInsets.symmetric(horizontal: 16),
       shape: RoundedRectangleBorder(
@@ -1160,152 +1051,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: rawThemeColors.length > 1
-                            ? [
-                                themeColor(
-                                    rawThemeColors.first, colors.primary),
-                                themeColor(rawThemeColors[1],
-                                    colors.primary.withValues(alpha: 0.45)),
-                              ]
-                            : [
-                                colors.primary,
-                                colors.primary.withValues(alpha: 0.45),
-                              ],
+                        colors: [
+                          colors.primary,
+                          colors.primary.withValues(alpha: 0.45),
+                        ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
                     ),
-                  ),
-                if (skyGlass)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedBuilder(
-                        animation: _profileScrollController,
-                        builder: (context, _) {
-                          final offset = _profileScrollController.hasClients
-                              ? _profileScrollController.offset
-                              : 0.0;
-                          final drift = (offset * 0.12) % 64;
-                          return Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      const Color(0xFFBDEBFF)
-                                          .withValues(alpha: 0.18),
-                                      const Color(0xFF7ACBEA)
-                                          .withValues(alpha: 0.08),
-                                      Colors.white.withValues(alpha: 0.12),
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                ),
-                              ),
-                              Positioned(
-                                left: 28 - drift,
-                                top: 20,
-                                child: Icon(Icons.cloud_rounded,
-                                    size: 42,
-                                    color:
-                                        Colors.white.withValues(alpha: 0.56)),
-                              ),
-                              Positioned(
-                                right: 44 + drift * 0.6,
-                                top: 48,
-                                child: Icon(Icons.cloud_rounded,
-                                    size: 30,
-                                    color:
-                                        Colors.white.withValues(alpha: 0.42)),
-                              ),
-                              Positioned(
-                                right: 115 - drift * 0.35,
-                                bottom: 20,
-                                child: Icon(Icons.cloud_outlined,
-                                    size: 36,
-                                    color:
-                                        Colors.white.withValues(alpha: 0.34)),
-                              ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                if (effectStyle == 'aurora')
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              const Color(0xFF54E7C1).withValues(alpha: 0.24),
-                              const Color(0xFF7B8CFF).withValues(alpha: 0.16),
-                              Colors.transparent,
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (effectStyle == 'cloud_glow') ...[
-                  Positioned(
-                    left: 24,
-                    top: 22,
-                    child: Icon(Icons.cloud_rounded,
-                        size: 38, color: Colors.white.withValues(alpha: 0.52)),
-                  ),
-                  Positioned(
-                    right: 38,
-                    bottom: 19,
-                    child: Icon(Icons.cloud_outlined,
-                        size: 32,
-                        color: const Color(0xFFB7E6F7).withValues(alpha: 0.70)),
-                  ),
-                ],
-                for (final placement in profileStickers)
-                  if (placement['item'] is Map)
-                    Positioned(
-                      left: ((placement['x'] as num?)?.toDouble() ?? .5) *
-                              bannerContentWidth -
-                          16,
-                      top: ((placement['y'] as num?)?.toDouble() ?? .5) *
-                              bannerHeight -
-                          16,
-                      child: Transform.rotate(
-                        angle: (((placement['rotation'] as num?)?.toDouble() ??
-                                0) *
-                            3.1415926535 /
-                            180),
-                        child: Text(
-                          _cosmeticMap(_cosmeticMap(
-                                      placement['item'])['metadata'])['emoji']
-                                  ?.toString() ??
-                              _cosmeticMap(placement['item'])['icon']
-                                  ?.toString() ??
-                              '✨',
-                          style: const TextStyle(fontSize: 27, shadows: [
-                            Shadow(color: Colors.black54, blurRadius: 8)
-                          ]),
-                        ),
-                      ),
-                    ),
-                if (profileEffect.isNotEmpty)
-                  Positioned(
-                    left: 16,
-                    top: 14,
-                    child: Icon(
-                        effectStyle == 'cloud_glow'
-                            ? Icons.cloud_queue_rounded
-                            : effectStyle == 'aurora'
-                                ? Icons.wb_twilight_rounded
-                                : Icons.auto_awesome_rounded,
-                        color: Colors.white.withValues(alpha: 0.88),
-                        size: 22),
                   ),
                 if (isOwn)
                   Positioned(
@@ -1367,14 +1120,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             Container(
                               width: avatarSize,
                               height: avatarSize,
-                              padding: const EdgeInsets.all(3.5),
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: frameGradient,
+                                border: Border.all(
+                                  color: _avatarRingColor,
+                                  width: 3.5,
+                                ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: equippedFrameColor.withValues(
-                                        alpha: 0.4),
+                                    color:
+                                        _avatarRingColor.withValues(alpha: 0.4),
                                     blurRadius: 12,
                                     spreadRadius: 1,
                                   ),
@@ -1416,7 +1171,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     child: Padding(
                                       padding: const EdgeInsets.all(5),
                                       child: Icon(Icons.palette_outlined,
-                                          size: 15, color: equippedFrameColor),
+                                          size: 15, color: _avatarRingColor),
                                     ),
                                   ),
                                 ),
@@ -1464,8 +1219,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       style: TextStyle(
                                         fontSize: titleFontSize,
                                         fontWeight: FontWeight.w900,
-                                        color: headerTextColor,
-                                        fontFamily: profileFontFamily,
+                                        color: textColor,
                                         letterSpacing: -0.3,
                                       ),
                                       maxLines: 1,
@@ -1480,10 +1234,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     const SizedBox(width: 6),
                                     Icon(Icons.verified_rounded,
                                         size: 20, color: colors.primary),
-                                  ],
-                                  if (user.isSponsor) ...[
-                                    const SizedBox(width: 5),
-                                    const SponsorRoleMark(size: 12),
                                   ],
                                 ],
                               ),
@@ -1539,12 +1289,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           icon: Icons.science_rounded,
                           color: Color(0xFF49D8E8),
                         ),
-                      if (user.isSponsor)
-                        const _ProfileBadgeChip(
-                          label: 'PATROCINADOR',
-                          icon: Icons.explore_rounded,
-                          color: Color(0xFF3196F5),
-                        ),
                       if (user.accountPrivate)
                         const _ProfileBadgeChip(
                           label: 'CUENTA PRIVADA',
@@ -1582,16 +1326,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       '+${earnedBadges.length - visibleBadges.length}'),
                                   tooltip: 'Ver todas las insignias',
                                   visualDensity: VisualDensity.compact,
-                                  onPressed: () => _openBadges(canEdit: false),
+                                  onPressed: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => BadgesScreen(
+                                        userId: user.id,
+                                        isOwn: isOwn,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                             ],
                           ),
                         ),
                         TextButton.icon(
-                          onPressed: () => _openBadges(canEdit: false),
+                          onPressed: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => BadgesScreen(
+                                  userId: user.id,
+                                  isOwn: isOwn,
+                                ),
+                              ),
+                            );
+                            if (mounted && isOwn) await _load(silent: true);
+                          },
                           icon: const Icon(Icons.workspace_premium_rounded,
                               size: 17),
-                          label: const Text('Ver insignias'),
+                          label: const Text('Insignias'),
                           style: TextButton.styleFrom(
                             foregroundColor: colors.primary,
                             visualDensity: VisualDensity.compact,
@@ -1603,8 +1366,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   if (user.bio != null && user.bio!.trim().isNotEmpty) ...[
                     const SizedBox(height: 12),
                     _buildProfileBio(
-                        user.bio!.trim(), headerTextColor, colors.primary,
-                        fontFamily: profileFontFamily),
+                        user.bio!.trim(), textColor, colors.primary),
                   ],
                   if (user.website != null &&
                       user.website!.trim().isNotEmpty) ...[
@@ -1688,48 +1450,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   if (isOwn) ...[
                     const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: _editProfile,
-                            icon: const Icon(Icons.edit_rounded, size: 18),
-                            label: const Text('Editar perfil'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: colors.primary,
-                              foregroundColor: colors.onPrimary,
-                              minimumSize: const Size.fromHeight(48),
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16)),
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                            ),
-                          ),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _editProfile,
+                        icon: const Icon(Icons.edit_rounded, size: 18),
+                        label: const Text('Editar perfil'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: colors.primary,
+                          foregroundColor: colors.onPrimary,
+                          minimumSize: const Size.fromHeight(48),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16)),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
-                        const SizedBox(width: 10),
-                        Tooltip(
-                          message: 'Tienda de Esmeraldas',
-                          child: Material(
-                            color: colors.card,
-                            borderRadius: BorderRadius.circular(15),
-                            child: InkWell(
-                              onTap: _openEmeraldShop,
-                              borderRadius: BorderRadius.circular(15),
-                              child: Container(
-                                width: 50,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(15),
-                                  border: Border.all(
-                                      color: colors.primary, width: 1.5),
-                                ),
-                                child: Icon(Icons.diamond_rounded,
-                                    color: colors.primary, size: 22),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ],
                   if (!isOwn) ...[
@@ -1924,8 +1660,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = Provider.of<AuthService>(context);
     final currentId = auth.currentUserId;
     final isOwn = currentId != null && _user?.id == currentId;
-    final activeUser =
-        isOwn || auth.user == null ? _user : UserModel.fromJson(auth.user!);
     final isAdmin = _isAdmin ||
         (isOwn &&
             (_user?.isMod == true ||
@@ -1979,6 +1713,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               fontWeight: FontWeight.w800, fontSize: 18, color: colors.text),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Buscar en Kirux',
+            icon: Icon(Icons.search_rounded, color: colors.text),
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const SearchScreen())),
+          ),
           if (isOwn)
             IconButton(
               tooltip: 'Cambiar de cuenta',
@@ -2044,12 +1784,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     context,
                     MaterialPageRoute(builder: (_) => const AdminScreen()),
                   );
-                } else if (value == 'suggestions') {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const SuggestionsScreen()),
-                  );
                 }
               },
               itemBuilder: (_) => [
@@ -2081,15 +1815,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Icon(Icons.edit_rounded, size: 20, color: colors.text),
                     const SizedBox(width: 12),
                     Text('Editar perfil', style: TextStyle(color: colors.text))
-                  ]),
-                ),
-                PopupMenuItem(
-                  value: 'suggestions',
-                  child: Row(children: [
-                    Icon(Icons.lightbulb_outline_rounded,
-                        size: 20, color: colors.primary),
-                    const SizedBox(width: 12),
-                    Text('Sugerencias', style: TextStyle(color: colors.text))
                   ]),
                 ),
                 PopupMenuItem(
@@ -2374,7 +2099,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     return PostCard(
                                       key: ValueKey(post.id),
                                       post: post,
-                                      currentUser: activeUser,
+                                      currentUser: _user,
                                       onLikeToggled: () =>
                                           _toggleProfilePostLike(post),
                                       onDeleted: _load,

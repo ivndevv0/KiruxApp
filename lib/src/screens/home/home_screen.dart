@@ -14,6 +14,7 @@ import '../../models/user/user_model.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/sheets/create_post_bottom_sheet.dart';
 import '../../widgets/post/post_card.dart';
+import '../../services/sync/background_sync_service.dart';
 
 import '../../widgets/common/shimmer_loading.dart';
 import '../system/maintenance_screen.dart';
@@ -28,9 +29,7 @@ import '../../services/streak/activity_streak_service.dart';
 import '../../widgets/effects/activity_streak_widget.dart';
 import '../../widgets/dialogs/offline_minigame_dialog.dart';
 import '../community/communities_screen.dart';
-import 'feature_tour_screen.dart';
 import '../../widgets/navigation/home_bottom_nav.dart';
-import '../../widgets/common/user_avatar.dart';
 import '../../utils/url_helper.dart';
 
 export '../../widgets/post/post_card.dart';
@@ -53,8 +52,6 @@ class _HomeScreenState extends State<HomeScreen>
   bool _hasMore = true;
   bool _isOfflineMode = false;
   bool _offlineGameCheckDone = false;
-  bool _featureTourCheckStarted = false;
-  static const String _featureTourSeenKey = 'kirux_feature_tour_seen_v1';
   static const int _feedPageSize = 20;
   String? _feedBefore;
   String? _feedBeforePostId;
@@ -76,22 +73,22 @@ class _HomeScreenState extends State<HomeScreen>
     {
       'label': 'Para Ti',
       'value': 'algoritmo',
-      'icon': Icons.auto_awesome_rounded,
+      'icon': Icons.auto_awesome_rounded
     },
     {
       'label': 'Siguiendo',
       'value': 'siguiendo',
-      'icon': Icons.people_alt_rounded,
+      'icon': Icons.people_alt_rounded
     },
     {
       'label': 'Recientes',
       'value': 'recientes',
-      'icon': Icons.access_time_rounded,
+      'icon': Icons.access_time_rounded
     },
     {
       'label': 'Populares',
       'value': 'populares',
-      'icon': Icons.trending_up_rounded,
+      'icon': Icons.trending_up_rounded
     },
   ];
 
@@ -106,9 +103,7 @@ class _HomeScreenState extends State<HomeScreen>
         final newMode = _modeTabCtrl.index == 0 ? 'publico' : 'anonimos';
         setState(() => _currentMode = newMode);
         final cached = await ApiService.getCachedFeed(
-          mode: newMode,
-          filter: _currentFilter,
-        );
+            mode: newMode, filter: _currentFilter);
         if (mounted && cached.isNotEmpty && _posts.isEmpty) {
           setState(() {
             _posts = cached;
@@ -123,9 +118,7 @@ class _HomeScreenState extends State<HomeScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         final cached = await ApiService.getCachedFeed(
-          mode: _currentMode,
-          filter: _currentFilter,
-        );
+            mode: _currentMode, filter: _currentFilter);
         if (mounted && cached.isNotEmpty && _posts.isEmpty) {
           setState(() {
             _posts = cached;
@@ -138,17 +131,15 @@ class _HomeScreenState extends State<HomeScreen>
 
       unawaited(_loadActiveAds());
       unawaited(_loadFeed(refresh: true));
+      unawaited(_showOfflineGameOnStartup());
       unawaited(_loadCurrentUser());
       unawaited(_checkEmailNoticeDismissed());
-
-      await _showFirstRunTour();
-      if (!mounted) return;
-      unawaited(_showOfflineGameOnStartup());
 
       _listenMaintenance();
       if (mounted) {
         _checkUpdateOnLaunch();
         UpdateService.listenRealtimeUpdates(context);
+        BackgroundSyncService.instance.checkAndPromptIfNeeded(context);
       }
       unawaited(PushNotificationService.checkInitialMessage());
     });
@@ -157,47 +148,18 @@ class _HomeScreenState extends State<HomeScreen>
       if (!mounted) return;
       final canRefreshFeed =
           !_feedScrollCtrl.hasClients || _feedScrollCtrl.position.pixels < 500;
-      debugPrint(
-        '[HomeScreen] Auto-refreshing currentUser info'
-        '${canRefreshFeed ? ' and feed' : ' (feed preserved while scrolled)'}...',
-      );
+      debugPrint('[HomeScreen] Auto-refreshing currentUser info'
+          '${canRefreshFeed ? ' and feed' : ' (feed preserved while scrolled)'}...');
       if (canRefreshFeed) await _loadFeed(refresh: true);
       if (mounted) {
         await _loadCurrentUser();
         await _checkEmailNoticeDismissed();
         if (mounted && context.mounted) {
-          UpdateService.checkAndNotifyUpdate(
-            context,
-            silent: true,
-            notifyPush: false,
-          );
+          UpdateService.checkAndNotifyUpdate(context,
+              silent: true, notifyPush: false);
         }
       }
     });
-  }
-
-  Future<void> _showFirstRunTour() async {
-    if (_featureTourCheckStarted) return;
-    _featureTourCheckStarted = true;
-    try {
-      final userId = await AuthService.getCurrentUserId();
-      if (userId == null || userId.isEmpty || !mounted) {
-        _featureTourCheckStarted = false;
-        return;
-      }
-      final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(_featureTourSeenKey) == true || !mounted) return;
-      await Navigator.of(context, rootNavigator: true).push<bool>(
-        MaterialPageRoute(
-          builder: (_) => const FeatureTourScreen(),
-          fullscreenDialog: true,
-        ),
-      );
-      await prefs.setBool(_featureTourSeenKey, true);
-    } catch (error) {
-      _featureTourCheckStarted = false;
-      debugPrint('home: no se pudo mostrar el tutorial: $error');
-    }
   }
 
   Future<void> _showOfflineGameOnStartup() async {
@@ -244,11 +206,8 @@ class _HomeScreenState extends State<HomeScreen>
       SnackBar(
         content: const Row(
           children: [
-            Icon(
-              Icons.check_circle_outline_rounded,
-              color: Colors.white,
-              size: 18,
-            ),
+            Icon(Icons.check_circle_outline_rounded,
+                color: Colors.white, size: 18),
             SizedBox(width: 8),
             Text('Kirux actualizado correctamente'),
           ],
@@ -276,8 +235,7 @@ class _HomeScreenState extends State<HomeScreen>
           if (mounted) {
             Navigator.of(context).pushAndRemoveUntil(
               MaterialPageRoute(
-                builder: (_) => MaintenanceScreen(message: msg),
-              ),
+                  builder: (_) => MaintenanceScreen(message: msg)),
               (route) => false,
             );
           }
@@ -296,90 +254,10 @@ class _HomeScreenState extends State<HomeScreen>
     } catch (_) {}
   }
 
-  final Set<String> _trackedAdImpressions = <String>{};
-  final Set<String> _dismissedAdIds = <String>{};
-
-  static final List<Map<String, dynamic>> _officialFallbackAds = [
-    {
-      'id': 'official_kirux_ads_promo',
-      'title': '¡Impulsa tu proyecto en Kirux Ads!',
-      'content':
-          'Llega a miles de usuarios activos con publicidad nativa, transparente y sin algoritmos abusivos.',
-      'image_url': 'https://www.kirux.eu/media/ads-meta-preview-card.png',
-      'target_url': 'https://www.kirux.eu/ads',
-      'is_campaign': true,
-      'user': {
-        'username': 'kiruxads',
-        'full_name': 'Kirux Ads',
-        'avatar_url': 'https://www.kirux.eu/media/favicon.png',
-        'is_verified': true,
-      },
-    },
-    {
-      'id': 'official_kirux_community',
-      'title': 'Comunidad Oficial de Kirux',
-      'content':
-          'Conecta con otros creadores, comparte opiniones y descubre las últimas novedades sin censura ni filtros artificiales.',
-      'image_url': 'https://www.kirux.eu/media/login-kirux-cards-hero.png',
-      'target_url': 'https://www.kirux.eu',
-      'is_campaign': true,
-      'user': {
-        'username': 'kirux',
-        'full_name': 'Kirux Oficial',
-        'avatar_url': 'https://www.kirux.eu/media/favicon.png',
-        'is_verified': true,
-      },
-    },
-    {
-      'id': 'official_kirux_apps',
-      'title': 'Descarga Kirux para todos tus dispositivos',
-      'content':
-          'Disponible en iOS, Android, Windows y Linux. Sincronización instantánea y privacidad total.',
-      'image_url': 'https://www.kirux.eu/media/bannertrabaja.jpg',
-      'target_url': 'https://www.kirux.eu/#downloads',
-      'is_campaign': true,
-      'user': {
-        'username': 'kiruxapp',
-        'full_name': 'Kirux Multiplataforma',
-        'avatar_url': 'https://www.kirux.eu/media/favicon.png',
-        'is_verified': true,
-      },
-    },
-  ];
-
-  Map<String, dynamic>? _getAdData(int adIndex) {
-    if (_activeAds.isNotEmpty) {
-      return _activeAds[adIndex % _activeAds.length];
-    }
-    if (_officialFallbackAds.isNotEmpty) {
-      return _officialFallbackAds[adIndex % _officialFallbackAds.length];
-    }
-    return null;
-  }
-
-  Map<String, dynamic>? _adsterraConfig;
-
   Future<void> _loadActiveAds() async {
     try {
-      final results = await Future.wait([
-        ApiService.getActiveAds(),
-        ApiService.getAdsterraConfig(),
-      ]);
-      final ads = results[0] as List<Map<String, dynamic>>;
-      final adsterra = results[1] as Map<String, dynamic>?;
-      if (mounted) {
-        setState(() {
-          _activeAds = ads;
-          _adsterraConfig = adsterra;
-        });
-        if (ads.isNotEmpty) {
-          final adId = ads.first['id']?.toString() ?? '';
-          if (adId.isNotEmpty && !_trackedAdImpressions.contains(adId)) {
-            _trackedAdImpressions.add(adId);
-            unawaited(ApiService.registerAdImpression(adId));
-          }
-        }
-      }
+      final ads = await ApiService.getActiveAds();
+      if (mounted) setState(() => _activeAds = ads);
     } catch (_) {}
   }
 
@@ -439,8 +317,7 @@ class _HomeScreenState extends State<HomeScreen>
         }
       }
 
-      final cursorPagination =
-          requestFilter == 'recientes' ||
+      final cursorPagination = requestFilter == 'recientes' ||
           requestFilter == 'siguiendo' ||
           requestFilter == 'populares';
       final newPosts = await ApiService.getFeed(
@@ -449,9 +326,8 @@ class _HomeScreenState extends State<HomeScreen>
         mode: requestMode,
         before: !refresh && cursorPagination ? _feedBefore : null,
         beforeId: !refresh && cursorPagination ? _feedBeforePostId : null,
-        beforeScore: !refresh && requestFilter == 'populares'
-            ? _feedBeforeScore
-            : null,
+        beforeScore:
+            !refresh && requestFilter == 'populares' ? _feedBeforeScore : null,
         limit: _feedPageSize,
         offset: !refresh && !cursorPagination ? _feedOffset : 0,
       );
@@ -491,8 +367,8 @@ class _HomeScreenState extends State<HomeScreen>
       final additions = refresh
           ? filteredPosts
           : filteredPosts
-                .where((post) => !_loadedFeedPostIds.contains(post.id))
-                .toList(growable: false);
+              .where((post) => !_loadedFeedPostIds.contains(post.id))
+              .toList(growable: false);
 
       setState(() {
         _isOfflineMode = false;
@@ -505,8 +381,7 @@ class _HomeScreenState extends State<HomeScreen>
           _loadedFeedPostIds.addAll(additions.map((post) => post.id));
           _posts.addAll(additions);
         }
-        _hasMore =
-            newPosts.length >= _feedPageSize &&
+        _hasMore = newPosts.length >= _feedPageSize &&
             (refresh || additions.isNotEmpty);
       });
     } catch (e) {
@@ -514,8 +389,7 @@ class _HomeScreenState extends State<HomeScreen>
       if (!mounted) return;
 
       final errStr = e.toString().toLowerCase();
-      final isOffline =
-          errStr.contains('socket') ||
+      final isOffline = errStr.contains('socket') ||
           errStr.contains('network') ||
           errStr.contains('timeout') ||
           errStr.contains('clientexception') ||
@@ -528,9 +402,7 @@ class _HomeScreenState extends State<HomeScreen>
         return;
       }
       final cached = await ApiService.getCachedFeed(
-        mode: requestMode,
-        filter: requestFilter,
-      );
+          mode: requestMode, filter: requestFilter);
       if (mounted) {
         setState(() {
           if (cached.isNotEmpty) {
@@ -547,8 +419,7 @@ class _HomeScreenState extends State<HomeScreen>
 
       if (mounted) {
         final errStr = e.toString().toLowerCase();
-        final isOffline =
-            errStr.contains('socket') ||
+        final isOffline = errStr.contains('socket') ||
             errStr.contains('network') ||
             errStr.contains('timeout') ||
             errStr.contains('clientexception') ||
@@ -560,11 +431,8 @@ class _HomeScreenState extends State<HomeScreen>
             SnackBar(
               content: Row(
                 children: [
-                  const Icon(
-                    Icons.wifi_off_rounded,
-                    color: Colors.white,
-                    size: 18,
-                  ),
+                  const Icon(Icons.wifi_off_rounded,
+                      color: Colors.white, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -633,12 +501,9 @@ class _HomeScreenState extends State<HomeScreen>
             _posts[idx] = current;
           }
         });
-        final rawMsg = e
-            .toString()
-            .replaceFirst(RegExp(r'^Exception:\s*'), '')
-            .trim();
-        final cleanMsg =
-            rawMsg.isNotEmpty &&
+        final rawMsg =
+            e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
+        final cleanMsg = rawMsg.isNotEmpty &&
                 !rawMsg.toLowerCase().contains('column') &&
                 !rawMsg.toLowerCase().contains('syntax')
             ? rawMsg
@@ -695,16 +560,14 @@ class _HomeScreenState extends State<HomeScreen>
       builder: (ctx) {
         final colors = AppColors.of(context);
         return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          ),
+          padding:
+              EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
           child: Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: colors.cardElevated,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
-              ),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -732,7 +595,10 @@ class _HomeScreenState extends State<HomeScreen>
                 const SizedBox(height: 12),
                 Text(
                   '¿Qué opinas de este post?',
-                  style: TextStyle(fontSize: 14, color: colors.subtext),
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: colors.subtext,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -742,9 +608,8 @@ class _HomeScreenState extends State<HomeScreen>
                   style: TextStyle(color: colors.text),
                   decoration: InputDecoration(
                     hintText: 'Escribe tu opinión...',
-                    hintStyle: TextStyle(
-                      color: colors.subtext.withValues(alpha: 0.7),
-                    ),
+                    hintStyle:
+                        TextStyle(color: colors.subtext.withValues(alpha: 0.7)),
                     filled: true,
                     fillColor: colors.inputBg,
                     border: OutlineInputBorder(
@@ -758,9 +623,8 @@ class _HomeScreenState extends State<HomeScreen>
                 ElevatedButton(
                   onPressed: () async {
                     final text = _repostController.text.trim();
-                    final opinion = text.isNotEmpty
-                        ? '\n\n[Repost opinion]: $text'
-                        : '';
+                    final opinion =
+                        text.isNotEmpty ? '\n\n[Repost opinion]: $text' : '';
                     final targetAuthor =
                         post.repostInfo?.originalAuthor ?? post.username;
                     final targetContent =
@@ -801,10 +665,8 @@ class _HomeScreenState extends State<HomeScreen>
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
-                    'Repostear',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
+                  child: const Text('Repostear',
+                      style: TextStyle(fontWeight: FontWeight.w700)),
                 ),
                 const SizedBox(height: 8),
               ],
@@ -835,9 +697,6 @@ class _HomeScreenState extends State<HomeScreen>
       });
     } else if (_activeUserId == null && activeId != null) {
       _activeUserId = activeId;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_showFirstRunTour());
-      });
     }
 
     return PopScope(
@@ -849,7 +708,6 @@ class _HomeScreenState extends State<HomeScreen>
       },
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        extendBody: true,
         // La barra inferior y el body deben quedar anclados aunque el sistema
         // reporte insets de teclado residuales ("teclados fantasmas" que deja
         // el modo immersiveSticky): evita que la BottomNav flote a media
@@ -862,9 +720,7 @@ class _HomeScreenState extends State<HomeScreen>
           children: [
             _buildFeedPage(),
             DmsScreen(
-              key: ValueKey('dms_${activeId ?? "anon"}'),
-              userId: activeId,
-            ),
+                key: ValueKey('dms_${activeId ?? "anon"}'), userId: activeId),
             const UpdatePanelScreen(),
             const CommunitiesScreen(),
             ProfileScreen(
@@ -899,10 +755,8 @@ class _HomeScreenState extends State<HomeScreen>
       },
       onMessagesTap: () {
         if (_currentIndex == 1) {
-          AppRefreshService.instance.triggerAutoRefresh(
-            reason: 'nav_tap_dms',
-            force: true,
-          );
+          AppRefreshService.instance
+              .triggerAutoRefresh(reason: 'nav_tap_dms', force: true);
         } else {
           setState(() => _currentIndex = 1);
         }
@@ -911,10 +765,8 @@ class _HomeScreenState extends State<HomeScreen>
       onCommunitiesTap: () => setState(() => _currentIndex = 3),
       onProfileTap: () {
         if (_currentIndex == 4) {
-          AppRefreshService.instance.triggerAutoRefresh(
-            reason: 'nav_tap_profile',
-            force: true,
-          );
+          AppRefreshService.instance
+              .triggerAutoRefresh(reason: 'nav_tap_profile', force: true);
         } else {
           setState(() => _currentIndex = 4);
         }
@@ -955,10 +807,9 @@ class _HomeScreenState extends State<HomeScreen>
                 child: Text(
                   '¡Tu publicación ha sido compartida con éxito! 🎉',
                   style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13.5,
-                  ),
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13.5),
                 ),
               ),
             ],
@@ -968,8 +819,7 @@ class _HomeScreenState extends State<HomeScreen>
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(
-              color: const Color(0xFF00C853).withValues(alpha: 0.5),
-            ),
+                color: const Color(0xFF00C853).withValues(alpha: 0.5)),
           ),
           duration: const Duration(seconds: 4),
         ),
@@ -1026,20 +876,14 @@ class _HomeScreenState extends State<HomeScreen>
             actions: [
               if (_isOfflineMode)
                 IconButton(
-                  icon: Icon(
-                    Icons.sports_esports_rounded,
-                    color: colors.subtext,
-                    size: 22,
-                  ),
+                  icon: Icon(Icons.sports_esports_rounded,
+                      color: colors.subtext, size: 22),
                   tooltip: 'Minijuego Offline',
                   onPressed: () => OfflineMinigameDialog.show(context),
                 ),
               IconButton(
-                icon: Icon(
-                  Icons.search_rounded,
-                  color: colors.subtext,
-                  size: 22,
-                ),
+                icon:
+                    Icon(Icons.search_rounded, color: colors.subtext, size: 22),
                 tooltip: 'Buscar',
                 onPressed: () => Navigator.push(
                   context,
@@ -1048,16 +892,12 @@ class _HomeScreenState extends State<HomeScreen>
               ),
               NotificationBadge(
                 child: IconButton(
-                  icon: Icon(
-                    Icons.notifications_outlined,
-                    color: colors.subtext,
-                    size: 22,
-                  ),
+                  icon: Icon(Icons.notifications_outlined,
+                      color: colors.subtext, size: 22),
                   onPressed: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => const NotificationsScreen(),
-                    ),
+                        builder: (_) => const NotificationsScreen()),
                   ),
                 ),
               ),
@@ -1086,13 +926,9 @@ class _HomeScreenState extends State<HomeScreen>
                         : Colors.white,
                     unselectedLabelColor: colors.subtext,
                     labelStyle: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
-                    ),
+                        fontWeight: FontWeight.w700, fontSize: 12.5),
                     unselectedLabelStyle: const TextStyle(
-                      fontWeight: FontWeight.w500,
-                      fontSize: 12.5,
-                    ),
+                        fontWeight: FontWeight.w500, fontSize: 12.5),
                     indicator: BoxDecoration(
                       color: colors.primary,
                       borderRadius: BorderRadius.circular(16),
@@ -1145,9 +981,8 @@ class _HomeScreenState extends State<HomeScreen>
                           final val = f['value'] as String;
                           final label = f['label'] as String;
                           final isSel = _currentFilter == val;
-                          final chipForeground = isSel
-                              ? colors.onPrimary
-                              : colors.subtext;
+                          final chipForeground =
+                              isSel ? colors.onPrimary : colors.subtext;
                           return Padding(
                             padding: const EdgeInsets.only(right: 6),
                             child: Semantics(
@@ -1163,9 +998,7 @@ class _HomeScreenState extends State<HomeScreen>
                                     setState(() => _currentFilter = val);
                                     final cached =
                                         await ApiService.getCachedFeed(
-                                          mode: _currentMode,
-                                          filter: val,
-                                        );
+                                            mode: _currentMode, filter: val);
                                     if (mounted &&
                                         cached.isNotEmpty &&
                                         _posts.isEmpty) {
@@ -1174,21 +1007,17 @@ class _HomeScreenState extends State<HomeScreen>
                                         _loadedFeedPostIds
                                           ..clear()
                                           ..addAll(
-                                            cached.map((post) => post.id),
-                                          );
+                                              cached.map((post) => post.id));
                                       });
                                     }
                                     _loadFeed(refresh: true);
                                   },
                                   child: AnimatedContainer(
                                     duration: const Duration(milliseconds: 180),
-                                    constraints: const BoxConstraints(
-                                      minHeight: 44,
-                                    ),
+                                    constraints:
+                                        const BoxConstraints(minHeight: 44),
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 11,
-                                      vertical: 7,
-                                    ),
+                                        horizontal: 11, vertical: 7),
                                     decoration: BoxDecoration(
                                       color: isSel
                                           ? colors.primary
@@ -1197,9 +1026,8 @@ class _HomeScreenState extends State<HomeScreen>
                                       border: Border.all(
                                         color: isSel
                                             ? colors.primary
-                                            : colors.border.withValues(
-                                                alpha: 0.7,
-                                              ),
+                                            : colors.border
+                                                .withValues(alpha: 0.7),
                                         width: isSel ? 1.2 : 1,
                                       ),
                                       boxShadow: isSel
@@ -1216,11 +1044,8 @@ class _HomeScreenState extends State<HomeScreen>
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(
-                                          f['icon'] as IconData,
-                                          size: 15,
-                                          color: chipForeground,
-                                        ),
+                                        Icon(f['icon'] as IconData,
+                                            size: 15, color: chipForeground),
                                         const SizedBox(width: 6),
                                         Text(
                                           label,
@@ -1246,14 +1071,11 @@ class _HomeScreenState extends State<HomeScreen>
                   const SizedBox(width: 4),
                   IconButton(
                     tooltip: 'Actualizar publicaciones',
-                    onPressed: _isLoading
-                        ? null
-                        : () => _loadFeed(refresh: true),
+                    onPressed:
+                        _isLoading ? null : () => _loadFeed(refresh: true),
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 44,
-                      height: 44,
-                    ),
+                    constraints:
+                        const BoxConstraints.tightFor(width: 44, height: 44),
                     icon: _RefreshSpin(
                       isLoading: _isLoading,
                       child: Icon(
@@ -1270,8 +1092,7 @@ class _HomeScreenState extends State<HomeScreen>
           Consumer<AuthService>(
             builder: (context, auth, _) {
               final userEmail = auth.user?['email']?.toString() ?? '';
-              final hasRealEmail =
-                  userEmail.isNotEmpty &&
+              final hasRealEmail = userEmail.isNotEmpty &&
                   !userEmail.endsWith('@kirux.eu') &&
                   userEmail.contains('@');
               if (hasRealEmail || _dismissedEmailNotice) {
@@ -1283,19 +1104,17 @@ class _HomeScreenState extends State<HomeScreen>
             },
           ),
 
-          // Sí o sí el primer post es un anuncio
-          SliverToBoxAdapter(
-            child: _buildNativeAdPost(colors, adIndex: 0),
-          ),
+          if (_activeAds.isNotEmpty)
+            SliverToBoxAdapter(
+              child: _buildActiveAdsBanner(colors),
+            ),
 
           if (_isOfflineMode)
             SliverToBoxAdapter(
               child: Container(
                 margin: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: Theme.of(context).brightness == Brightness.dark
@@ -1304,9 +1123,8 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
-                    width: 1.2,
-                  ),
+                      color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
+                      width: 1.2),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.15),
@@ -1323,11 +1141,8 @@ class _HomeScreenState extends State<HomeScreen>
                         color: const Color(0xFFF59E0B).withValues(alpha: 0.16),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Icons.wifi_off_rounded,
-                        size: 18,
-                        color: Color(0xFFF59E0B),
-                      ),
+                      child: const Icon(Icons.wifi_off_rounded,
+                          size: 18, color: Color(0xFFF59E0B)),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -1339,18 +1154,14 @@ class _HomeScreenState extends State<HomeScreen>
                                 ? 'Modo sin conexión'
                                 : 'Sin conexión a internet',
                             style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
+                                fontSize: 13, fontWeight: FontWeight.w700),
                           ),
                           Text(
                             _posts.isNotEmpty
                                 ? 'Mostrando publicaciones guardadas'
                                 : '¡Diviértete con el minijuego integrado!',
                             style: TextStyle(
-                              fontSize: 11.5,
-                              color: colors.subtext,
-                            ),
+                                fontSize: 11.5, color: colors.subtext),
                           ),
                         ],
                       ),
@@ -1359,23 +1170,16 @@ class _HomeScreenState extends State<HomeScreen>
                     ElevatedButton.icon(
                       onPressed: () => OfflineMinigameDialog.show(context),
                       icon: const Icon(Icons.sports_esports_rounded, size: 15),
-                      label: const Text(
-                        'Jugar 🎮',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
+                      label: const Text('Jugar 🎮',
+                          style: TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w800)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF10B981),
                         foregroundColor: Colors.black,
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
+                            horizontal: 12, vertical: 7),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
+                            borderRadius: BorderRadius.circular(10)),
                         elevation: 0,
                       ),
                     ),
@@ -1398,122 +1202,91 @@ class _HomeScreenState extends State<HomeScreen>
             )
           else
             SliverList(
-              delegate: SliverChildBuilderDelegate((context, index) {
-                if (index == _posts.length) {
-                  return _hasMore
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 20,
-                            horizontal: 16,
-                          ),
-                          child: Center(
-                            child: OutlinedButton.icon(
-                              onPressed: _isLoading ? null : () => _loadFeed(),
-                              icon: _isLoading
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.arrow_downward_rounded,
-                                      size: 18,
-                                    ),
-                              label: const Text('Cargar más publicaciones'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: AppTheme.primaryColor,
-                                side: const BorderSide(
-                                  color: AppTheme.primaryColor,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 12,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
+              delegate: SliverChildBuilderDelegate(
+                (context, index) {
+                  if (index == _posts.length) {
+                    return _hasMore
+                        ? Padding(
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 20, horizontal: 16),
+                            child: Center(
+                              child: OutlinedButton.icon(
+                                onPressed:
+                                    _isLoading ? null : () => _loadFeed(),
+                                icon: _isLoading
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                            strokeWidth: 2),
+                                      )
+                                    : const Icon(Icons.arrow_downward_rounded,
+                                        size: 18),
+                                label: const Text('Cargar más publicaciones'),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppTheme.primaryColor,
+                                  side: const BorderSide(
+                                      color: AppTheme.primaryColor),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 20, vertical: 12),
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14)),
                                 ),
                               ),
                             ),
-                          ),
-                        )
-                      : Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 28,
-                            horizontal: 20,
-                          ),
-                          child: Center(
-                            child: Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              alignment: WrapAlignment.center,
-                              spacing: 8,
-                              children: [
-                                Text(
-                                  'Has llegado al final 🎉',
-                                  style: TextStyle(
-                                    color: colors.subtext,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  onPressed: _isLoading
-                                      ? null
-                                      : () => _loadFeed(),
-                                  icon: const Icon(
-                                    Icons.refresh_rounded,
-                                    size: 15,
-                                  ),
-                                  label: const Text('Buscar más antiguos'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppTheme.primaryColor,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    textStyle: const TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
+                          )
+                        : Padding(
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 28, horizontal: 20),
+                            child: Center(
+                              child: Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                alignment: WrapAlignment.center,
+                                spacing: 8,
+                                children: [
+                                  Text(
+                                    'Has llegado al final 🎉',
+                                    style: TextStyle(
+                                      color: colors.subtext,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                ),
-                              ],
+                                  TextButton.icon(
+                                    onPressed:
+                                        _isLoading ? null : () => _loadFeed(),
+                                    icon: const Icon(Icons.refresh_rounded,
+                                        size: 15),
+                                    label: const Text('Buscar más antiguos'),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppTheme.primaryColor,
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 8, vertical: 4),
+                                      textStyle: const TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        );
-                }
-                final position = index + 1; // Contador 1-based de publicaciones
-                // Cada 9 posts o 12 va variando: a los 9 posts Adsterra, 12 posts después Ads Panel (ciclo de 21)
-                final isAdsterraInterval = position % 21 == 9;
-                final isAdsPanelInterval = position % 21 == 0;
-
-                Widget? adWidget;
-                if (isAdsterraInterval) {
-                  adWidget = _buildAdsterraAdPost(colors, adIndex: position ~/ 21);
-                } else if (isAdsPanelInterval) {
-                  adWidget = _buildNativeAdPost(colors, adIndex: 1 + (position ~/ 21));
-                }
-
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    RepaintBoundary(
-                      key: ValueKey(_posts[index].id),
-                      child: PostCard(
-                        post: _posts[index],
-                        currentUser: _currentUser,
-                        onLikeToggled: () => _toggleLike(_posts[index]),
-                        onDeleted: () => _loadFeed(refresh: true),
-                        onShare: () => _onSharePost(_posts[index]),
-                        onRepost: () => _onRepost(_posts[index]),
-                        onEdited: () => _loadFeed(refresh: true),
-                      ),
+                          );
+                  }
+                  return RepaintBoundary(
+                    key: ValueKey(_posts[index].id),
+                    child: PostCard(
+                      post: _posts[index],
+                      currentUser: _currentUser,
+                      onLikeToggled: () => _toggleLike(_posts[index]),
+                      onDeleted: () => _loadFeed(refresh: true),
+                      onShare: () => _onSharePost(_posts[index]),
+                      onRepost: () => _onRepost(_posts[index]),
+                      onEdited: () => _loadFeed(refresh: true),
                     ),
-                    if (adWidget != null) adWidget,
-                  ],
-                );
-              }, childCount: _posts.length + 1),
+                  );
+                },
+                childCount: _posts.length + 1,
+              ),
             ),
         ],
       ),
@@ -1524,24 +1297,24 @@ class _HomeScreenState extends State<HomeScreen>
     final title = _isOfflineMode
         ? 'No hay publicaciones guardadas'
         : _currentMode == 'anonimos'
-        ? 'Aún no hay publicaciones anónimas'
-        : _currentFilter == 'siguiendo'
-        ? 'Tu feed de Siguiendo está tranquilo'
-        : _currentFilter == 'recientes'
-        ? 'No hay publicaciones recientes'
-        : _currentFilter == 'populares'
-        ? 'Todavía no hay publicaciones populares'
-        : 'El feed está tranquilo';
+            ? 'Aún no hay publicaciones anónimas'
+            : _currentFilter == 'siguiendo'
+                ? 'Tu feed de Siguiendo está tranquilo'
+                : _currentFilter == 'recientes'
+                    ? 'No hay publicaciones recientes'
+                    : _currentFilter == 'populares'
+                        ? 'Todavía no hay publicaciones populares'
+                        : 'El feed está tranquilo';
     final description = _isOfflineMode
         ? 'Cuando vuelvas a tener conexión, podrás cargar las publicaciones nuevas.'
         : _currentFilter == 'siguiendo'
-        ? 'Sigue algunas cuentas y sus publicaciones aparecerán aquí.'
-        : 'Sé quien lo empiece: comparte algo con la comunidad.';
+            ? 'Sigue algunas cuentas y sus publicaciones aparecerán aquí.'
+            : 'Sé quien lo empiece: comparte algo con la comunidad.';
     final emptyIcon = _isOfflineMode
         ? Icons.cloud_off_rounded
         : _currentMode == 'anonimos'
-        ? Icons.masks_rounded
-        : Icons.dynamic_feed_rounded;
+            ? Icons.masks_rounded
+            : Icons.dynamic_feed_rounded;
 
     return Center(
       child: Padding(
@@ -1567,8 +1340,7 @@ class _HomeScreenState extends State<HomeScreen>
                     shape: BoxShape.circle,
                     color: colors.primary.withValues(alpha: 0.12),
                     border: Border.all(
-                      color: colors.primary.withValues(alpha: 0.25),
-                    ),
+                        color: colors.primary.withValues(alpha: 0.25)),
                   ),
                   child: Icon(emptyIcon, size: 34, color: colors.primary),
                 ),
@@ -1602,40 +1374,32 @@ class _HomeScreenState extends State<HomeScreen>
                     if (_isOfflineMode)
                       ElevatedButton.icon(
                         onPressed: () => OfflineMinigameDialog.show(context),
-                        icon: const Icon(
-                          Icons.sports_esports_rounded,
-                          size: 18,
-                        ),
+                        icon:
+                            const Icon(Icons.sports_esports_rounded, size: 18),
                         label: const Text('Jugar sin conexión'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: colors.primary,
                           foregroundColor: colors.onPrimary,
                           minimumSize: const Size(48, 44),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                              borderRadius: BorderRadius.circular(14)),
                         ),
                       )
                     else
                       ElevatedButton.icon(
                         onPressed: _showCreatePost,
                         icon: const Icon(Icons.add_rounded, size: 19),
-                        label: Text(
-                          _currentMode == 'anonimos'
-                              ? 'Publicar anónimamente'
-                              : 'Crear publicación',
-                        ),
+                        label: Text(_currentMode == 'anonimos'
+                            ? 'Publicar anónimamente'
+                            : 'Crear publicación'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: colors.primary,
                           foregroundColor: colors.onPrimary,
                           minimumSize: const Size(48, 44),
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 10,
-                          ),
+                              horizontal: 16, vertical: 10),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                              borderRadius: BorderRadius.circular(14)),
                         ),
                       ),
                     OutlinedButton.icon(
@@ -1653,20 +1417,16 @@ class _HomeScreenState extends State<HomeScreen>
                             : Icons.auto_awesome_rounded,
                         size: 17,
                       ),
-                      label: Text(
-                        _currentFilter == 'algoritmo'
-                            ? 'Actualizar'
-                            : 'Ver Para ti',
-                      ),
+                      label: Text(_currentFilter == 'algoritmo'
+                          ? 'Actualizar'
+                          : 'Ver Para ti'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: colors.primary,
                         minimumSize: const Size(48, 44),
                         side: BorderSide(
-                          color: colors.primary.withValues(alpha: 0.45),
-                        ),
+                            color: colors.primary.withValues(alpha: 0.45)),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
+                            borderRadius: BorderRadius.circular(14)),
                       ),
                     ),
                   ],
@@ -1708,11 +1468,8 @@ class _HomeScreenState extends State<HomeScreen>
                   color: colors.primary.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.mark_email_unread_rounded,
-                  color: colors.primary,
-                  size: 20,
-                ),
+                child: Icon(Icons.mark_email_unread_rounded,
+                    color: colors.primary, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1740,11 +1497,8 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
               ),
               IconButton(
-                icon: Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                  color: colors.subtext,
-                ),
+                icon:
+                    Icon(Icons.close_rounded, size: 18, color: colors.subtext),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
                 onPressed: () async {
@@ -1771,29 +1525,23 @@ class _HomeScreenState extends State<HomeScreen>
                     await prefs.setBool('kirux_email_dismissed_$uid', true);
                   }
                 },
-                child: Text(
-                  'Más tarde',
-                  style: TextStyle(color: colors.subtext, fontSize: 12.5),
-                ),
+                child: Text('Más tarde',
+                    style: TextStyle(color: colors.subtext, fontSize: 12.5)),
               ),
               const SizedBox(width: 8),
               ElevatedButton.icon(
                 onPressed: () => _showAddEmailSheet(context, auth, colors),
                 icon: const Icon(Icons.add_rounded, size: 16),
-                label: const Text(
-                  'Vincular correo',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
-                ),
+                label: const Text('Vincular correo',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: colors.primary,
                   foregroundColor: colors.onPrimary,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
+                      borderRadius: BorderRadius.circular(12)),
                   elevation: 0,
                 ),
               ),
@@ -1805,10 +1553,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _showAddEmailSheet(
-    BuildContext context,
-    AuthService auth,
-    AppColors colors,
-  ) {
+      BuildContext context, AuthService auth, AppColors colors) {
     final emailCtrl = TextEditingController();
     bool isSaving = false;
     String? errText;
@@ -1819,16 +1564,14 @@ class _HomeScreenState extends State<HomeScreen>
       backgroundColor: Colors.transparent,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          ),
+          padding:
+              EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
           child: Container(
             padding: const EdgeInsets.all(22),
             decoration: BoxDecoration(
               color: colors.cardElevated,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(24),
-              ),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(24)),
               border: Border.all(color: colors.border),
             ),
             child: Column(
@@ -1854,33 +1597,24 @@ class _HomeScreenState extends State<HomeScreen>
                         color: colors.primary.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(
-                        Icons.mail_outline_rounded,
-                        color: colors.primary,
-                        size: 24,
-                      ),
+                      child: Icon(Icons.mail_outline_rounded,
+                          color: colors.primary, size: 24),
                     ),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Vincular correo electrónico',
-                            style: TextStyle(
-                              color: colors.text,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 17,
-                            ),
-                          ),
+                          Text('Vincular correo electrónico',
+                              style: TextStyle(
+                                  color: colors.text,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 17)),
                           const SizedBox(height: 2),
                           Text(
-                            'Se asociará a tu cuenta @${auth.user?['username'] ?? ''}',
-                            style: TextStyle(
-                              color: colors.subtext,
-                              fontSize: 12,
-                            ),
-                          ),
+                              'Se asociará a tu cuenta @${auth.user?['username'] ?? ''}',
+                              style: TextStyle(
+                                  color: colors.subtext, fontSize: 12)),
                         ],
                       ),
                     ),
@@ -1890,10 +1624,7 @@ class _HomeScreenState extends State<HomeScreen>
                 Text(
                   'Introduce tu correo personal. Te permitirá iniciar sesión con él o con tu usuario, y recuperar tu clave si la olvidas.',
                   style: TextStyle(
-                    color: colors.subtext,
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
+                      color: colors.subtext, fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: 18),
                 TextField(
@@ -1904,16 +1635,13 @@ class _HomeScreenState extends State<HomeScreen>
                   decoration: InputDecoration(
                     labelText: 'Correo electrónico',
                     hintText: 'ejemplo@correo.com',
-                    prefixIcon: Icon(
-                      Icons.alternate_email_rounded,
-                      color: colors.primary,
-                    ),
+                    prefixIcon: Icon(Icons.alternate_email_rounded,
+                        color: colors.primary),
                     errorText: errText,
                     filled: true,
                     fillColor: colors.inputBg,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                        borderRadius: BorderRadius.circular(16)),
                   ),
                 ),
                 const SizedBox(height: 22),
@@ -1921,15 +1649,13 @@ class _HomeScreenState extends State<HomeScreen>
                   onPressed: isSaving
                       ? null
                       : () async {
-                          final cleanEmail = emailCtrl.text
-                              .trim()
-                              .toLowerCase();
+                          final cleanEmail =
+                              emailCtrl.text.trim().toLowerCase();
                           if (cleanEmail.isEmpty ||
                               !cleanEmail.contains('@') ||
                               !cleanEmail.contains('.')) {
                             setSheetState(
-                              () => errText = 'Introduce un correo válido',
-                            );
+                                () => errText = 'Introduce un correo válido');
                             return;
                           }
                           setSheetState(() {
@@ -1939,8 +1665,8 @@ class _HomeScreenState extends State<HomeScreen>
                           try {
                             final fullName =
                                 auth.user?['full_name']?.toString() ??
-                                auth.user?['username']?.toString() ??
-                                '';
+                                    auth.user?['username']?.toString() ??
+                                    '';
                             final username =
                                 auth.user?['username']?.toString() ?? '';
 
@@ -1950,9 +1676,7 @@ class _HomeScreenState extends State<HomeScreen>
                               final prefs =
                                   await SharedPreferences.getInstance();
                               await prefs.setBool(
-                                'kirux_email_dismissed_$uid',
-                                true,
-                              );
+                                  'kirux_email_dismissed_$uid', true);
                             }
                             if (mounted) {
                               setState(() => _dismissedEmailNotice = true);
@@ -1970,9 +1694,8 @@ class _HomeScreenState extends State<HomeScreen>
                               Navigator.pop(ctx);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
-                                  content: Text(
-                                    'Correo vinculado con éxito 📩',
-                                  ),
+                                  content:
+                                      Text('Correo vinculado con éxito 📩'),
                                   backgroundColor: Color(0xFF00C853),
                                   behavior: SnackBarBehavior.floating,
                                 ),
@@ -1981,10 +1704,8 @@ class _HomeScreenState extends State<HomeScreen>
                           } catch (e) {
                             setSheetState(() {
                               isSaving = false;
-                              errText = e.toString().replaceAll(
-                                'Exception: ',
-                                '',
-                              );
+                              errText =
+                                  e.toString().replaceAll('Exception: ', '');
                             });
                           }
                         },
@@ -1993,25 +1714,17 @@ class _HomeScreenState extends State<HomeScreen>
                     foregroundColor: colors.onPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
+                        borderRadius: BorderRadius.circular(16)),
                   ),
                   child: isSaving
                       ? const SizedBox(
                           width: 20,
                           height: 20,
                           child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text(
-                          'Guardar y Vincular',
+                              strokeWidth: 2, color: Colors.white))
+                      : const Text('Guardar y Vincular',
                           style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                          ),
-                        ),
+                              fontWeight: FontWeight.w800, fontSize: 15)),
                 ),
                 const SizedBox(height: 10),
               ],
@@ -2022,624 +1735,132 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget _buildNativeAdPost(AppColors colors, {int adIndex = 0}) {
-    final ad = _getAdData(adIndex);
-    if (ad == null) return const SizedBox.shrink();
-
-    final adId = ad['id']?.toString() ?? 'ad_$adIndex';
-    if (_dismissedAdIds.contains(adId)) return const SizedBox.shrink();
-
-    if (adId.isNotEmpty && !_trackedAdImpressions.contains(adId)) {
-      _trackedAdImpressions.add(adId);
-      if (!adId.startsWith('official_')) {
-        unawaited(ApiService.registerAdImpression(adId));
-      }
-    }
-
-    final title = ad['title']?.toString() ?? '';
+  Widget _buildActiveAdsBanner(AppColors colors) {
+    if (_activeAds.isEmpty) return const SizedBox.shrink();
+    final ad = _activeAds.first;
+    final title = ad['title']?.toString() ?? 'Anuncio Oficial';
     final content =
         ad['content']?.toString() ?? ad['description']?.toString() ?? '';
-    final imageUrl =
-        ad['image_url']?.toString() ?? ad['media_url']?.toString() ?? '';
-    final targetUrl = ad['target_url']?.toString() ?? '';
-
-    final dynamic rawSponsor = ad['sponsor'];
-    final dynamic rawUser = ad['user'];
-    final sponsorMap = rawSponsor is Map<String, dynamic>
-        ? rawSponsor
-        : (rawUser is Map<String, dynamic> ? rawUser : <String, dynamic>{});
-
-    final sponsorName = sponsorMap['name']?.toString() ??
-        sponsorMap['full_name']?.toString() ??
-        (rawSponsor is String ? rawSponsor : null) ??
-        sponsorMap['username']?.toString() ??
-        (title.isNotEmpty ? title : 'Kirux Ads');
-
-    final sponsorHandle = sponsorMap['username']?.toString() ?? 'kirux';
-    final avatarUrl = sponsorMap['avatar_url']?.toString() ??
-        ad['avatar_url']?.toString();
-    final isVerified = sponsorMap['is_verified'] == true ||
-        ad['is_verified'] == true ||
-        adId.startsWith('official_');
+    final imageUrl = ad['image_url']?.toString();
+    final targetUrl = ad['target_url']?.toString();
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      margin: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colors.primary.withValues(alpha: 0.35),
-          width: 1.0,
+        gradient: LinearGradient(
+          colors: [
+            colors.primary.withValues(alpha: 0.18),
+            colors.cardElevated,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        boxShadow: colors.cardShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
-            child: Row(
-              children: [
-                Icon(Icons.campaign_rounded, size: 14, color: colors.primary),
-                const SizedBox(width: 5),
-                Text(
-                  'Promocionado',
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-                const Spacer(),
-                InkWell(
-                  onTap: () => setState(() => _dismissedAdIds.add(adId)),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.close_rounded,
-                      size: 16,
-                      color: colors.subtext,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-            child: Row(
-              children: [
-                UserAvatar(
-                  radius: 19,
-                  imageUrl: avatarUrl,
-                  username: sponsorHandle,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              sponsorName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: colors.text,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          if (isVerified) ...[
-                            const SizedBox(width: 4),
-                            Icon(Icons.verified_rounded,
-                                size: 14, color: colors.primary),
-                          ],
-                        ],
-                      ),
-                      Text(
-                        '@$sponsorHandle',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colors.subtext,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (content.isNotEmpty || (title.isNotEmpty && title != sponsorName))
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (title.isNotEmpty && title != sponsorName) ...[
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: colors.text,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        height: 1.3,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                  ],
-                  if (content.isNotEmpty)
-                    Text(
-                      content,
-                      style: TextStyle(
-                        color: colors.text.withValues(alpha: 0.9),
-                        fontSize: 14,
-                        height: 1.42,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          if (imageUrl.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: CachedNetworkImage(
-                  imageUrl: UrlHelper.thumbnailUrl(
-                    imageUrl,
-                    width: (MediaQuery.of(context).size.width *
-                            MediaQuery.of(context).devicePixelRatio)
-                        .round()
-                        .clamp(480, 1600)
-                        .toInt(),
-                  ),
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  placeholder: (_, __) => Container(
-                    height: 200,
-                    color: colors.inputBg,
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(colors.primary),
-                      ),
-                    ),
-                  ),
-                  errorWidget: (_, __, ___) => Image.network(
-                    UrlHelper.fixMediaUrl(imageUrl),
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                  ),
-                ),
-              ),
-            ),
-          if (targetUrl.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-              child: InkWell(
-                onTap: () async {
-                  if (adId.isNotEmpty && !adId.startsWith('official_')) {
-                    unawaited(ApiService.registerAdClick(adId));
-                  }
-                  try {
-                    final uri = Uri.parse(targetUrl);
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri);
-                    }
-                  } catch (_) {}
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: colors.primary.withValues(alpha: 0.35),
-                      width: 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          targetUrl
-                              .replaceFirst(RegExp(r'^https?://(www\.)?'), '')
-                              .split('/')
-                              .first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: colors.subtext,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        'Ver más',
-                        style: TextStyle(
-                          color: colors.primary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.arrow_outward_rounded,
-                        size: 14,
-                        color: colors.primary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
-    );
-  }
-
-  Widget _buildAdsterraAdPost(AppColors colors, {int adIndex = 0}) {
-    final adId = 'adsterra_slot_$adIndex';
-    if (_dismissedAdIds.contains(adId)) return const SizedBox.shrink();
-
-    final rawTargetUrl = _adsterraConfig?['banner_url']?.toString().trim() ??
-        _adsterraConfig?['direct_link']?.toString().trim() ??
-        '';
-    final rawBannerImg =
-        _adsterraConfig?['banner_image_url']?.toString().trim() ?? '';
-    final rawBannerHtml =
-        _adsterraConfig?['banner_html']?.toString().trim() ??
-        _adsterraConfig?['banner_code']?.toString().trim() ??
-        '';
-    final enabled = _adsterraConfig?['enabled'] != false;
-
-    // Solo mostrar Adsterra si está activado y tiene links o banners rellenados en el panel
-    // "los anuncios los chupa de los puestos en adsterra si estan rellenados o bien de las campañas existentes"
-    final bool hasAdsterraFilled = enabled &&
-        (rawTargetUrl.isNotEmpty ||
-            rawBannerImg.isNotEmpty ||
-            rawBannerHtml.isNotEmpty);
-
-    if (!hasAdsterraFilled) {
-      return _buildNativeAdPost(colors, adIndex: adIndex);
-    }
-
-    String targetUrl = rawTargetUrl;
-    if (targetUrl.isEmpty && rawBannerHtml.isNotEmpty) {
-      final match = RegExp(r'https?://[^\s"<>\x27]+').firstMatch(rawBannerHtml);
-      if (match != null) targetUrl = match.group(0)!;
-    }
-    if (targetUrl.isEmpty) {
-      targetUrl = 'https://www.highperformanceformat.com/9a8b7c6d5e4f3a2b1c0d9e8f';
-    }
-
-    String bannerImg = rawBannerImg;
-    if (bannerImg.isEmpty && rawBannerHtml.isNotEmpty) {
-      final match = RegExp(
-        r'https?://[^\s"<>\x27]+\.(png|jpg|jpeg|webp|gif)',
-        caseSensitive: false,
-      ).firstMatch(rawBannerHtml);
-      if (match != null) bannerImg = match.group(0)!;
-    }
-    if (bannerImg.isEmpty) {
-      bannerImg = 'https://www.kirux.eu/media/adsterra-sponsored-banner.jpg';
-    }
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: colors.primary.withValues(alpha: 0.35),
-          width: 1.0,
-        ),
-        boxShadow: colors.cardShadow,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
-            child: Row(
-              children: [
-                Icon(Icons.public_rounded, size: 14, color: colors.primary),
-                const SizedBox(width: 5),
-                Text(
-                  'Red Publicitaria · Adsterra',
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
-                  ),
-                ),
-                const Spacer(),
-                InkWell(
-                  onTap: () => setState(() => _dismissedAdIds.add(adId)),
-                  borderRadius: BorderRadius.circular(12),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Icon(
-                      Icons.close_rounded,
-                      size: 16,
-                      color: colors.subtext,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-            child: Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: colors.primary.withValues(alpha: 0.3),
-                      width: 1,
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.language_rounded,
-                    color: colors.primary,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'Red de Anuncios',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: colors.text,
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(Icons.verified_rounded,
-                              size: 14, color: colors.primary),
-                        ],
-                      ),
-                      Text(
-                        '@adsterra_network',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colors.subtext,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Promoción Destacada de la Red',
-                  style: TextStyle(
-                    color: colors.text,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    height: 1.3,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Descubre las mejores ofertas y promociones de nuestra red publicitaria asociada.',
-                  style: TextStyle(
-                    color: colors.text.withValues(alpha: 0.9),
-                    fontSize: 14,
-                    height: 1.42,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Aviso de recompensas por ver anuncios en el feed
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
-                  width: 1,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.22),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.stars_rounded,
-                      color: Color(0xFFFBBF24),
-                      size: 16,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Pronto recibirás recompensas por ver anuncios aquí en el feed clicando estos posts.',
-                      style: const TextStyle(
-                        color: Color(0xFFFDE68A),
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        height: 1.3,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 2, 10, 8),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () async {
-                try {
-                  final uri = Uri.parse(targetUrl);
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                } catch (_) {}
-              },
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: CachedNetworkImage(
-                  imageUrl: bannerImg,
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  placeholder: (_, __) => Container(
-                    height: 180,
-                    color: colors.inputBg,
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(colors.primary),
-                      ),
-                    ),
-                  ),
-                  errorWidget: (_, __, ___) => Image.network(
-                    bannerImg,
-                    fit: BoxFit.cover,
-                    width: double.infinity,
-                    errorBuilder: (_, __, ___) => Container(
-                      height: 140,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            colors.primary.withValues(alpha: 0.18),
-                            colors.cardElevated,
-                            const Color(0xFF07140B),
-                          ],
-                        ),
-                      ),
-                      alignment: Alignment.center,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.ads_click_rounded,
-                              color: colors.primary, size: 24),
-                          const SizedBox(width: 8),
-                          Text('Toca para ver la oferta patrocinada',
-                              style: TextStyle(
-                                  color: colors.text,
-                                  fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-            child: InkWell(
-              onTap: () async {
-                try {
-                  final uri = Uri.parse(targetUrl);
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri, mode: LaunchMode.externalApplication);
-                  }
-                } catch (_) {}
-              },
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: colors.primary.withValues(alpha: 0.35),
-                    width: 1,
-                  ),
+                  color: colors.primary,
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                child: Row(
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.open_in_new_rounded,
-                      size: 15,
-                      color: colors.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        targetUrl
-                            .replaceFirst(RegExp(r'^https?://(www\.)?'), '')
-                            .split('/')
-                            .first,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colors.subtext,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
+                    Icon(Icons.campaign_rounded, size: 14, color: Colors.white),
+                    SizedBox(width: 4),
                     Text(
-                      'Abrir Anuncio',
+                      'OFICIAL',
                       style: TextStyle(
-                        color: colors.primary,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      size: 12,
-                      color: colors.primary,
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900),
                     ),
                   ],
                 ),
               ),
-            ),
+              const Spacer(),
+              InkWell(
+                onTap: () => setState(() => _activeAds.removeAt(0)),
+                child:
+                    Icon(Icons.close_rounded, size: 18, color: colors.subtext),
+              ),
+            ],
           ),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            style: TextStyle(
+                color: colors.text, fontWeight: FontWeight.w800, fontSize: 15),
+          ),
+          if (content.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              content,
+              style:
+                  TextStyle(color: colors.subtext, fontSize: 13, height: 1.3),
+            ),
+          ],
+          if (imageUrl != null && imageUrl.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: CachedNetworkImage(
+                imageUrl: UrlHelper.thumbnailUrl(
+                  imageUrl,
+                  width: (MediaQuery.of(context).size.width *
+                          MediaQuery.of(context).devicePixelRatio)
+                      .round()
+                      .clamp(480, 1200)
+                      .toInt(),
+                ),
+                height: 140,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                memCacheWidth: (MediaQuery.of(context).size.width *
+                        MediaQuery.of(context).devicePixelRatio)
+                    .round()
+                    .clamp(480, 1200)
+                    .toInt(),
+                placeholder: (_, __) => Container(
+                  height: 140,
+                  color: colors.inputBg,
+                ),
+                errorWidget: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+          ],
+          if (targetUrl != null && targetUrl.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            InkWell(
+              onTap: () async {
+                try {
+                  final uri = Uri.parse(targetUrl);
+                  if (await canLaunchUrl(uri)) await launchUrl(uri);
+                } catch (_) {}
+              },
+              child: Text(
+                'Más información ↗',
+                style: TextStyle(
+                    color: colors.primary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -2672,7 +1893,10 @@ class _RefreshSpin extends StatelessWidget {
       turns: isLoading ? 1 : 0,
       duration: perf.animNormal,
       child: isLoading
-          ? CircularProgressIndicator(strokeWidth: 2.2, color: colors.primary)
+          ? CircularProgressIndicator(
+              strokeWidth: 2.2,
+              color: colors.primary,
+            )
           : child,
     );
   }
