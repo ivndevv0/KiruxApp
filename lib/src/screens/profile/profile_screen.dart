@@ -745,7 +745,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final url = await ApiService.uploadBanner(cropped, throwOnError: true);
       if (url != null && mounted && auth.currentUserId == currentId) {
-        await ApiService.updateProfile(bannerUrl: url);
+        await ApiService.updateProfile(
+          fullName: _user?.fullName ?? '',
+          username: _user?.username ?? '',
+          bannerUrl: url,
+        );
         await _load();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -785,7 +789,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (_user == null) return;
     setState(() => _isUploadingBanner = true);
     try {
-      await ApiService.updateProfile(bannerUrl: '');
+      await ApiService.updateProfile(
+        fullName: _user?.fullName ?? '',
+        username: _user?.username ?? '',
+        bannerUrl: '',
+      );
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -877,7 +885,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       final url = await ApiService.uploadAvatar(cropped, throwOnError: true);
       if (url != null && mounted && auth.currentUserId == currentId) {
-        await ApiService.updateProfile(avatarUrl: url);
+        await ApiService.updateProfile(
+          fullName: _user?.fullName ?? '',
+          username: _user?.username ?? '',
+          avatarUrl: url,
+        );
         await auth.refreshProfile();
         await _load();
         if (mounted) {
