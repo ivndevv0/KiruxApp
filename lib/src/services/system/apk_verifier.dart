@@ -45,14 +45,10 @@ class ApkVerificationResult {
     );
   }
 
-  /// `true` cuando el APK es un ZIP íntegro, firmado y con todos sus datos
-  /// descomprimibles (apto para entregar al instalador de Android).
   final bool isValid;
 
-  /// Descripción legible del resultado (se muestra en la interfaz).
   final String message;
 
-  /// Nombre de la entrada interna que falló, si aplica.
   final String? failedEntry;
 
   final int totalEntries;
@@ -63,17 +59,6 @@ class ApkVerificationResult {
   String toString() => '${isValid ? 'APK válido' : 'APK inválido'}: $message';
 }
 
-/// Verifica que un `.apk` descargado sea un paquete realmente instalable.
-///
-/// Android rechaza la instalación con «No se instaló la app porque parece que el
-/// paquete no es válido» (INSTALL_FAILED_INVALID_APK) cuando:
-///  * cualquier entrada del ZIP está dañada (deflate incompleto o CRC erróneo),
-///  * el tamaño declarado en la cabecera local no coincide con el directorio
-///    central (APK reconstruido o re-firmado a mano),
-///  * el archivo está truncado o el APK no está firmado.
-///
-/// Se validan esos casos *antes* de entregar el archivo al instalador, de modo
-/// que la app puede descartar el paquete y probar otro espejo de descarga.
 class ApkVerifier {
   ApkVerifier._();
 
@@ -102,11 +87,6 @@ class ApkVerifier {
   static String formatMb(int bytes) =>
       '${(bytes / (1024 * 1024)).toStringAsFixed(2)} MB';
 
-  /// Verifica el archivo [filePath].
-  ///
-  /// [expectedSize] y [expectedSha256] son opcionales pero, cuando el manifiesto
-  /// de actualizaciones los publica, se exige coincidencia exacta.
-  /// [onEntry] permite mostrar progreso mientras se recorre el ZIP.
   static Future<ApkVerificationResult> verifyFile(
     String filePath, {
     int expectedSize = 0,
@@ -404,8 +384,6 @@ class ApkVerifier {
     }
   }
 
-  /// El bloque de firma APK v2/v3 (magic `APK Sig Block 42`) termina justo
-  /// antes del directorio central.
   static bool _hasApkSigningBlock(RandomAccessFile raf, int cdOffset) {
     if (cdOffset < 16) return false;
     try {

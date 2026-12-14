@@ -150,7 +150,6 @@ class _ProfileMediaCropperDialogState extends State<ProfileMediaCropperDialog> {
             ),
             const SizedBox(height: 18),
 
-            // RepaintBoundary Crop Area
             Center(
               child: ClipRRect(
                 borderRadius:
@@ -197,7 +196,6 @@ class _ProfileMediaCropperDialogState extends State<ProfileMediaCropperDialog> {
 
             const SizedBox(height: 16),
 
-            // Zoom control slider
             Row(
               children: [
                 Icon(Icons.zoom_out_rounded, size: 20, color: colors.subtext),
@@ -229,7 +227,6 @@ class _ProfileMediaCropperDialogState extends State<ProfileMediaCropperDialog> {
 
             const SizedBox(height: 14),
 
-            // Action buttons
             Row(
               children: [
                 Expanded(

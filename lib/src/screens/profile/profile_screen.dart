@@ -104,8 +104,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.didUpdateWidget(oldWidget);
     if (widget.userId != oldWidget.userId ||
         widget.initialUsername != oldWidget.initialUsername) {
-      // Ignore any responses started for the previous profile. A reused
-      // ProfileScreen can otherwise display the old profile/posts briefly.
       _profileLoadGeneration++;
       _postsLoadGeneration++;
       AppRefreshService.instance.unregisterListener(
@@ -178,8 +176,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       } else {
         _userBadges = const [];
       }
-      // Refresh posts alongside profile fields even during silent refreshes.
-      // Skipping this left the profile stale after returning from post flows.
       if (fetchedUser != null && mounted) await _loadPosts();
     } catch (e) {
       debugPrint('Profile error: $e');
@@ -308,8 +304,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         avatarRingColor: hex,
       );
     } catch (_) {
-      // Keep the preference locally if the account API has not yet rolled out
-      // the optional avatar_ring_color column.
     }
   }
 
@@ -1081,7 +1075,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Banner superior
           SizedBox(
             height: bannerHeight,
             width: double.infinity,
@@ -1163,7 +1156,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
           ),
-          // Sección de Avatar + Info solapada sobre el banner
           Transform.translate(
             offset: const Offset(0, -14),
             child: Padding(
@@ -1171,7 +1163,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Fila 1: Avatar a la izquierda, Nombre + Username a la derecha
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -1473,7 +1464,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ],
                   const SizedBox(height: 18),
-                  // Fila 3: Estadísticas con divisores (Publicaciones, Seguidores, Siguiendo)
                   Row(
                     children: [
                       Expanded(

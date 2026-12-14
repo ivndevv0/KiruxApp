@@ -841,7 +841,6 @@ class _SearchScreenState extends State<SearchScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Búsquedas recientes
           if (_recentSearches.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -907,7 +906,6 @@ class _SearchScreenState extends State<SearchScreen>
             const SizedBox(height: 10),
           ],
 
-          // 2. Hashtags populares
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
             child: Builder(
@@ -977,12 +975,10 @@ class _SearchScreenState extends State<SearchScreen>
           ),
           const SizedBox(height: 10),
 
-          // 3. Media Explore Grid (3-column photo grid matching screenshot)
           _buildExploreMediaGrid(colors),
 
           const SizedBox(height: 16),
 
-          // 4. Comunidades Destacadas
           if (_suggestedCommunities.isNotEmpty) ...[
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -1276,7 +1272,6 @@ class _SearchScreenState extends State<SearchScreen>
       }
     }
 
-    // Default sample curated media matching user's explore screenshot if few posts are uploaded
     final defaultMedia = [
       {
         'url':

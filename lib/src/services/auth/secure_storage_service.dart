@@ -3,19 +3,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Servicio de almacenamiento seguro para tokens y credenciales sensibles.
-///
-/// En Android usa el Keystore del sistema.
-/// En iOS/macOS usa el Keychain.
-/// En web/desktop hace fallback a SharedPreferences con advertencia.
-///
-/// Todo lo que guarda este servicio está fuera del alcance de backups de ADB
-/// y de lecturas directas del sistema de archivos en dispositivos no rooteados.
 class SecureStorageService {
   SecureStorageService._();
 
-  // flutter_secure_storage v11 — Android usa AES-GCM + RSA-OAEP por defecto.
-  // iOS usa Keychain con acceso restringido a este dispositivo.
   static const _storage = FlutterSecureStorage(
     aOptions: AndroidOptions(
       storageCipherAlgorithm: StorageCipherAlgorithm.AES_GCM_NoPadding,
@@ -28,12 +18,10 @@ class SecureStorageService {
     ),
   );
 
-  // ─── Claves ────────────────────────────────────────────────────────────────
   static const _keyAccessToken = 'kirux_access_token';
   static const _keyRefreshToken = 'kirux_refresh_token';
   static const _keySavedAccounts = 'kirux_saved_accounts_secure';
 
-  // Cache de mensajería cifrada con el almacenamiento protegido del sistema.
   static Future<String?> readProtectedValue(String key) =>
       _storage.read(key: key);
 
@@ -51,7 +39,6 @@ class SecureStorageService {
     }
   }
 
-  // ─── Access Token ──────────────────────────────────────────────────────────
   static Future<String?> getAccessToken() async {
     try {
       return await _storage.read(key: _keyAccessToken);
@@ -74,7 +61,6 @@ class SecureStorageService {
     }
   }
 
-  // ─── Refresh Token ─────────────────────────────────────────────────────────
   static Future<String?> getRefreshToken() async {
     try {
       return await _storage.read(key: _keyRefreshToken);
@@ -97,7 +83,6 @@ class SecureStorageService {
     }
   }
 
-  // ─── Cuentas guardadas (con tokens) ────────────────────────────────────────
   static Future<List<Map<String, dynamic>>> getSavedAccountsSecure() async {
     try {
       final raw = await _storage.read(key: _keySavedAccounts);
@@ -124,7 +109,6 @@ class SecureStorageService {
     }
   }
 
-  // ─── Limpiar todo ──────────────────────────────────────────────────────────
   static Future<void> clearAuth() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -147,9 +131,6 @@ class SecureStorageService {
     }
   }
 
-  // ─── Migración desde SharedPreferences ─────────────────────────────────────
-  /// Migra tokens existentes de SharedPreferences al almacenamiento seguro.
-  /// Llamar una vez al inicio de la app si hay una sesión guardada.
   static Future<void> migrateFromSharedPreferences() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -189,7 +170,6 @@ class SecureStorageService {
     }
   }
 
-  // ─── Fallback para plataformas sin Keystore (web) ──────────────────────────
   static Future<String?> _fallbackGetToken(String key) async {
     try {
       if (!kIsWeb &&

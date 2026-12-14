@@ -9,9 +9,6 @@ import '../auth/auth_service.dart';
 import '../../models/notifications/notification_model.dart';
 import '../notifications/push_notification_service.dart';
 
-/// Keeps the foreground notification list in sync. Delivery while the app is
-/// backgrounded or terminated is handled by Firebase Cloud Messaging, not by
-/// a persistent timer or a hidden service.
 class BackgroundSyncService with WidgetsBindingObserver {
   static final BackgroundSyncService instance = BackgroundSyncService._();
   BackgroundSyncService._();

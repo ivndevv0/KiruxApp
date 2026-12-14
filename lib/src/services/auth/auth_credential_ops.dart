@@ -32,8 +32,6 @@ extension AuthCredentialOperations on AuthService {
 
       final profile = await _hydrateProfile(userRaw, session);
       await _applySession(session, profile);
-      // A valid API login must not be presented as a credential/network failure
-      // because the optional multi-account registry could not be written.
       await _syncCurrentAccountSafely();
       final uid = currentUserId;
       if (uid != null) {
@@ -114,9 +112,6 @@ extension AuthCredentialOperations on AuthService {
     };
     _profile = profile;
     try {
-      // writePair persists both tokens securely and the profile; avoid writing
-      // the same credentials twice, which can fail on devices with a damaged
-      // Android Keystore entry.
       await AuthSessionStore.writePair(_session!, profile);
     } catch (e) {
       debugPrint('[AuthService] session persistence failed: ${e.runtimeType}');

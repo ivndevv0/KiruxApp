@@ -8,7 +8,6 @@ import '../../models/post/poll_model.dart';
 import 'api_client.dart';
 import 'api_service.dart';
 
-/// API de Posts: feed, publicaciones, likes, comentarios, encuestas y marcadores.
 class PostsApi {
   static String get _base => ApiClient.baseUrl;
   static Future<Map<String, String>> _authHeaders({bool json = true}) =>
@@ -22,7 +21,6 @@ class PostsApi {
 
   static const String _feedCachePrefix = 'kirux_cached_feed_';
 
-  // ─── Feed ────────────────────────────────────────────────────────────────
 
   static Future<List<PostModel>> getFeed(
     String userId, {
@@ -146,7 +144,6 @@ class PostsApi {
     }
   }
 
-  // ─── Crear / Editar / Eliminar ────────────────────────────────────────────
 
   static Future<void> createPost({
     required String content,
@@ -236,7 +233,6 @@ class PostsApi {
     return null;
   }
 
-  // ─── Likes ────────────────────────────────────────────────────────────────
 
   static Future<bool> toggleLike(String postId) async {
     final headers = await _authHeaders();
@@ -265,7 +261,6 @@ class PostsApi {
     return true;
   }
 
-  // ─── Comentarios ──────────────────────────────────────────────────────────
 
   static Future<List<CommentModel>> getComments(String postId) =>
       _retry(() => _getCommentsImpl(postId));
@@ -361,13 +356,11 @@ class PostsApi {
         .timeout(const Duration(seconds: 10));
   }
 
-  // ─── Encuestas ────────────────────────────────────────────────────────────
 
   static Future<PollModel?> votePoll(String postId, int optionIndex) async {
     return ApiService.votePoll(postId, optionIndex);
   }
 
-  // ─── Reportes ─────────────────────────────────────────────────────────────
 
   static Future<void> reportPost(
     String postId,
@@ -390,7 +383,6 @@ class PostsApi {
         .timeout(const Duration(seconds: 10));
   }
 
-  // ─── Marcadores (Bookmarks) ───────────────────────────────────────────────
 
   static Future<List<PostModel>> getBookmarks(String userId) async {
     try {

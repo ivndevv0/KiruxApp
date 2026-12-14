@@ -57,8 +57,6 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       );
     }
   } else if (message.notification != null) {
-    // FCM displays notification payloads itself in the background. Remember
-    // their stable server ID so the periodic API sync does not show them again.
     final notificationId = message.data['notification_id']?.toString() ??
         message.data['id']?.toString() ??
         message.messageId ??
@@ -435,8 +433,6 @@ class PushNotificationService {
       debugPrint('[PushNotificationService] Device unregister: $e');
     }
     try {
-      // If the API is temporarily unreachable, invalidate this installation token
-      // locally so the previous account cannot keep receiving its notifications.
       await _fcm.deleteToken();
     } catch (e) {
       debugPrint('[PushNotificationService] FCM token deletion failed: $e');

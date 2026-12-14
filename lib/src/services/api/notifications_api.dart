@@ -4,7 +4,6 @@ import 'package:http/http.dart' as http;
 import '../../models/notifications/notification_model.dart';
 import 'api_client.dart';
 
-/// API de Notificaciones: obtener, marcar como leídas y eliminar.
 class NotificationsApi {
   static String get _base => ApiClient.baseUrl;
   static Future<Map<String, String>> _authHeaders({bool json = true}) =>

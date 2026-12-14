@@ -8,7 +8,6 @@ Future<String?> showCreatePostMusicDialog(
   final colors = AppColors.of(context);
   final musicCtrl = TextEditingController(text: currentMusic ?? '');
 
-  // Updated trending suggestions
   final quickMusic = [
     'Bad Bunny - DtMF',
     'Peso Pluma - La Durango',
@@ -34,7 +33,6 @@ Future<String?> showCreatePostMusicDialog(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header
             Row(
               children: [
                 Container(
@@ -94,7 +92,6 @@ Future<String?> showCreatePostMusicDialog(
             ),
             const SizedBox(height: 18),
 
-            // Text field
             TextField(
               controller: musicCtrl,
               style: TextStyle(color: colors.text, fontSize: 14),
@@ -121,7 +118,6 @@ Future<String?> showCreatePostMusicDialog(
             ),
             const SizedBox(height: 16),
 
-            // Trending label
             Text(
               'Tendencias',
               style: TextStyle(
@@ -133,7 +129,6 @@ Future<String?> showCreatePostMusicDialog(
             ),
             const SizedBox(height: 10),
 
-            // Song chips
             Wrap(
               spacing: 6,
               runSpacing: 7,
@@ -175,7 +170,6 @@ Future<String?> showCreatePostMusicDialog(
             ),
             const SizedBox(height: 20),
 
-            // Actions
             Row(
               children: [
                 Expanded(

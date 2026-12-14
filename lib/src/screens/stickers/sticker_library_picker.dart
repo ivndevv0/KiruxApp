@@ -7,7 +7,6 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import '../../services/api/api_service.dart';
 import '../../theme/app_theme.dart';
 
-/// Shared sticker browser used by post creation and private conversations.
 class StickerLibraryPicker extends StatefulWidget {
   final ValueChanged<Map<String, dynamic>> onSelected;
   final String? currentStickerUrl;

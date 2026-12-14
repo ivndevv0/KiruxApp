@@ -1,8 +1,3 @@
-// ─── chat_screen.dart ────────────────────────────────────────────────────────
-// ChatScreen: pantalla de chat individual (conversación + mensajes + input)
-// _MessageBubble: widget de burbuja de mensaje con reacciones, stickers y voz
-// Extraído de dms_screen.dart para mantener archivos manejables
-// ─────────────────────────────────────────────────────────────────────────────
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -334,8 +329,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         }
       }
 
-      // Keep the newest message at the visual end of the list even if an API
-      // response or a socket refresh arrives in a different order.
       finalMsgs.sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
       if (mounted) {
@@ -408,7 +401,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
-      // Media bubbles and late image dimensions can grow after the first frame.
       Future<void>.delayed(const Duration(milliseconds: 180), () {
         if (!mounted || !_scrollController.hasClients) return;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1184,7 +1176,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
-  // ─── Bloquear usuario desde el chat ─────────────────────────────────────────
   Future<void> _confirmBlockUser() async {
     final colors = AppColors.of(context);
     final otherName = widget.conversation.isGroup
@@ -1258,7 +1249,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               behavior: SnackBarBehavior.floating,
             ),
           );
-          // Volver a la lista de conversaciones
           Navigator.of(context).pop();
         }
       } catch (e) {
@@ -1275,7 +1265,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
-  // ─── Ver perfil del otro usuario ─────────────────────────────────────────────
   void _openOtherProfile(BuildContext context) {
     if (widget.conversation.otherUserId.isEmpty) return;
     Navigator.push(

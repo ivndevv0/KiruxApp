@@ -9,7 +9,6 @@ import '../auth/secure_storage_service.dart';
 import 'pending_post.dart';
 export 'pending_post.dart';
 
-// Compatibility name: queues complete publications for network replay.
 class BluetoothOfflineSyncService {
   static final instance = BluetoothOfflineSyncService._();
   BluetoothOfflineSyncService._() {
@@ -26,11 +25,9 @@ class BluetoothOfflineSyncService {
   int get pendingCount => _queue.length;
   Future<void> _init() async {
     final prefs = await SharedPreferences.getInstance();
-    // Old items have neither an author nor complete visibility settings.
     await prefs.remove('kirux_offline_sync_queue_v1');
     var raw = await SecureStorageService.readProtectedValue(_storageKey);
     if (raw == null) {
-      // Migrate legacy plain preferences into Android Keystore/Keychain storage.
       raw = prefs.getString(_storageKey);
     }
     if (raw != null) {

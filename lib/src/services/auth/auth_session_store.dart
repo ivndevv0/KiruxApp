@@ -22,13 +22,10 @@ class AuthSessionStore {
         session = Map<String, dynamic>.from(jsonDecode(raw) as Map);
       } catch (_) {}
     }
-    // Migrate old preferences before removing the plaintext copies.
     if (session['access_token'] != null || session['refresh_token'] != null) {
       try {
         await writeSession(session);
       } catch (_) {
-        // Do not crash startup or keep legacy plaintext tokens if the device
-        // cannot migrate them into protected storage.
         await prefs.remove(sessionKey);
         return null;
       }
@@ -139,7 +136,6 @@ class AuthSessionStore {
           await SecureStorageService.setSavedAccountsSecure(decoded);
         }
       } catch (_) {
-        // Una entrada antigua dañada no debe impedir el arranque de la app.
       }
       await prefs.remove(accountsKey);
     }

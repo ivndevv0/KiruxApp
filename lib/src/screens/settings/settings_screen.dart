@@ -152,7 +152,6 @@ class _SettingsScreenState extends State<SettingsScreen>
         }
       });
     } catch (_) {
-      // Security settings are optional for rendering the rest of this screen.
     }
   }
 
@@ -481,7 +480,6 @@ class _SettingsScreenState extends State<SettingsScreen>
       try {
         await auth.refreshProfile();
       } catch (_) {
-        // El servidor ya confirmó el guardado; se puede refrescar al volver.
       }
       if (mounted) {
         setState(() => _hasChanges = false);
@@ -1293,7 +1291,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                     subtextColor: subtextColor,
                     onTap: () async {
                       final messenger = ScaffoldMessenger.of(context);
-                      // Muestra diálogo de confirmación antes de solicitar la exportación
                       final ok = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
@@ -1397,7 +1394,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                       );
                       if (ok != true || !mounted) return;
 
-                      // Solicita la exportación al servidor
                       setState(() => _isSaving = true);
                       try {
                         final result = await ApiService.exportUserData();

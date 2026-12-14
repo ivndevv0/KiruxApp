@@ -102,7 +102,6 @@ class _LoginScreenState extends State<LoginScreen>
         : rawIdentifier.toLowerCase();
     final password = _passwordCtrl.text;
 
-    // Backoff exponencial client-side contra credential stuffing
     if (_nextAllowedAttempt != null &&
         DateTime.now().isBefore(_nextAllowedAttempt!)) {
       final secsLeft =
@@ -180,7 +179,6 @@ class _LoginScreenState extends State<LoginScreen>
         );
       } else {
         _loginAttempts++;
-        // Backoff: 2^attempts segundos (cap a 60s)
         final delaySecs = (_loginAttempts >= 3)
             ? (1 << (_loginAttempts - 2)).clamp(1, 60)
             : 0;

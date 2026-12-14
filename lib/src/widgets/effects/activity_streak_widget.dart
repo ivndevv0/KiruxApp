@@ -77,7 +77,6 @@ class ActivityStreakWidget extends StatelessWidget {
                   );
                 }
 
-                // Card view for Profile / Drawer
                 return InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: () => _showStreakDetailsSheet(context, colors, streakCount, seconds, completed),

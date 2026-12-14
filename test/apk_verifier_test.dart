@@ -119,8 +119,6 @@ class _ZipEntry {
   final String name;
   final List<int> data;
 
-  /// Simula APKs reconstruidos a mano: la cabecera local declara un tamaño
-  /// distinto al del índice central.
   final int? forcedLocalCsizeOffset;
 
   _ZipEntry copyWith({int? forcedLocalCsizeOffset}) => _ZipEntry(
@@ -139,8 +137,6 @@ List<_ZipEntry> _sampleEntries() => [
       _ZipEntry('META-INF/CERT.RSA', _patternBytes(512, 5)),
     ];
 
-/// Bytes pseudoaleatorios deterministas y poco comprimibles (el APK de prueba
-/// debe superar el mínimo de 512 KB que exige el verificador).
 Uint8List _patternBytes(int length, int seed) {
   final bytes = Uint8List(length);
   var state = seed * 7919 + 13;
@@ -220,7 +216,6 @@ void _corruptEntryData(Uint8List zip, String entryName) {
   final nameBytes = entryName.codeUnits;
   final index = _indexOf(zip, nameBytes);
   if (index < 0) throw StateError('Entrada $entryName no encontrada en el ZIP de prueba');
-  // 0xFF invalida la cabecera del bloque deflate (BTYPE=3).
   zip[index + nameBytes.length] = 0xFF;
 }
 

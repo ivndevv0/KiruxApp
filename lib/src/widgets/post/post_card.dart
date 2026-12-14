@@ -150,7 +150,6 @@ class _PostCardState extends State<PostCard>
     try {
       await widget.onLikeToggled();
     } catch (_) {
-      // The screen that owns the post displays the request error and rolls back.
     } finally {
       if (mounted) setState(() => _likePending = false);
     }
@@ -179,7 +178,6 @@ class _PostCardState extends State<PostCard>
         setState(() => _currentPost = _currentPost.copyWith(viewCount: count));
       }
     } catch (_) {
-      // A later re-entry into view can retry if this request failed.
     } finally {
       _viewRequestInFlight = false;
     }
@@ -307,7 +305,6 @@ class _PostCardState extends State<PostCard>
 
   String? _extractMusic(String content) {
     try {
-      // Supports both [MUSICA:...] (Spanish) and [MUSIC:...] (English) tags
       final match = RegExp(r'\[MUSI(?:CA|C):(.*?)\]', caseSensitive: false)
           .firstMatch(content);
       return match?.group(1)?.trim();
@@ -1516,7 +1513,7 @@ class _PostCardState extends State<PostCard>
         chipColor = const Color(0xFF38BDF8);
         iconColor = const Color(0xFF38BDF8);
         break;
-      default: // music
+      default:
         icon = Icons.music_note_rounded;
         chipColor = const Color(0xFFEC4899);
         iconColor = const Color(0xFFEC4899);

@@ -8,7 +8,6 @@ import '../../models/badges/badge_model.dart';
 import '../auth/auth_service.dart';
 import 'api_client.dart';
 
-/// API de Usuarios: perfiles, follows, búsqueda, badges y actividad.
 class UsersApi {
   static String get _base => ApiClient.baseUrl;
   static Future<Map<String, String>> _authHeaders({bool json = true}) =>
@@ -20,7 +19,6 @@ class UsersApi {
 
   static const String _profileCachePrefix = 'kirux_cached_prof_';
 
-  // ─── Perfiles ─────────────────────────────────────────────────────────────
 
   static Future<UserModel> getProfile(String profileId,
       {String? viewerId}) async {
@@ -176,7 +174,6 @@ class UsersApi {
     } catch (_) {}
   }
 
-  // ─── Follows ──────────────────────────────────────────────────────────────
 
   static Future<List<UserModel>> getFollowers(String profileId) async {
     try {
@@ -287,7 +284,6 @@ class UsersApi {
     } catch (_) {}
   }
 
-  // ─── Posts del usuario ────────────────────────────────────────────────────
 
   static Future<List<PostModel>> getUserPosts(String userId,
       {String? viewerId}) async {
@@ -331,7 +327,6 @@ class UsersApi {
     }
   }
 
-  // ─── Actualización de perfil ──────────────────────────────────────────────
 
   static Future<void> updateProfile({
     required String fullName,
@@ -433,7 +428,6 @@ class UsersApi {
         .timeout(const Duration(seconds: 10));
   }
 
-  // ─── Búsqueda de usuarios ─────────────────────────────────────────────────
 
   static Future<List<UserModel>> searchUsers(String query) async {
     if (query.trim().isEmpty) return [];
@@ -488,7 +482,6 @@ class UsersApi {
     }
   }
 
-  // ─── Badges ───────────────────────────────────────────────────────────────
 
   static Future<List<BadgeModel>> getUserBadges(String userId) async {
     try {
@@ -595,7 +588,6 @@ class UsersApi {
     }
   }
 
-  // ─── Actividad / Racha ────────────────────────────────────────────────────
 
   static Future<Map<String, dynamic>?> sendActivityHeartbeat(
       {int activeSeconds = 30}) async {
@@ -665,8 +657,6 @@ class UsersApi {
     }
   }
 
-  /// Solicita al servidor la exportación de todos los datos del usuario
-  /// según el RGPD. Devuelve la URL de descarga o los datos en bruto.
   static Future<Map<String, dynamic>?> exportUserData() async {
     try {
       final headers = await _authHeaders();
@@ -679,7 +669,6 @@ class UsersApi {
       if (resp.statusCode == 200) {
         return jsonDecode(resp.body) as Map<String, dynamic>;
       }
-      // Algunos servidores responden con la URL directamente en el body
       if (resp.statusCode == 202) {
         return {
           'status': 'processing',

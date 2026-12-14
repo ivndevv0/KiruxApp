@@ -7,8 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/app_config.dart';
 
-/// Resolves animations from the updates backend while retaining bundled
-/// fallbacks so startup and offline use do not depend on network availability.
 class ManagedMediaService {
   ManagedMediaService._();
 

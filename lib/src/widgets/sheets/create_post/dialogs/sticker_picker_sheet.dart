@@ -82,7 +82,7 @@ Future<String?> showCreatePostStickerPicker(
                     TextButton(
                       onPressed: () {
                         HapticFeedback.lightImpact();
-                        Navigator.pop(ctx, ''); // Empty string signals removal
+                        Navigator.pop(ctx, '');
                       },
                       child: const Text('Quitar',
                           style: TextStyle(

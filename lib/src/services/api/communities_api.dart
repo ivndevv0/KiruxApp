@@ -199,7 +199,6 @@ class CommunitiesApi {
       debugPrint('getCommunities server error, falling back to cache: $e');
     }
 
-    // Solo si el servidor no respondió por desconexión de red, usamos la caché local
     final cached = await getCachedCommunities();
     final joinedIds = await _getJoinedCommunityIds();
 
@@ -275,7 +274,6 @@ class CommunitiesApi {
       debugPrint('getCommunity error: $e');
     }
 
-    // Respaldo en caché si no hay red
     final all = await getCachedCommunities();
     final lower = clean.toLowerCase();
     for (final c in all) {
@@ -787,7 +785,6 @@ class CommunitiesApi {
       }
     } catch (_) {}
 
-    // Do not invent categories or counts when the API is unavailable.
     return const [];
   }
 }

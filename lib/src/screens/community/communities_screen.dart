@@ -36,7 +36,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
   bool _hasMoreCommunities = true;
   int _communityOffset = 0;
   int _communityLoadGeneration = 0;
-  String _activeFilter = 'all'; // 'all', 'mine', 'created', or category id
+  String _activeFilter = 'all';
 
   final List<Map<String, dynamic>> _filterPills = const [
     {'id': 'all', 'label': 'Todas', 'icon': Icons.apps_rounded},
@@ -385,7 +385,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                     child: ListView(
                       padding: const EdgeInsets.all(20),
                       children: [
-                        // Nombre
                         TextField(
                           controller: nameCtrl,
                           onChanged: (val) {
@@ -422,7 +421,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         ],
                         const SizedBox(height: 14),
 
-                        // Categoría
                         DropdownButtonFormField<String>(
                           initialValue: category,
                           decoration: InputDecoration(
@@ -455,7 +453,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         ),
                         const SizedBox(height: 14),
 
-                        // Descripción
                         TextField(
                           controller: descCtrl,
                           minLines: 2,
@@ -473,7 +470,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         ),
                         const SizedBox(height: 14),
 
-                        // Normas
                         TextField(
                           controller: rulesCtrl,
                           minLines: 2,
@@ -491,7 +487,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         ),
                         const SizedBox(height: 14),
 
-                        // Subida de imagen
                         Row(
                           children: [
                             Expanded(
@@ -657,7 +652,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         ),
                         const SizedBox(height: 14),
 
-                        // Switch privada
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Comunidad Privada',
@@ -674,7 +668,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         ),
                         const SizedBox(height: 24),
 
-                        // Botón enviar
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton(
@@ -851,7 +844,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
         color: colors.primary,
         child: Column(
           children: [
-            // Buscador moderno
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
               child: TextField(
@@ -886,7 +878,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               ),
             ),
 
-            // Filtros horizontales
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
@@ -958,7 +949,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
             ),
             const SizedBox(height: 8),
 
-            // Contenido principal
             if (_isRefreshing)
               LinearProgressIndicator(
                 minHeight: 2,
@@ -1178,7 +1168,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Banner superior con badges
               ClipRRect(
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(22)),
@@ -1222,7 +1211,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                           ),
                         ),
 
-                      // Overlay suave para contraste
                       Container(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
@@ -1236,13 +1224,11 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         ),
                       ),
 
-                      // Badges sobre el banner
                       Positioned(
                         top: 10,
                         left: 12,
                         child: Row(
                           children: [
-                            // Categoría — solo icono
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 9, vertical: 6),
@@ -1307,17 +1293,14 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                 ),
               ),
 
-              // Cuerpo de la tarjeta
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Fila Avatar + Botón Acción
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Avatar
                         Container(
                           width: 48,
                           height: 48,
@@ -1352,7 +1335,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         ),
                         const SizedBox(width: 12),
 
-                        // Título y slug
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1399,7 +1381,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                           ),
                         ),
 
-                        // Botón de Unirse o Gestionar
                         SizedBox(
                           height: 44,
                           child: ElevatedButton(
@@ -1464,7 +1445,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                       ],
                     ),
 
-                    // Descripción
                     if (comm.description.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       Text(
@@ -1481,7 +1461,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
 
                     const SizedBox(height: 12),
 
-                    // Fila inferior estadísticas
                     Row(
                       children: [
                         Expanded(

@@ -7,12 +7,6 @@ import 'package:flutter/services.dart';
 import '../../services/system/performance_service.dart';
 import '../../theme/app_theme.dart';
 
-/// Bottom navigation bar de la app (Home).
-///
-/// El padding inferior va acotado a 34dp: si el sistema reporta un
-/// `viewPadding` residual (p. ej. un teclado oculto que dejó insets
-/// huérfanos), la barra no se desplaza hacia arriba y sigue anclada
-/// al fondo de la pantalla.
 class HomeBottomNav extends StatelessWidget {
   final int currentIndex;
   final VoidCallback onHomeTap;

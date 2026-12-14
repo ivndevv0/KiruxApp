@@ -175,8 +175,6 @@ class _AdminScreenState extends State<AdminScreen>
       try {
         profile = await ApiService.getProfile(userId);
       } catch (_) {
-        // A temporary refresh/profile endpoint failure must not turn a known
-        // staff account into a false "Access restricted" result.
         final cachedProfile = auth.user;
         if (cachedProfile == null) rethrow;
         profile = UserModel.fromJson(cachedProfile);

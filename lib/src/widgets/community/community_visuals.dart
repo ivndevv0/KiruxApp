@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../utils/url_helper.dart';
 
-/// Estilo visual (icono, gradiente, etiqueta) asociado a cada categoría de
-/// comunidad. Se usa en las tarjetas, cabeceras y selectores.
 class CommunityCategoryStyle {
   final String id;
   final String label;
@@ -73,15 +71,12 @@ class CommunityCategoryStyle {
     ),
   ];
 
-  /// Devuelve el estilo de una categoría, generando uno estable para las
-  /// categorías personalizadas que no estén en la lista base.
   static CommunityCategoryStyle of(String? rawCategory) {
     final key = (rawCategory ?? '').toLowerCase().trim();
     if (key.isEmpty || key == 'all' || key == 'todas') return all.first;
     for (final style in all) {
       if (style.id == key) return style;
     }
-    // Categoría libre: derivamos un gradiente estable a partir del texto.
     const palette = [
       [Color(0xFF6366F1), Color(0xFF06B6D4)],
       [Color(0xFFF43F5E), Color(0xFFF59E0B)],
@@ -98,7 +93,6 @@ class CommunityCategoryStyle {
     );
   }
 
-  /// Degradado de color asociado a cada rol dentro de la comunidad.
   static List<Color> roleGradient(String? role) {
     final r = (role ?? '').toLowerCase().trim();
     switch (r) {
@@ -148,7 +142,6 @@ class CommunityCategoryStyle {
   }
 }
 
-/// Widget para avatar de comunidad con fallback y gradiente moderno
 class CommunityAvatarWidget extends StatelessWidget {
   final String? avatarUrl;
   final String name;

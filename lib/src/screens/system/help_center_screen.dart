@@ -45,7 +45,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   ];
 
   static const List<HelpFaqItem> _faqs = [
-    // --- COMUNIDADES Y ESPACIOS ---
     HelpFaqItem(
       id: 'comm-what-is',
       category: 'Comunidades y Espacios',
@@ -79,7 +78,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       icon: Icons.post_add_rounded,
     ),
 
-    // --- RACHAS Y ACTIVIDAD ---
     HelpFaqItem(
       id: 'streak-activity-daily',
       category: 'Rachas y Actividad',
@@ -105,7 +103,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       icon: Icons.timer_outlined,
     ),
 
-    // --- INSIGNIAS Y PERFIL ---
     HelpFaqItem(
       id: 'badges-how-equip',
       category: 'Insignias y Perfil',
@@ -131,7 +128,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       icon: Icons.edit_note_rounded,
     ),
 
-    // --- MENSAJES Y DMS ---
     HelpFaqItem(
       id: 'dms-reply',
       category: 'Mensajes y DMs',
@@ -157,7 +153,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       icon: Icons.mic_rounded,
     ),
 
-    // --- FEED Y FILTROS ---
     HelpFaqItem(
       id: 'feed-filters',
       category: 'Feed y Filtros',
@@ -183,7 +178,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       icon: Icons.poll_rounded,
     ),
 
-    // --- CUENTA Y SEGURIDAD ---
     HelpFaqItem(
       id: 'account-security',
       category: 'Cuenta y Seguridad',
@@ -209,7 +203,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       icon: Icons.devices_rounded,
     ),
 
-    // --- BETATESTERS Y ROLES ---
     HelpFaqItem(
       id: 'betatester-role',
       category: 'Betatesters y Roles',
@@ -227,7 +220,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       icon: Icons.system_update_rounded,
     ),
 
-    // --- RENDIMIENTO Y CACHÉ ---
     HelpFaqItem(
       id: 'performance-cache',
       category: 'Rendimiento y Caché',
@@ -245,7 +237,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       icon: Icons.palette_rounded,
     ),
 
-    // --- NORMAS Y MODERACIÓN ---
     HelpFaqItem(
       id: 'moderation-rules',
       category: 'Normas y Moderación',

@@ -160,7 +160,6 @@ class StickersApi {
         return saved;
       }
     } catch (_) {
-      // Keep the local copy and sync it the next time the picker opens online.
     }
     return library;
   }
@@ -245,8 +244,6 @@ class StickersApi {
     }
     try {
       final uri = Uri.parse('${ApiClient.baseUrl}/api/stickers');
-      // The API gateway requires the session token even on the public sticker
-      // catalogue endpoint. Without it the picker silently received 401/[] .
       final headers = await ApiClient.authHeaders(json: false);
       final resp = await http
           .get(uri, headers: headers)

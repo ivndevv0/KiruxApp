@@ -293,9 +293,6 @@ class AuthApi {
     }
   }
 
-  /// Restablece la contraseña usando el PIN de 2FA o un código de respaldo.
-  /// Endpoint público (sin sesión): POST /api/auth/reset-password-2fa
-  /// Devuelve un mapa con `success`/`message` o lanza [AuthException] con el error.
   static Future<Map<String, dynamic>> resetPasswordWith2FA(
     String identifier,
     String pinOrCode,

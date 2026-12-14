@@ -101,7 +101,6 @@ class ActivityStreakService with WidgetsBindingObserver {
         _saveLocal();
       }
 
-      // Cada 30 segundos acumulados en primer plano, sincronizar
       if (_pendingSeconds >= 30) {
         _flushPendingHeartbeat();
       }

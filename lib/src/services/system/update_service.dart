@@ -20,7 +20,6 @@ import '../notifications/push_notification_service.dart';
 import 'apk_verifier.dart';
 
 class UpdateService {
-  /// Base canónica del servicio de actualizaciones: servidor externo de updates
   static String get _updatesBaseUrl => AppConfig.backendUrl;
 
   static String get updatesServerUrl => '$_updatesBaseUrl/api/updates/latest';
@@ -34,10 +33,8 @@ class UpdateService {
   static const String prefKeyInstalledVersion = 'kirux_installed_version';
   static const String prefKeyLastUpdatePopup = 'kirux_last_update_popup_time';
 
-  /// Espejo de descarga que funcionó la última vez (se guarda como `url|build`).
   static const String prefKeyLastGoodApkUrl = 'kirux_last_good_apk_url';
 
-  /// Espejos que ya entregaron un APK inválido para una build concreta.
   static const String prefKeyBadApkUrls = 'kirux_bad_apk_urls';
 
   static const Duration badApkUrlTtl = Duration(hours: 6);
@@ -62,8 +59,6 @@ class UpdateService {
       }
     } catch (_) {}
 
-    // PackageInfo is the installed APK. Preferences may be ahead if an
-    // installer was cancelled, so only use them when platform info is absent.
     if (!hasPackageVersion || !hasPackageBuild) {
       try {
         final prefs = await SharedPreferences.getInstance();
@@ -98,7 +93,6 @@ class UpdateService {
     final String currentVersion = appInfo['version'] as String;
     final int currentBuild = appInfo['build'] as int;
 
-    // iOS apps must be updated through App Store or TestFlight; never offer an APK.
     if (Platform.isIOS) {
       return UpdateModel.upToDate(
         currentVersion: currentVersion,
@@ -132,7 +126,6 @@ class UpdateService {
           role == 'admin';
     } catch (_) {}
 
-    // El backend HTTPS de Kirux es la fuente canónica del manifiesto.
     final stableEndpoints = [
       '${AppConfig.backendUrl}/api/updates/latest',
       '$_updatesBaseUrl/latest.json',
@@ -141,7 +134,6 @@ class UpdateService {
       '${AppConfig.backendUrl}/api/updates/beta',
       '$_updatesBaseUrl/beta.json',
     ];
-    // Testers should also receive a stable release when it is newer than beta.
     final endpoints =
         isBetaTester ? [...betaEndpoints, ...stableEndpoints] : stableEndpoints;
 
@@ -260,8 +252,6 @@ class UpdateService {
       remoteBuild: bestVersionCode,
     );
 
-    // Never offer an Android APK that PackageManager would reject as a
-    // downgrade. If a legacy manifest omits versionCode, use semver as fallback.
     final bool hasRealUpdate = currentBuild > 0 && bestVersionCode > 0
         ? bestVersionCode > currentBuild
         : isNewer;
@@ -437,12 +427,6 @@ class UpdateService {
     } catch (_) {}
   }
 
-  /// Construye la lista ordenada de espejos desde los que descargar el APK.
-  ///
-  /// Se respeta el primer lugar para el manifiesto oficial (config del admin),
-  /// pero se añaden alternativas para que un archivo dañado en un servidor no
-  /// bloquee la actualización. Los espejos que ya fallaron para esta build se
-  /// omiten temporalmente y el último que funcionó se intenta primero.
   static Future<List<String>> buildApkCandidates({
     String? primaryUrl,
     String apkName = defaultApkName,
@@ -462,7 +446,6 @@ class UpdateService {
             int.tryParse(parts.length > 1 ? parts[1] : '') ?? 0;
         if (rememberedUrl != null &&
             (versionCode == 0 || rememberedBuild == versionCode)) {
-          // Se mueve al frente para no volver a descargar de un espejo dañado.
           if (ordered.contains(rememberedUrl)) {
             ordered.remove(rememberedUrl);
             ordered.insert(0, rememberedUrl);
@@ -480,10 +463,6 @@ class UpdateService {
     return filtered;
   }
 
-  /// Lista base de espejos para descargar el APK (sin estado ni preferencias).
-  ///
-  /// El primer lugar lo ocupa la URL publicada por el manifiesto oficial; después
-  /// se añaden los servidores alternativos para sobrevivir a un archivo dañado.
   static List<String> apkCandidateUrls({
     String? primaryUrl,
     String apkName = defaultApkName,
@@ -509,7 +488,6 @@ class UpdateService {
     return ordered;
   }
 
-  /// Acepta únicamente los hosts HTTPS de descarga configurados para Kirux.
   static String? normalizeApkUrl(String? url) {
     if (url == null) return null;
     var clean = url.trim();
@@ -527,7 +505,6 @@ class UpdateService {
     const allowedHosts = {
       'node1.flamehosting.es',
       'update.kirux.eu',
-      // Compatibilidad temporal para las versiones ya instaladas.
       'updates.kirux.eu',
     };
     if (parsed == null ||
@@ -641,10 +618,6 @@ class UpdateService {
     return '$error';
   }
 
-  /// Descarga el APK probando espejo por espejo y **verificando la integridad**
-  /// de cada archivo antes de devolverlo. Un paquete dañado nunca llega al
-  /// instalador: se descarta, se marca el espejo como no fiable para esta build
-  /// y se continúa con el siguiente.
   static Future<ApkDownloadResult> downloadAndVerifyApk({
     String? primaryUrl,
     String apkName = defaultApkName,
@@ -779,7 +752,6 @@ class UpdateCheckException implements Exception {
   String toString() => message;
 }
 
-/// APK descargado y verificado, listo para entregar al instalador del sistema.
 class ApkDownloadResult {
   const ApkDownloadResult({
     required this.filePath,
@@ -792,7 +764,6 @@ class ApkDownloadResult {
   final ApkVerificationResult verification;
 }
 
-/// Se lanza cuando ningún espejo entregó un APK válido.
 class ApkDownloadException implements Exception {
   const ApkDownloadException(this.message, {this.details = const []});
 
@@ -959,8 +930,6 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
   Future<void> _installApk(String filePath) async {
     try {
       if (Platform.isAndroid) {
-        // Use the app's FileProvider-backed installer bridge so Android always
-        // receives a readable content:// URI with the required grant flags.
         final result =
             await const MethodChannel('kirux/updates').invokeMethod<String>(
           'installApk',

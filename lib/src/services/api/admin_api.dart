@@ -1,9 +1,3 @@
-// ─── admin_api.dart ──────────────────────────────────────────────────────────
-// Métodos de API exclusivos para el Panel de Administración y Moderación.
-// Incluye: stats, usuarios, posts, reports, stickers, ads, configuración,
-// baneos, roles, badges, auditoría y recuperación de contraseña.
-// Extraído de api_service.dart para mantener archivos manejables.
-// ─────────────────────────────────────────────────────────────────────────────
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -11,20 +5,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/user/user_model.dart';
 import 'api_client.dart';
 
-// Parte de ApiService delegada al panel de administración.
-// Se accede vía ApiService.getAdminStats(), ApiService.adminBanUser(), etc.
-// ya que ApiService re-exporta estos métodos.
 class AdminApi {
   static String get _base => ApiClient.baseUrl;
   static Future<Map<String, String>> _authHeaders({bool json = true}) =>
       ApiClient.authHeaders(json: json);
 
-  // Helpers que en api_service.dart son métodos privados — los redefinimos aquí
   static String _fixAvatar(String? url) => ApiClient.fixMediaUrl(url);
   static void _checkUnauthorized(http.Response resp) =>
       ApiClient.checkUnauthorized(resp);
   static Future<void> invalidateProfileCache(
-      String userId) async {} // no-op, el cache está en api_service
+      String userId) async {}
 
   static Future<Map<String, dynamic>> getAdminStats() async {
     final resp = await ApiClient.authenticatedRequest(
@@ -895,7 +885,6 @@ class AdminApi {
   }
 
   static Future<Map<String, dynamic>> getMaintenanceStatus() async {
-    // Endpoint dedicado (equivalente a Windows): GET /api/public/maintenance
     try {
       final resp = await http
           .get(Uri.parse('$_base/api/public/maintenance'))
@@ -1069,7 +1058,6 @@ class AdminApi {
     } catch (_) {}
   }
 
-  // ─── Force Password Reset ─────────────────────────────────────────────────
   static Future<bool> adminForceUserPasswordReset(String userId) async {
     try {
       final headers = await _authHeaders();

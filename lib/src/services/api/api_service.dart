@@ -201,8 +201,6 @@ class CommentPage {
 class ApiService {
   static String get _base => ApiClient.baseUrl;
 
-  /// A short startup probe so offline mode can appear before longer feed
-  /// requests time out. Any HTTP response means the device reached Kirux.
   static Future<bool> hasNetworkConnection() async {
     try {
       await http
@@ -1990,7 +1988,6 @@ class ApiService {
     }
   }
 
-  // --- Racha de Actividad en la App ---
   static Future<Map<String, dynamic>?> sendActivityHeartbeat(
       {int activeSeconds = 30}) async {
     try {
@@ -2062,7 +2059,6 @@ class ApiService {
     }
   }
 
-  // Communities
   static Future<List<CommunityModel>> getCommunities({
     String? query,
     String? category,
@@ -2250,8 +2246,6 @@ class ApiService {
     }
   }
 
-  /// Balance de monedas del usuario autenticado.
-  /// GET /api/coins/balance -> { balance }
   static Future<int> getCoinBalance() async {
     try {
       final headers = await _authHeaders();
@@ -2269,8 +2263,6 @@ class ApiService {
     }
   }
 
-  /// Anuncios destacados / shoutouts públicos.
-  /// GET /api/shoutouts -> [ ... ]
   static Future<List<Map<String, dynamic>>> getShoutouts() async {
     try {
       final resp = await http
@@ -2288,8 +2280,6 @@ class ApiService {
     }
   }
 
-  /// Inventario de cosméticos del usuario (decoraciones, temas, badges).
-  /// GET /api/user/inventory -> { decorations, themes, badges }
   static Future<Map<String, dynamic>> getUserInventory() async {
     try {
       final headers = await _authHeaders();
@@ -2352,13 +2342,11 @@ class ApiService {
         final hashtags = parseHashtags(jsonDecode(resp.body));
         if (hashtags.isNotEmpty) return hashtags;
       } catch (_) {
-        // Fall back to the next endpoint when one server route is unavailable.
       }
     }
     return [];
   }
 
-  // Messaging & Chat
   static Future<List<ConversationModel>> getConversations(String userId) =>
       ChatApi.getConversations(userId);
 
@@ -2507,7 +2495,6 @@ class ApiService {
   static Future<List<UserModel>> getBlockedUsers() =>
       BlocksApi.getBlockedUsers();
 
-  /// Solicita la exportación de datos del usuario (RGPD/GDPR).
   static Future<Map<String, dynamic>?> exportUserData() =>
       UsersApi.exportUserData();
 
@@ -2819,7 +2806,6 @@ class ApiService {
       uploadToKiruxStorage(file,
           bucket: AppConfig.bucketApps, throwOnError: throwOnError);
 
-  // Stickers
   static Future<List<Map<String, dynamic>>> getApprovedStickers(
           {bool forceRefresh = false}) =>
       StickersApi.getApprovedStickers(forceRefresh: forceRefresh);
@@ -2969,9 +2955,6 @@ class ApiService {
     }
   }
 
-  // ─── Panel de Administración ───────────────────────────────────────────────
-  // Los métodos admin están en admin_api.dart para mantener este archivo
-  // manejable. Se delegan aquí para que el resto del código no cambie.
   static Future<Map<String, dynamic>> getAdminStats() =>
       AdminApi.getAdminStats();
   static Future<Map<String, dynamic>> getAdminUsersPage({
@@ -3053,7 +3036,6 @@ class ApiService {
   static Future<bool> adminForceUserPasswordReset(String userId) =>
       AdminApi.adminForceUserPasswordReset(userId);
 
-  // Métodos adicionales del panel admin delegados a AdminApi
   static Future<List<Map<String, dynamic>>> getAuditLogs(
           {String? action, int limit = 60}) =>
       AdminApi.getAuditLogs(action: action, limit: limit);
@@ -3101,7 +3083,6 @@ class ApiService {
       AdminApi.adminForceAllUsersPasswordReset(
           reason: reason, notifyUsers: notifyUsers);
 
-  // Ads, Reports, Stats adicionales
   static Future<void> toggleAdminAd(String adId, bool isActive) =>
       AdminApi.toggleAdminAd(adId, isActive);
   static Future<void> createAdminAd(
@@ -3128,7 +3109,6 @@ class ApiService {
           [String status = 'resolved']) =>
       AdminApi.resolveReport(reportId, status);
 
-  // El servicio de recuperación de contraseña vive en el mismo dominio que el backend
   static String get _recoveryServiceUrl => AppConfig.backendUrl;
 
   static Future<Map<String, dynamic>> sendRecoveryEmail(String identifier,
@@ -3359,7 +3339,6 @@ class ApiService {
     }
   }
 
-  // ─── Métodos de público/mantenimiento/seguridad delegados a AdminApi ────────
   static Future<Map<String, dynamic>> getMaintenanceStatus() =>
       AdminApi.getMaintenanceStatus();
   static Future<List<Map<String, dynamic>>> getActiveAds() =>
@@ -3381,7 +3360,6 @@ class ApiService {
     return {};
   }
 
-  // ─── Métodos de 2FA y seguridad de cuenta ─────────────────────────────────
   static Future<Map<String, dynamic>> getSecuritySettings(String userId) async {
     try {
       final headers = await _authHeaders(json: false);
@@ -3461,8 +3439,6 @@ class ApiService {
     }
   }
 
-  /// Genera códigos de respaldo localmente (son strings aleatorios en formato KX-XXXX-XXXX).
-  /// Se guardan en el servidor cuando se activa el 2FA via enable2FA().
   static List<String> generateBackupCodes({int count = 8}) {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     final random = Random.secure();

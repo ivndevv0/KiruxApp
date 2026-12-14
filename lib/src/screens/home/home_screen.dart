@@ -832,11 +832,6 @@ class _HomeScreenState extends State<HomeScreen>
           onProfileTap: () => setState(() => _currentIndex = 4),
           onCommunitiesTap: () => setState(() => _currentIndex = 3),
         ),
-        // La barra inferior y el body deben quedar anclados aunque el sistema
-        // reporte insets de teclado residuales ("teclados fantasmas" que deja
-        // el modo immersiveSticky): evita que la BottomNav flote a media
-        // pantalla. Los sheets modales y las pantallas hijas con teclado
-        // (Dms, Profile, etc.) gestionan sus propios insets.
         resizeToAvoidBottomInset: false,
         body: IndexedStack(
           key: ValueKey('user_stack_${activeId ?? "anon"}'),
@@ -1155,7 +1150,6 @@ class _HomeScreenState extends State<HomeScreen>
             ],
           ),
 
-          // Filter pills row (Para ti, Siguiendo, Público, Anónimos, Populares)
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
@@ -1262,7 +1256,6 @@ class _HomeScreenState extends State<HomeScreen>
             },
           ),
 
-          // Sí o sí el primer post es un anuncio
           SliverToBoxAdapter(
             child: _buildNativeAdPost(colors, adIndex: 0),
           ),
@@ -1462,8 +1455,7 @@ class _HomeScreenState extends State<HomeScreen>
                           ),
                         );
                 }
-                final position = index + 1; // Contador 1-based de publicaciones
-                // Cada 9 posts o 12 va variando: a los 9 posts Adsterra, 12 posts después Ads Panel (ciclo de 21)
+                final position = index + 1;
                 final isAdsterraInterval = position % 21 == 9;
                 final isAdsPanelInterval = position % 21 == 0;
 
@@ -2285,8 +2277,6 @@ class _HomeScreenState extends State<HomeScreen>
         '';
     final enabled = _adsterraConfig?['enabled'] != false;
 
-    // Solo mostrar Adsterra si está activado y tiene links o banners rellenados en el panel
-    // "los anuncios los chupa de los puestos en adsterra si estan rellenados o bien de las campañas existentes"
     final bool hasAdsterraFilled = enabled &&
         (rawTargetUrl.isNotEmpty ||
             rawBannerImg.isNotEmpty ||
@@ -2448,7 +2438,6 @@ class _HomeScreenState extends State<HomeScreen>
               ],
             ),
           ),
-          // Aviso de recompensas por ver anuncios en el feed
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
             child: Container(

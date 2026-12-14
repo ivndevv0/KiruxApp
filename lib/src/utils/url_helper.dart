@@ -52,7 +52,6 @@ class UrlHelper {
   static String fixMediaUrl(String? url) {
     if (url == null || url.trim().isEmpty) return '';
     var clean = url.trim();
-    // Redirect links saved by the retired API/storage hosts to the active one.
     final parsedHost = Uri.tryParse(clean);
     if (parsedHost != null &&
         const {
@@ -65,9 +64,6 @@ class UrlHelper {
           query: parsedHost.hasQuery ? parsedHost.query : null,
           fragment: parsedHost.hasFragment ? parsedHost.fragment : null);
     }
-    // Older accounts and a few API fallbacks use this path as a placeholder,
-    // but the file is not served by the backend. Let avatar widgets render
-    // their existing default instead of requesting a broken image.
     final mediaPath =
         Uri.tryParse(clean)?.path.toLowerCase() ?? clean.toLowerCase();
     if (mediaPath.endsWith('/noimg.png') ||
@@ -90,8 +86,6 @@ class UrlHelper {
     return _urlForBackendPath('/uploads/$clean');
   }
 
-  /// Uses the API's cached WebP variant for small in-feed images.
-  /// External URLs, animated formats and non-upload media keep their original URL.
   static String thumbnailUrl(String? url, {required int width}) {
     final fixed = fixMediaUrl(url);
     final uri = Uri.tryParse(fixed);

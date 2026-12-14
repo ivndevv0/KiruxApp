@@ -6,7 +6,6 @@ import '../../services/api/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/post/post_card.dart';
 
-/// Muestra la publicación original seguida de las respuestas/republicaciones.
 class PostThreadScreen extends StatefulWidget {
   const PostThreadScreen({
     super.key,

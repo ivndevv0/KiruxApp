@@ -8,8 +8,6 @@ import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
 import 'community_visuals.dart';
 
-/// Modal de publicación exclusivo para comunidades con diseño diferenciado,
-/// selector de destino (solo comunidad vs comunidad + feed) y soporte multimedia.
 class CommunityPostBottomSheet extends StatefulWidget {
   final CommunityModel community;
   final UserModel? currentUser;
@@ -34,7 +32,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
 
   bool _isPosting = false;
   bool _showInFeed =
-      false; // Por defecto a la comunidad; usuario puede activar feed
+      false;
   bool _isAnonymous = false;
   bool _isAnnouncement = false;
   bool _showRules = false;
@@ -43,7 +41,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
   final List<Uint8List> _selectedImageBytes = [];
   XFile? _selectedVideo;
 
-  // Encuesta opcional
   bool _hasPoll = false;
   final TextEditingController _pollQuestionCtrl = TextEditingController();
   final List<TextEditingController> _pollOptionCtrls = [
@@ -307,7 +304,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Indicador de arrastre superior
                 Center(
                   child: Container(
                     margin: const EdgeInsets.only(top: 8, bottom: 6),
@@ -320,7 +316,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                   ),
                 ),
 
-                // Cabecera única de la comunidad
                 _buildCommunityHeader(colors, catStyle, isDark),
 
                 Flexible(
@@ -355,18 +350,15 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                           const SizedBox(height: 8),
                         ],
 
-                        // Normas de la comunidad (colapsable)
                         if (widget.community.rules != null &&
                             widget.community.rules!.trim().isNotEmpty) ...[
                           _buildRulesAccordion(colors, isDark),
                           const SizedBox(height: 12),
                         ],
 
-                        // Área de redacción con avatar del usuario
                         _buildEditorBox(colors),
                         const SizedBox(height: 12),
 
-                        // Previsualización de imágenes adjuntas
                         if (_selectedImageBytes.isNotEmpty) ...[
                           _buildImageAttachmentsList(colors, isDark),
                           const SizedBox(height: 12),
@@ -405,13 +397,11 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                           ),
                         ],
 
-                        // Editor de encuesta si está activada
                         if (_hasPoll) ...[
                           _buildPollEditor(colors, isDark),
                           const SizedBox(height: 12),
                         ],
 
-                        // Barra de herramientas inferiores
                         _buildToolbar(colors),
                         const SizedBox(height: 14),
                       ],
@@ -430,7 +420,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
     );
   }
 
-  /// Cabecera con branding de la comunidad y botón cerrar
   Widget _buildCommunityHeader(
     AppColors colors,
     CommunityCategoryStyle catStyle,
@@ -445,7 +434,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
       ),
       child: Row(
         children: [
-          // Avatar de la comunidad con gradiente
           Container(
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
@@ -472,7 +460,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
             ),
           ),
           const SizedBox(width: 12),
-          // Nombre y Slug
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -522,7 +509,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
               ],
             ),
           ),
-          // Botón cerrar
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
             icon: Icon(Icons.close_rounded, color: colors.subtext, size: 22),
@@ -534,7 +520,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
     );
   }
 
-  /// Selector de destino exclusivo: Solo Comunidad vs Comunidad + Feed
   Widget _buildDestinationSelector(
     AppColors colors,
     CommunityCategoryStyle catStyle,
@@ -694,7 +679,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
     );
   }
 
-  /// Acordeón de normas de la comunidad
   Widget _buildRulesAccordion(AppColors colors, bool isDark) {
     return Container(
       decoration: BoxDecoration(
@@ -734,7 +718,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
     );
   }
 
-  /// Cuadro principal de redacción
   Widget _buildEditorBox(AppColors colors) {
     final avatar = widget.currentUser?.avatarUrl ?? '';
     final username = widget.currentUser?.username ?? 'Tú';
@@ -749,7 +732,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Autor info
           Row(
             children: [
               CircleAvatar(
@@ -797,7 +779,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
           ),
           const SizedBox(height: 10),
 
-          // Campo de texto con auto-expand
           TextField(
             controller: _textCtrl,
             focusNode: _focusNode,
@@ -829,7 +810,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
     );
   }
 
-  /// Lista de imágenes adjuntas en miniatura
   Widget _buildImageAttachmentsList(AppColors colors, bool isDark) {
     return SizedBox(
       height: 96,
@@ -874,7 +854,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
     );
   }
 
-  /// Editor de encuestas
   Widget _buildPollEditor(AppColors colors, bool isDark) {
     return Container(
       padding: const EdgeInsets.all(12),
@@ -945,7 +924,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
     );
   }
 
-  /// Barra de herramientas (imágenes, encuestas, anónimo)
   Widget _buildToolbar(AppColors colors) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -956,7 +934,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
       ),
       child: Row(
         children: [
-          // Botón agregar imagen
           _ToolbarActionBtn(
             icon: Icons.photo_library_outlined,
             label: _selectedImages.isEmpty
@@ -976,7 +953,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
           ),
           const SizedBox(width: 8),
 
-          // Botón agregar encuesta
           _ToolbarActionBtn(
             icon: Icons.poll_outlined,
             label: 'Encuesta',
@@ -989,7 +965,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
           ),
           const Spacer(),
 
-          // Toggle anónimo rápido
           InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: () {
@@ -1036,7 +1011,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
     );
   }
 
-  /// Botón principal con gradiente y texto contextual
   Widget _buildSubmitButton(
     AppColors colors,
   ) {
@@ -1122,7 +1096,6 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
   }
 }
 
-/// Botón pequeño para la barra de herramientas
 class _ToolbarActionBtn extends StatelessWidget {
   final IconData icon;
   final String label;

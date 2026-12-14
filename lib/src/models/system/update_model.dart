@@ -102,8 +102,6 @@ class UpdateModel {
     required String remoteVersion,
     required int remoteBuild,
   }) {
-    // Android package installation is governed by versionCode. A newer
-    // versionName with a lower/equal build number is not installable.
     if (remoteBuild > 0 && currentBuild > 0) return remoteBuild > currentBuild;
     return compareSemver(remoteVersion, currentVersion) > 0;
   }

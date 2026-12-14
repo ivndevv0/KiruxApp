@@ -3,12 +3,10 @@ import 'package:flutter/foundation.dart';
 class AppConfig {
   AppConfig._();
 
-  // Backend principal en el servidor Pterodactyl kirux-backend+db.
   static const String _prodBackendUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'https://node1.flamehosting.es/kirux',
   );
-  // Alias HTTPS que ahora sirve los releases del servidor activo.
   static const String updateDownloadBaseUrl = String.fromEnvironment(
     'UPDATE_DOWNLOAD_BASE_URL',
     defaultValue: 'https://updates.kirux.eu/kirux',

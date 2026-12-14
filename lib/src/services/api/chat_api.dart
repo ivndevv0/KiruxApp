@@ -183,8 +183,6 @@ class ChatApi {
           debugPrint('Error parsing conversation item: $e');
         }
       }
-      // Empty is an authoritative server response too: clear deleted DMs from
-      // the cache so a later offline fallback cannot resurrect them.
       unawaited(saveDmsToCache(userId, rawList));
       return items;
     } catch (e) {
@@ -678,8 +676,6 @@ class ChatApi {
     }
   }
 
-  /// Acepta una solicitud de mensaje directo pendiente.
-  /// POST /api/dms/accept { conversationId }
   static Future<bool> acceptDmRequest(String conversationId) async {
     final headers = await ApiClient.authHeaders();
     final resp = await http
@@ -696,8 +692,6 @@ class ChatApi {
     return true;
   }
 
-  /// Rechaza una solicitud de mensaje directo pendiente.
-  /// POST /api/dms/reject { conversationId }
   static Future<bool> rejectDmRequest(String conversationId) async {
     final headers = await ApiClient.authHeaders();
     final resp = await http

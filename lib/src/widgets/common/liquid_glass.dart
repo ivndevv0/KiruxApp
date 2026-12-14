@@ -6,12 +6,6 @@ import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
 import '../../theme/app_theme.dart';
 
-/// Superficie Liquid Glass reutilizable.
-///
-/// En iOS 26+ usa `UIGlassEffect` nativo mediante el platform view `kirux/glass`
-/// (con fallback a `UIBlurEffect` en iOS < 26 y a color sólido cuando
-/// `isReduceTransparencyEnabled` está activo). En otras plataformas usa
-/// `BackdropFilter`.
 class LiquidGlassSurface extends StatelessWidget {
   final Widget child;
   final double borderRadius;
@@ -111,7 +105,6 @@ class LiquidGlassSurface extends StatelessWidget {
   }
 }
 
-/// Cápsula / píldora Liquid Glass con estado activo opcional.
 class LiquidGlassPill extends StatelessWidget {
   final Widget child;
   final VoidCallback? onTap;

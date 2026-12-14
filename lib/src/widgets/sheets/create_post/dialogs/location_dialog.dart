@@ -79,7 +79,7 @@ Future<String?> showCreatePostLocationDialog(
         if (currentLocation != null)
           TextButton(
             onPressed: () {
-              Navigator.pop(ctx, ''); // Empty string signals removal
+              Navigator.pop(ctx, '');
             },
             child: const Text('Quitar', style: TextStyle(color: Colors.redAccent)),
           ),

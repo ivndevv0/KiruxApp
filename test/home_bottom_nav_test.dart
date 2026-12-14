@@ -27,7 +27,6 @@ void main() {
     await tester.pump();
 
     final navRect = tester.getRect(find.byType(HomeBottomNav));
-    // Must be positioned at bottom of the screen (y > 700 for 844h screen)
     expect(navRect.top, greaterThan(700.0));
     expect(navRect.bottom, equals(844.0));
     expect(navRect.height, lessThan(100.0));

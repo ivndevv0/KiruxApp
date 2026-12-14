@@ -10,11 +10,8 @@ import '../../theme/app_theme.dart';
 import '../stickers/sticker_creator_screen.dart';
 import '../../services/system/app_refresh_service.dart';
 
-// ChatScreen y hojas de diálogo viven en chat_screen.dart — re-exportados aquí
-// para que el resto del árbol no necesite cambiar sus imports.
 export 'chat_screen.dart' show ChatScreen, CreateGroupSheet, NewDmSheet;
 
-// También importamos para poder usar las clases dentro de dms_screen.dart
 import 'chat_screen.dart' show ChatScreen, CreateGroupSheet;
 
 class DmsScreen extends StatefulWidget {
@@ -856,8 +853,6 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Avatar de la conversación con anillo de no leído y respaldo de inicial
-  /// cuando la imagen no existe o falla al cargar (antes quedaba en blanco).
   Widget _buildConversationAvatar(ConversationModel conv, AppColors colors) {
     final fallback = Container(
       color: conv.isGroup

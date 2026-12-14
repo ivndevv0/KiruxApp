@@ -419,13 +419,11 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       return;
     }
 
-    // Si es el dueño, abre el panel de gestión
     if (_isOwner) {
       _openManageCommunitySheet();
       return;
     }
 
-    // Si ya es miembro, pedir confirmación antes de salir
     if (_comm.isMember) {
       final confirm = await showDialog<bool>(
         context: context,
@@ -561,7 +559,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ),
               child: Column(
                 children: [
-                  // Handle
                   Container(
                     margin: const EdgeInsets.only(top: 12, bottom: 8),
                     width: 40,
@@ -571,7 +568,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  // Header
                   Padding(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -599,7 +595,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                     child: ListView(
                       padding: const EdgeInsets.all(20),
                       children: [
-                        // Nombre
                         TextField(
                           controller: nameCtrl,
                           decoration: InputDecoration(
@@ -612,7 +607,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         ),
                         const SizedBox(height: 14),
 
-                        // Categoría
                         DropdownButtonFormField<String>(
                           initialValue: CommunityCategoryStyle.all
                                   .any((c) => c.id == selectedCategory)
@@ -650,7 +644,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         ),
                         const SizedBox(height: 14),
 
-                        // Descripción
                         TextField(
                           controller: descCtrl,
                           minLines: 2,
@@ -668,7 +661,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         ),
                         const SizedBox(height: 14),
 
-                        // Normas
                         TextField(
                           controller: rulesCtrl,
                           minLines: 3,
@@ -686,7 +678,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         ),
                         const SizedBox(height: 14),
 
-                        // Banner & Avatar upload buttons
                         Row(
                           children: [
                             Expanded(
@@ -815,7 +806,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         ),
                         const SizedBox(height: 14),
 
-                        // Switch privada
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
                           title: const Text('Comunidad Privada',
@@ -862,7 +852,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         ),
                         const SizedBox(height: 24),
 
-                        // Botón Guardar
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton(
@@ -906,8 +895,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                                     setModalState(() => isSaving = false);
                                     if (!mounted) return;
                                     if (updated != null) {
-                                      // Ignore any older initial/refresh request so
-                                      // it cannot restore stale feature flags.
                                       _communityLoadGeneration++;
                                       setState(() {
                                         _comm = updated;
@@ -944,7 +931,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         ),
                         const SizedBox(height: 16),
 
-                        // Eliminar comunidad (Owner)
                         if (_isOwner) ...[
                           Center(
                             child: TextButton.icon(
@@ -1549,7 +1535,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 background: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // Banner Image or Gradient
                     if (bannerUrl.isNotEmpty)
                       Image.network(
                         bannerUrl,
@@ -1587,7 +1572,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         ),
                       ),
 
-                    // Dark gradient overlays
                     Container(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -1607,18 +1591,15 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ),
             ),
 
-            // Info Header Card
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Avatar & Join/Action Button
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        // Avatar
                         Container(
                           width: 76,
                           height: 76,
@@ -1654,7 +1635,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         ),
                         const Spacer(),
 
-                        // Button row: Publish & Join
                         Row(
                           children: [
                             if (_isMember) ...[
@@ -1755,7 +1735,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                     ),
                     const SizedBox(height: 12),
 
-                    // Nombre y Badges
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
@@ -1829,7 +1808,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                     ),
                     const SizedBox(height: 4),
 
-                    // Slug
                     Text(
                       'c/${_comm.slug}',
                       style: TextStyle(
@@ -1840,7 +1818,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                     ),
                     const SizedBox(height: 8),
 
-                    // Descripción
                     if (_comm.description.isNotEmpty)
                       Text(
                         _comm.description,
@@ -1851,7 +1828,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       ),
                     const SizedBox(height: 10),
 
-                    // Estadísticas y Creador
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -1904,7 +1880,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ),
             ),
 
-            // Tab bar adherente moderna estilo pill
             SliverPersistentHeader(
               pinned: true,
               delegate: _SliverTabBarDelegate(
@@ -2353,7 +2328,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ),
             ),
           ),
-        // Buscador de miembros
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: TextField(
@@ -2550,7 +2524,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // Badge de rol
                           Semantics(
                             label: 'Rol: $roleLabel',
                             child: Tooltip(
@@ -2583,7 +2556,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                             ),
                           ),
 
-                          // Menú de gestión para admins/owners
                           if (_canModerateMembers &&
                               _canModerateTarget(m) &&
                               !isTargetOwner &&
@@ -2648,7 +2620,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        // Tarjeta Normas
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -2730,7 +2701,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         ),
         const SizedBox(height: 14),
 
-        // Tarjeta Detalles
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(

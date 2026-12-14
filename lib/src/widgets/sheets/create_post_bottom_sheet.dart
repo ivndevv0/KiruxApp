@@ -14,7 +14,6 @@ import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
 import '../../services/offline/bluetooth_offline_service.dart';
 import '../dialogs/card_image_cropper_dialog.dart';
-// --- Sub-módulos extraídos del create post ---
 import 'create_post/constants/create_post_constants.dart';
 import 'create_post/components/character_ring.dart';
 import 'create_post/dialogs/location_dialog.dart';
@@ -108,7 +107,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
   bool _showThemeStrip = false;
   String? _selectedStickerUrl;
 
-  // Constantes movidas a create_post/constants/create_post_constants.dart
 
   late AnimationController _animCtrl;
   late Animation<double> _fadeAnim;
@@ -528,8 +526,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
     }
   }
 
-  // ─── Creative Tools Dropdown ─────────────────────────────────────────────
-  // Delegado a: create_post/dialogs/creative_tools_sheet.dart
   void _showCreativeToolsDropdown() {
     showCreatePostCreativeToolsSheet(
       context,
@@ -583,8 +579,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
     );
   }
 
-  // ─── Festive Card Picker ──────────────────────────────────────────────────
-  // Delegado a: create_post/dialogs/festive_card_picker_sheet.dart
   void _showFestiveCardPicker() {
     showCreatePostFestiveCardPicker(
       context,
@@ -607,8 +601,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
     );
   }
 
-  // ─── Sticker Picker ───────────────────────────────────────────────────────
-  // Delegado a: create_post/dialogs/sticker_picker_sheet.dart
   void _showStickerPicker() {
     showCreatePostStickerPicker(context, currentStickerUrl: _selectedStickerUrl)
         .then((result) {
@@ -618,8 +610,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
     });
   }
 
-  // ─── Feelings Picker ──────────────────────────────────────────────────────
-  // Delegado a: create_post/dialogs/feelings_picker_sheet.dart
   void _showFeelingsPicker() {
     showCreatePostFeelingsPicker(context, currentFeeling: _selectedFeeling)
         .then((result) {
@@ -630,8 +620,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
     });
   }
 
-  // ─── Location Dialog ──────────────────────────────────────────────────────
-  // Delegado a: create_post/dialogs/location_dialog.dart
   void _showLocationDialog() {
     showCreatePostLocationDialog(context, currentLocation: _selectedLocation)
         .then((result) {
@@ -642,8 +630,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
     });
   }
 
-  // ─── Music Dialog ─────────────────────────────────────────────────────────
-  // Delegado a: create_post/dialogs/music_dialog.dart
   void _showMusicDialog() {
     showCreatePostMusicDialog(context, currentMusic: _selectedMusic)
         .then((result) {
@@ -654,8 +640,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
     });
   }
 
-  // ─── Code Snippet Dialog ──────────────────────────────────────────────────
-  // Delegado a: create_post/dialogs/code_snippet_dialog.dart
   void _showCodeSnippetDialog() {
     showCreatePostCodeSnippetDialog(context).then((snippet) {
       if (snippet != null && snippet.isNotEmpty) {

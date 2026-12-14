@@ -1,4 +1,3 @@
-/// Miembro de una comunidad (usado en listas y controles de moderación).
 bool _communityJsonBool(dynamic value) {
   if (value is bool) return value;
   if (value is num) return value != 0;
@@ -37,7 +36,6 @@ class CommunityMemberModel {
     return r.isEmpty ? 'member' : r;
   }
 
-  /// Etiqueta legible del rol dentro de la comunidad.
   String get displayRole {
     switch (normalizedRole) {
       case 'owner':
@@ -103,7 +101,6 @@ class CommunityModel {
   String get displayName => name;
   String get iconUrl => avatarUrl ?? '';
 
-  /// Normaliza los roles que puede devolver el backend.
   String get normalizedRole {
     if (isOwner) return 'owner';
     final r = (userRole ?? '').toLowerCase().trim();
@@ -117,7 +114,6 @@ class CommunityModel {
   bool get canModerate =>
       canManage || normalizedRole == 'moderator' || normalizedRole == 'mod';
 
-  /// Etiqueta legible del rol actual del usuario en la comunidad.
   String get roleLabel {
     switch (normalizedRole) {
       case 'owner':

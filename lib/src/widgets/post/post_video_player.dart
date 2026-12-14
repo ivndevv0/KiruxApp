@@ -909,9 +909,6 @@ class _FullscreenVideoFeedViewerState extends State<FullscreenVideoFeedViewer>
     _showLikeAnimation();
     try {
       if (clip.id == widget.postId) {
-        // The parent callback owns the optimistic post state. If it is null,
-        // the original post is already liked; never fall through to a toggle
-        // request that would unlike it on a double tap.
         widget.onDoubleTapLike?.call();
       } else {
         await ApiService.toggleLike(clip.id);
