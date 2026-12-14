@@ -188,7 +188,7 @@ class AuthService extends ChangeNotifier {
     _disconnectRealtime?.call();
     await PushNotificationService.onUserLoggedOut();
     try {
-      await AuthApi.logoutRemote();
+      await AuthApi.logoutRemote().timeout(const Duration(seconds: 3));
     } catch (_) {}
     await _clearSession();
     if (currentId != null) {
@@ -201,7 +201,7 @@ class AuthService extends ChangeNotifier {
     _disconnectRealtime?.call();
     await PushNotificationService.onUserLoggedOut();
     try {
-      await AuthApi.logoutRemote();
+      await AuthApi.logoutRemote().timeout(const Duration(seconds: 3));
     } catch (_) {}
     await _clearSession();
     notifyListeners();
@@ -275,13 +275,14 @@ class AuthService extends ChangeNotifier {
   static Future<void> handleUnauthorized() {
     final inst = _instance;
     if (inst == null || inst._session == null) return Future.value();
+    if (_unauthorizedRecovery != null) return _unauthorizedRecovery!;
     final now = DateTime.now();
     if (_lastUnauthorizedAt != null &&
         now.difference(_lastUnauthorizedAt!) < const Duration(seconds: 10)) {
-      return _unauthorizedRecovery ?? Future.value();
+      return Future.value();
     }
     _lastUnauthorizedAt = now;
-    return _unauthorizedRecovery ??=
+    return _unauthorizedRecovery =
         inst._recoverFromUnauthorized().whenComplete(() {
       _unauthorizedRecovery = null;
     });
@@ -290,6 +291,7 @@ class AuthService extends ChangeNotifier {
   Future<void> _recoverFromUnauthorized() async {
     final outcome = await TokenRefresher.refresh();
     if (outcome == SessionOutcome.authenticated) {
+      _lastUnauthorizedAt = null;
       _session = await AuthSessionStore.readSession();
       notifyListeners();
       return;

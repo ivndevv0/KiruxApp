@@ -152,7 +152,9 @@ class ChatApi {
           .timeout(const Duration(seconds: 15));
       ApiClient.checkUnauthorized(resp);
       if (resp.statusCode != 200) {
-        debugPrint('getConversations HTTP ${resp.statusCode}: ${resp.body}');
+        if (kDebugMode) {
+          debugPrint('getConversations HTTP ${resp.statusCode}');
+        }
         final cached = await getCachedConversations(userId);
         if (cached.isNotEmpty) return cached;
         return [];

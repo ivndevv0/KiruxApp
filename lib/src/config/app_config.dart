@@ -18,12 +18,12 @@ class AppConfig {
   static const String _devBackendUrl = 'http://192.168.1.25:3002';
 
   static String get backendUrl {
-    if (_useDevUrl) return _devBackendUrl;
+    if (_useDevUrl && kDebugMode) return _devBackendUrl;
     return _prodBackendUrl;
   }
 
   static String get baseUrl {
-    if (_useDevUrl) return _devBackendUrl;
+    if (_useDevUrl && kDebugMode) return _devBackendUrl;
     if (kIsWeb) return Uri.base.origin;
     return _prodBackendUrl;
   }

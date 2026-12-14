@@ -29,6 +29,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
   int _balance = 0;
   int _tab = 0;
   String _category = 'all';
+  String _searchQuery = '';
   String? _busyItem;
   bool _saving = false;
   bool _loading = true;
@@ -206,9 +207,18 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
     return Scaffold(
       backgroundColor: colors.bg,
       appBar: AppBar(
-        title: const Text('Esmeraldas'),
+        title: Text(
+          'Tienda Kirux',
+          style: TextStyle(
+            color: colors.text,
+            fontWeight: FontWeight.w800,
+            fontSize: 22,
+            letterSpacing: -0.4,
+          ),
+        ),
         backgroundColor: colors.surface,
         foregroundColor: colors.text,
+        elevation: 0,
         actions: [
           IconButton(
             tooltip: 'Actualizar tienda',
@@ -227,6 +237,35 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                   child: CustomScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                          child: TextField(
+                            onChanged: (v) =>
+                                setState(() => _searchQuery = v.trim()),
+                            style: TextStyle(color: colors.text, fontSize: 14),
+                            decoration: InputDecoration(
+                              hintText: 'Buscar en la tienda...',
+                              hintStyle: TextStyle(color: colors.subtext),
+                              prefixIcon: Icon(Icons.search_rounded,
+                                  color: colors.subtext, size: 20),
+                              filled: true,
+                              fillColor: colors.card,
+                              isDense: true,
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 11),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(color: colors.border),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                borderSide: BorderSide(color: colors.border),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                       SliverToBoxAdapter(child: _walletCard(colors)),
                       if (_tab == 0)
                         SliverToBoxAdapter(child: _newsCard(colors)),
@@ -395,9 +434,14 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
   }
 
   List<Widget> _catalogSlivers(AppColors colors) {
-    final visible = _catalog
-        .where((item) => _category == 'all' || item['category'] == _category)
-        .toList();
+    final query = _searchQuery.toLowerCase();
+    final visible = _catalog.where((item) {
+      if (_category != 'all' && item['category'] != _category) return false;
+      if (query.isEmpty) return true;
+      final name = (item['name'] ?? '').toString().toLowerCase();
+      final desc = (item['description'] ?? '').toString().toLowerCase();
+      return name.contains(query) || desc.contains(query);
+    }).toList();
     final width = MediaQuery.sizeOf(context).width;
     final columns = width >= 760 ? 3 : 2;
     return [

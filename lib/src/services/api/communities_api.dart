@@ -643,7 +643,9 @@ class CommunitiesApi {
           .timeout(const Duration(seconds: 12));
       ApiClient.checkUnauthorized(resp);
       if (resp.statusCode == 200) return true;
-      debugPrint('deleteCommunity rejected (${resp.statusCode}): ${resp.body}');
+      if (kDebugMode) {
+        debugPrint('deleteCommunity rejected (${resp.statusCode})');
+      }
     } catch (e) {
       debugPrint('deleteCommunity failed: $e');
     }

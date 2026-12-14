@@ -23,6 +23,7 @@ import '../../services/system/app_refresh_service.dart';
 import '../../utils/url_helper.dart';
 import '../../widgets/dialogs/profile_media_cropper_dialog.dart';
 import '../chat/chat_screen.dart';
+import '../notifications/notifications_screen.dart';
 import '../search/search_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -1518,23 +1519,97 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   if (isOwn) ...[
                     const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: _editProfile,
-                        icon: const Icon(Icons.edit_rounded, size: 18),
-                        label: const Text('Editar perfil'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: colors.primary,
-                          foregroundColor: colors.onPrimary,
-                          minimumSize: const Size.fromHeight(48),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 5,
+                          child: FilledButton.icon(
+                            onPressed: _editProfile,
+                            icon: const Icon(Icons.edit_rounded, size: 17),
+                            label: const Text(
+                              'Editar perfil',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: colors.primary,
+                              foregroundColor: colors.onPrimary,
+                              minimumSize: const Size.fromHeight(44),
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 10),
+                            ),
                           ),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          flex: 4,
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              final handle = user.username;
+                              SharePlus.instance.share(
+                                ShareParams(
+                                  text:
+                                      'Mira el perfil de @$handle en Kirux: https://kirux.eu/@$handle',
+                                ),
+                              );
+                            },
+                            icon: Icon(Icons.ios_share_rounded,
+                                size: 17, color: textColor),
+                            label: Text(
+                              'Compartir',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: textColor,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor:
+                                  colors.card.withValues(alpha: 0.7),
+                              side: BorderSide(color: colors.border),
+                              minimumSize: const Size.fromHeight(44),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 10),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const NotificationsScreen(),
+                              ),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor:
+                                  colors.card.withValues(alpha: 0.7),
+                              side: BorderSide(color: colors.border),
+                              padding: EdgeInsets.zero,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.notifications_none_rounded,
+                              size: 20,
+                              color: textColor,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                   if (!isOwn) ...[
@@ -2196,8 +2271,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ),
                                       const SizedBox(width: 8),
                                       _profileFilterChip(
+                                        'respuestas',
+                                        'Respuestas',
+                                        Icons.chat_bubble_outline_rounded,
+                                        colors,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      _profileFilterChip(
                                         'virales',
-                                        'Populares',
+                                        'Destacados',
                                         Icons.trending_up_rounded,
                                         colors,
                                       ),

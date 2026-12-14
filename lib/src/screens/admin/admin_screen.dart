@@ -15,10 +15,10 @@ import 'tabs/admin_logs_tab.dart';
 import 'tabs/admin_config_tab.dart';
 import 'tabs/admin_anonymous_tab.dart';
 
-const _bg = Color(0xFF0A0E17);
-const _surface = Color(0xFF131B2A);
-const _text = Color(0xFFF1F5F9);
-const _sub = Color(0xFF94A3B8);
+const _bg = Color(0xFF050706);
+const _surface = Color(0xFF0D1411);
+const _text = Color(0xFFF2F5F3);
+const _sub = Color(0xFF8C9A91);
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -297,41 +297,49 @@ class _AdminScreenState extends State<AdminScreen>
               const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            const Text('Panel Staff',
+            const Flexible(
+              child: Text(
+                'Panel de Administración',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    color: _text, fontWeight: FontWeight.w900, fontSize: 17)),
-            Text(role.title,
-                style: TextStyle(
-                    color: role.color,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600)),
-          ],
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 14),
-            child: Center(
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: role.color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: role.color.withValues(alpha: 0.4)),
-                ),
-                child: Text(
-                  role.label,
-                  style: TextStyle(
-                      color: role.color,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5),
+                  color: _text,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 17,
+                  letterSpacing: -0.3,
                 ),
               ),
             ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppTheme.primaryColor,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                role.label,
+                style: const TextStyle(
+                  color: Color(0xFF05120A),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Configuración del sistema',
+            icon: const Icon(Icons.settings_outlined, color: _sub, size: 22),
+            onPressed: () {
+              final groups = _availableGroups(role);
+              if (groups.any((g) => g.id == 'sistema')) {
+                _selectGroup('sistema', role);
+              }
+            },
           ),
         ],
         bottom: PreferredSize(

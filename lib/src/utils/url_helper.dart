@@ -161,19 +161,30 @@ class UrlHelper {
     return await openUrl(target);
   }
 
+  static const Set<String> _allowedSchemes = {'https', 'http', 'mailto'};
+
   static Future<bool> openUrl(String url) async {
     final cleanUrl = url.trim();
     if (cleanUrl.isEmpty) return false;
 
     try {
-      final uri = Uri.parse(cleanUrl);
+      final uri = Uri.tryParse(cleanUrl);
+      if (uri == null || !_allowedSchemes.contains(uri.scheme.toLowerCase())) {
+        if (kDebugMode) {
+          debugPrint('[UrlHelper] Blocked unsupported URI scheme');
+        }
+        return false;
+      }
+      if ((uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isEmpty) {
+        return false;
+      }
 
       try {
         if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
           return true;
         }
       } catch (e) {
-        debugPrint('[UrlHelper] externalApplication failed: $e');
+        if (kDebugMode) debugPrint('[UrlHelper] externalApplication failed: $e');
       }
 
       try {
@@ -181,7 +192,7 @@ class UrlHelper {
           return true;
         }
       } catch (e) {
-        debugPrint('[UrlHelper] platformDefault failed: $e');
+        if (kDebugMode) debugPrint('[UrlHelper] platformDefault failed: $e');
       }
 
       try {
@@ -189,10 +200,10 @@ class UrlHelper {
           return true;
         }
       } catch (e) {
-        debugPrint('[UrlHelper] inAppWebView failed: $e');
+        if (kDebugMode) debugPrint('[UrlHelper] inAppWebView failed: $e');
       }
     } catch (e) {
-      debugPrint('[UrlHelper] parse/launch failed for $cleanUrl: $e');
+      if (kDebugMode) debugPrint('[UrlHelper] parse/launch failed: $e');
     }
     return false;
   }

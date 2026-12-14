@@ -871,7 +871,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                         )
                       : null,
                   filled: true,
-                  fillColor: colors.cardElevated,
+                  fillColor: colors.card,
                   contentPadding:
                       const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
                   border: OutlineInputBorder(
@@ -880,8 +880,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(18),
-                    borderSide:
-                        BorderSide(color: colors.border.withValues(alpha: 0.6)),
+                    borderSide: BorderSide(color: colors.border),
                   ),
                 ),
               ),
@@ -1159,16 +1158,10 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: colors.cardElevated,
+        color: colors.card,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: colors.border.withValues(alpha: 0.7)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(color: colors.border),
+        boxShadow: colors.cardShadow,
       ),
       child: Material(
         color: Colors.transparent,

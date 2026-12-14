@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../models/user/user_model.dart';
 import '../../../theme/app_theme.dart';
 
-const _surface = Color(0xFF131B2A);
-const _text = Color(0xFFF1F5F9);
-const _sub = Color(0xFF94A3B8);
+const _surface = Color(0xFF0D1411);
+const _text = Color(0xFFF2F5F3);
+const _sub = Color(0xFF8C9A91);
 
 class AdminStatsTab extends StatelessWidget {
   final Map<String, dynamic> stats;

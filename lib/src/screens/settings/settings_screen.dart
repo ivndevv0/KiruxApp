@@ -905,9 +905,12 @@ class _SettingsScreenState extends State<SettingsScreen>
             icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor),
             onPressed: () => Navigator.pop(context),
           ),
-          title: Text('Configuración',
+          title: Text('Ajustes y Privacidad',
               style: TextStyle(
-                  fontWeight: FontWeight.w800, fontSize: 20, color: textColor)),
+                  fontWeight: FontWeight.w800,
+                  fontSize: 20,
+                  letterSpacing: -0.3,
+                  color: textColor)),
           actions: [
             if (_isSaving)
               Padding(

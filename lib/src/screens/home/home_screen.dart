@@ -30,6 +30,7 @@ import '../../widgets/dialogs/offline_minigame_dialog.dart';
 import '../community/communities_screen.dart';
 import 'feature_tour_screen.dart';
 import '../../widgets/navigation/home_bottom_nav.dart';
+import '../../widgets/navigation/kirux_drawer.dart';
 import '../../widgets/common/user_avatar.dart';
 import '../../utils/url_helper.dart';
 
@@ -66,34 +67,12 @@ class _HomeScreenState extends State<HomeScreen>
   UserModel? _currentUser;
   String? _activeUserId;
   late final TabController _modeTabCtrl;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final ScrollController _feedScrollCtrl = ScrollController();
   final TextEditingController _repostController = TextEditingController();
   bool _dismissedEmailNotice = false;
   List<Map<String, dynamic>> _activeAds = [];
   Timer? _maintenanceTimer;
-
-  static const _filters = <Map<String, dynamic>>[
-    {
-      'label': 'Para Ti',
-      'value': 'algoritmo',
-      'icon': Icons.auto_awesome_rounded,
-    },
-    {
-      'label': 'Siguiendo',
-      'value': 'siguiendo',
-      'icon': Icons.people_alt_rounded,
-    },
-    {
-      'label': 'Recientes',
-      'value': 'recientes',
-      'icon': Icons.access_time_rounded,
-    },
-    {
-      'label': 'Populares',
-      'value': 'populares',
-      'icon': Icons.trending_up_rounded,
-    },
-  ];
 
   @override
   void initState() {
@@ -845,8 +824,14 @@ class _HomeScreenState extends State<HomeScreen>
         }
       },
       child: Scaffold(
+        key: _scaffoldKey,
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         extendBody: true,
+        drawer: KiruxDrawer(
+          currentUser: _currentUser,
+          onProfileTap: () => setState(() => _currentIndex = 4),
+          onCommunitiesTap: () => setState(() => _currentIndex = 3),
+        ),
         // La barra inferior y el body deben quedar anclados aunque el sistema
         // reporte insets de teclado residuales ("teclados fantasmas" que deja
         // el modo immersiveSticky): evita que la BottomNav flote a media
@@ -868,7 +853,7 @@ class _HomeScreenState extends State<HomeScreen>
               key: ValueKey('profile_${activeId ?? "anon"}'),
               userId: activeId,
               isMainTab: true,
-              onBackToHome: () => setState(() => _currentIndex == 0),
+              onBackToHome: () => setState(() => _currentIndex = 0),
             ),
           ],
         ),
@@ -974,6 +959,86 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
+  Future<void> _selectFeedPill({
+    required String mode,
+    required String filter,
+  }) async {
+    if (_currentMode == mode && _currentFilter == filter) return;
+    setState(() {
+      _currentMode = mode;
+      _currentFilter = filter;
+    });
+    final targetTab = mode == 'anonimos' ? 1 : 0;
+    if (_modeTabCtrl.index != targetTab) {
+      _modeTabCtrl.index = targetTab;
+    }
+    final cached = await ApiService.getCachedFeed(
+      mode: mode,
+      filter: filter,
+    );
+    if (mounted && cached.isNotEmpty && _posts.isEmpty) {
+      setState(() {
+        _posts = cached;
+        _loadedFeedPostIds
+          ..clear()
+          ..addAll(cached.map((post) => post.id));
+      });
+    }
+    unawaited(_loadFeed(refresh: true));
+  }
+
+  Widget _buildFeedPill({
+    required AppColors colors,
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        label: label,
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? colors.primary
+                  : colors.card.withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: isSelected
+                    ? colors.primary
+                    : colors.border,
+                width: 1,
+              ),
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: colors.primary.withValues(alpha: 0.28),
+                        blurRadius: 12,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? colors.onPrimary : colors.subtext,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildFeedPage() {
     final colors = AppColors.of(context);
     final appBarBg = colors.surface;
@@ -987,28 +1052,56 @@ class _HomeScreenState extends State<HomeScreen>
           SliverAppBar(
             floating: true,
             snap: true,
-            backgroundColor: appBarBg,
+            backgroundColor: appBarBg.withValues(alpha: 0.92),
             elevation: 0,
-            surfaceTintColor: appBarBg,
-            titleSpacing: 16,
-            title: Row(
-              children: [
-                GestureDetector(
-                  onTap: () => UpdateService.showVersionBottomSheet(context),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.asset(
-                      'assets/images/favicon.png',
-                      width: 30,
-                      height: 30,
-                      fit: BoxFit.cover,
-                    ),
+            surfaceTintColor: Colors.transparent,
+            centerTitle: true,
+            leadingWidth: 56,
+            leading: Center(
+              child: GestureDetector(
+                onTap: () => _scaffoldKey.currentState?.openDrawer(),
+                child: UserAvatar(
+                  imageUrl: _currentUser?.avatarUrl ??
+                      context.read<AuthService>().user?['avatar_url']?.toString(),
+                  username: _currentUser?.username ??
+                      context.read<AuthService>().user?['username']?.toString(),
+                  radius: 17,
+                  border: Border.all(
+                    color: colors.primary.withValues(alpha: 0.55),
+                    width: 1.5,
                   ),
                 ),
-                const SizedBox(width: 8),
-                GestureDetector(
-                  onTap: () => UpdateService.showVersionBottomSheet(context),
-                  child: Text(
+              ),
+            ),
+            title: GestureDetector(
+              onTap: () => UpdateService.showVersionBottomSheet(context),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: colors.primary,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: colors.primary.withValues(alpha: 0.35),
+                          blurRadius: 10,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    padding: const EdgeInsets.all(4),
+                    child: ClipOval(
+                      child: Image.asset(
+                        'assets/images/favicon.png',
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
                     'Kirux',
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
@@ -1017,8 +1110,8 @@ class _HomeScreenState extends State<HomeScreen>
                       fontSize: 20,
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             actions: [
               if (_isOfflineMode)
@@ -1034,8 +1127,8 @@ class _HomeScreenState extends State<HomeScreen>
               IconButton(
                 icon: Icon(
                   Icons.search_rounded,
-                  color: colors.subtext,
-                  size: 22,
+                  color: colors.text,
+                  size: 23,
                 ),
                 tooltip: 'Buscar',
                 onPressed: () => Navigator.push(
@@ -1046,9 +1139,9 @@ class _HomeScreenState extends State<HomeScreen>
               NotificationBadge(
                 child: IconButton(
                   icon: Icon(
-                    Icons.notifications_outlined,
-                    color: colors.subtext,
-                    size: 22,
+                    Icons.notifications_none_rounded,
+                    color: colors.text,
+                    size: 23,
                   ),
                   onPressed: () => Navigator.push(
                     context,
@@ -1058,182 +1151,78 @@ class _HomeScreenState extends State<HomeScreen>
                   ),
                 ),
               ),
-              const SizedBox(width: 4),
+              const SizedBox(width: 6),
             ],
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(48),
-              child: Container(
-                color: appBarBg,
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: SizedBox(
-                  height: 40,
-                  child: TabBar(
-                    controller: _modeTabCtrl,
-                    labelColor: colors.text,
-                    unselectedLabelColor: colors.subtext,
-                    labelStyle: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
-                    ),
-                    unselectedLabelStyle: const TextStyle(
-                      fontWeight: FontWeight.w500,
-                      fontSize: 12.5,
-                    ),
-                    indicator: UnderlineTabIndicator(
-                      borderSide: BorderSide(
-                        width: 2,
-                        color: colors.isDark
-                            ? colors.primaryLight
-                            : colors.primaryDark,
-                      ),
-                    ),
-                    indicatorSize: TabBarIndicatorSize.label,
-                    indicatorPadding: EdgeInsets.zero,
-                    dividerColor: Colors.transparent,
-                    tabs: const [
-                      Tab(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.public_rounded, size: 14),
-                            SizedBox(width: 5),
-                            Text('Público'),
-                          ],
-                        ),
-                      ),
-                      Tab(
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.masks_rounded, size: 14),
-                            SizedBox(width: 5),
-                            Text('Anónimos'),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
           ),
 
-          // Filter chips row
+          // Filter pills row (Para ti, Siguiendo, Público, Anónimos, Populares)
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 2),
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
               child: Row(
                 children: [
-                  const ActivityStreakWidget(compact: true),
-                  const SizedBox(width: 8),
                   Expanded(
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       physics: const BouncingScrollPhysics(),
                       child: Row(
-                        children: _filters.map((f) {
-                          final val = f['value'] as String;
-                          final label = f['label'] as String;
-                          final isSel = _currentFilter == val;
-                          final chipForeground = isSel
-                              ? colors.onPrimary
-                              : colors.subtext;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: Semantics(
-                              button: true,
-                              selected: isSel,
-                              label: label,
-                              child: Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(20),
-                                  onTap: () async {
-                                    if (_currentFilter == val) return;
-                                    setState(() => _currentFilter = val);
-                                    final cached =
-                                        await ApiService.getCachedFeed(
-                                          mode: _currentMode,
-                                          filter: val,
-                                        );
-                                    if (mounted &&
-                                        cached.isNotEmpty &&
-                                        _posts.isEmpty) {
-                                      setState(() {
-                                        _posts = cached;
-                                        _loadedFeedPostIds
-                                          ..clear()
-                                          ..addAll(
-                                            cached.map((post) => post.id),
-                                          );
-                                      });
-                                    }
-                                    _loadFeed(refresh: true);
-                                  },
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 180),
-                                    constraints: const BoxConstraints(
-                                      minHeight: 44,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 11,
-                                      vertical: 7,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isSel
-                                          ? colors.primary
-                                          : colors.card.withValues(alpha: 0.55),
-                                      borderRadius: BorderRadius.circular(20),
-                                      border: Border.all(
-                                        color: isSel
-                                            ? colors.primary
-                                            : colors.border.withValues(
-                                                alpha: 0.7,
-                                              ),
-                                        width: isSel ? 1.2 : 1,
-                                      ),
-                                      boxShadow: isSel
-                                          ? [
-                                              BoxShadow(
-                                                color: colors.primary
-                                                    .withValues(alpha: 0.16),
-                                                blurRadius: 10,
-                                                offset: const Offset(0, 3),
-                                              ),
-                                            ]
-                                          : null,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          f['icon'] as IconData,
-                                          size: 15,
-                                          color: chipForeground,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          label,
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: isSel
-                                                ? FontWeight.w700
-                                                : FontWeight.w500,
-                                            color: chipForeground,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
+                        children: [
+                          _buildFeedPill(
+                            colors: colors,
+                            label: 'Para ti',
+                            isSelected: _currentMode == 'publico' &&
+                                (_currentFilter == 'algoritmo' ||
+                                    _currentFilter == 'recientes'),
+                            onTap: () => _selectFeedPill(
+                              mode: 'publico',
+                              filter: 'algoritmo',
                             ),
-                          );
-                        }).toList(),
+                          ),
+                          _buildFeedPill(
+                            colors: colors,
+                            label: 'Siguiendo',
+                            isSelected: _currentMode == 'publico' &&
+                                _currentFilter == 'siguiendo',
+                            onTap: () => _selectFeedPill(
+                              mode: 'publico',
+                              filter: 'siguiendo',
+                            ),
+                          ),
+                          _buildFeedPill(
+                            colors: colors,
+                            label: 'Público',
+                            isSelected: _currentMode == 'publico' &&
+                                _currentFilter == 'recientes',
+                            onTap: () => _selectFeedPill(
+                              mode: 'publico',
+                              filter: 'recientes',
+                            ),
+                          ),
+                          _buildFeedPill(
+                            colors: colors,
+                            label: 'Anónimos',
+                            isSelected: _currentMode == 'anonimos',
+                            onTap: () => _selectFeedPill(
+                              mode: 'anonimos',
+                              filter: _currentFilter,
+                            ),
+                          ),
+                          _buildFeedPill(
+                            colors: colors,
+                            label: 'Populares',
+                            isSelected: _currentMode == 'publico' &&
+                                _currentFilter == 'populares',
+                            onTap: () => _selectFeedPill(
+                              mode: 'publico',
+                              filter: 'populares',
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                   const SizedBox(width: 4),
+                  const ActivityStreakWidget(compact: true),
                   IconButton(
                     tooltip: 'Actualizar publicaciones',
                     onPressed: _isLoading
@@ -1241,8 +1230,8 @@ class _HomeScreenState extends State<HomeScreen>
                         : () => _loadFeed(refresh: true),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints.tightFor(
-                      width: 44,
-                      height: 44,
+                      width: 36,
+                      height: 36,
                     ),
                     icon: _RefreshSpin(
                       isLoading: _isLoading,
@@ -1253,6 +1242,10 @@ class _HomeScreenState extends State<HomeScreen>
                       ),
                     ),
                   ),
+                ],
+              ),
+            ),
+          ),
                 ],
               ),
             ),
