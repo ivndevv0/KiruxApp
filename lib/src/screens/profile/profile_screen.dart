@@ -1894,66 +1894,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 MaterialPageRoute(builder: (_) => const AdminScreen()),
               ),
             ),
-            PopupMenuButton<String>(
-              icon: Icon(Icons.more_vert_rounded, color: colors.text),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              color: colors.cardElevated,
-              onSelected: (value) {
-                if (value == 'share') {
-                  if (_user != null) {
-                    SharePlus.instance.share(
-                      ShareParams(
-                        text: 'Mira el perfil de @${_user!.username} en Kirux!',
-                      ),
-                    );
-                  }
-                } else if (value == 'block') {
-                  _toggleBlockUser();
-                }
+          if (!isOwn && _user != null) ...[
+            IconButton(
+              tooltip: 'Compartir perfil',
+              icon: Icon(Icons.ios_share_rounded, color: colors.text),
+              onPressed: () {
+                final user = _user!;
+                SharePlus.instance.share(
+                  ShareParams(
+                    text:
+                        'Mira el perfil de @${user.username} en Kirux: https://kirux.eu/@${user.username}',
+                  ),
+                );
               },
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'share',
-                  child: Row(
-                    children: [
-                      Icon(Icons.share_rounded, size: 20, color: colors.text),
-                      const SizedBox(width: 12),
-                      Text(
-                        'Compartir perfil',
-                        style: TextStyle(color: colors.text),
-                      ),
-                    ],
-                  ),
-                ),
-                PopupMenuItem(
-                  value: 'block',
-                  child: Row(
-                    children: [
-                      Icon(
-                        _isBlocked
-                            ? Icons.lock_open_rounded
-                            : Icons.block_rounded,
-                        size: 20,
-                        color:
-                            _isBlocked ? Colors.greenAccent : Colors.redAccent,
-                      ),
-                      const SizedBox(width: 12),
-                      Text(
-                        _isBlocked ? 'Desbloquear usuario' : 'Bloquear usuario',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: _isBlocked
-                              ? Colors.greenAccent
-                              : Colors.redAccent,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
             ),
+            IconButton(
+              tooltip: _isBlocked ? 'Desbloquear usuario' : 'Bloquear usuario',
+              icon: Icon(
+                _isBlocked ? Icons.lock_open_rounded : Icons.block_rounded,
+                color: _isBlocked ? Colors.green : colors.error,
+              ),
+              onPressed: _toggleBlockUser,
+            ),
+          ],
         ],
       ),
       body: _isLoading

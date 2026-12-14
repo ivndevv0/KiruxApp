@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import '../../models/system/update_model.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
@@ -12,8 +13,8 @@ class UpdatePanelScreen extends StatefulWidget {
 }
 
 class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
-  String _currentVersion = '0.3.14';
-  int _currentBuild = 134;
+  String _currentVersion = '0.5.18';
+  int _currentBuild = 6300;
   bool _loading = true;
   bool _checking = true;
   UpdateModel? _updateInfo;
@@ -35,8 +36,8 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
       final info = await UpdateService.getCurrentAppVersion();
       if (mounted) {
         setState(() {
-          _currentVersion = info['version']?.toString() ?? '0.3.16';
-          _currentBuild = (info['build'] as int?) ?? 136;
+          _currentVersion = info['version']?.toString() ?? '0.5.18';
+          _currentBuild = (info['build'] as int?) ?? 6300;
           _loading = false;
         });
       }
@@ -80,6 +81,83 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
     final borderColor = colors.border;
     final textColor = colors.text;
     final subColor = colors.subtext;
+
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      return Scaffold(
+        backgroundColor: bgColor,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Text(
+            'Actualizaciones',
+            style: TextStyle(
+              color: textColor,
+              fontWeight: FontWeight.w800,
+              fontSize: 20,
+            ),
+          ),
+        ),
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Versión instalada',
+                  style: TextStyle(
+                    color: subColor,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _loading
+                      ? 'Cargando...'
+                      : 'Kirux v$_currentVersion (Build $_currentBuild)',
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Para obtener la versión más reciente de Kirux para iPhone, visita kirux.eu.',
+                  style: TextStyle(
+                    color: subColor,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => UrlHelper.openUrl('https://kirux.eu'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text('Ir a kirux.eu'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: bgColor,

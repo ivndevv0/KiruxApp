@@ -1,6 +1,5 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
@@ -31,17 +30,23 @@ class HomeBottomNav extends StatelessWidget {
     final colors = AppColors.of(context);
 
     final isIOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final isWindows =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
     final bottomInset =
         MediaQuery.viewPaddingOf(context).bottom.clamp(0.0, 34.0);
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(8, 0, 8, 2 + bottomInset),
+      padding: isWindows
+          ? EdgeInsets.zero
+          : EdgeInsets.fromLTRB(8, 0, 8, 2 + bottomInset),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(40),
+        borderRadius: BorderRadius.circular(isWindows ? 0 : 40),
         child: Stack(
           children: [
             Positioned.fill(
-              child: isIOS
+              child: isWindows
+                  ? ColoredBox(color: colors.surface)
+                  : isIOS
                   ? UiKitView(
                       key: ValueKey(colors.isDark),
                       viewType: 'kirux/navigation-glass',
@@ -60,13 +65,21 @@ class HomeBottomNav extends StatelessWidget {
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(40),
-                    border: Border.all(
+                      borderRadius:
+                          BorderRadius.circular(isWindows ? 0 : 40),
+                      border: isWindows
+                          ? Border(
+                              top: BorderSide(
+                                color: colors.border.withValues(alpha: 0.7),
+                                width: 1,
+                              ),
+                            )
+                          : Border.all(
                       color: colors.isDark
                           ? Colors.white.withValues(alpha: 0.10)
                           : Colors.black.withValues(alpha: 0.08),
                       width: 1,
-                    ),
+                      ),
                   ),
                 ),
               ),
@@ -77,30 +90,30 @@ class HomeBottomNav extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _NavItem(
-                    icon: CupertinoIcons.house,
-                    activeIcon: CupertinoIcons.house_fill,
+                    icon: Icons.home_outlined,
+                    activeIcon: Icons.home_rounded,
                     label: 'Inicio',
                     isActive: currentIndex == 0,
                     onTap: onHomeTap,
                   ),
                   _NavItem(
-                    icon: CupertinoIcons.chat_bubble,
-                    activeIcon: CupertinoIcons.chat_bubble_fill,
+                    icon: Icons.chat_bubble_outline_rounded,
+                    activeIcon: Icons.chat_bubble_rounded,
                     label: 'Mensajes',
                     isActive: currentIndex == 1,
                     onTap: onMessagesTap,
                   ),
                   _CreatePostNavButton(onTap: onCreatePostTap),
                   _NavItem(
-                    icon: CupertinoIcons.person_3,
-                    activeIcon: CupertinoIcons.person_3_fill,
+                    icon: Icons.groups_outlined,
+                    activeIcon: Icons.groups_rounded,
                     label: 'Comunidades',
                     isActive: currentIndex == 3,
                     onTap: onCommunitiesTap,
                   ),
                   _NavItem(
-                    icon: CupertinoIcons.person,
-                    activeIcon: CupertinoIcons.person_fill,
+                    icon: Icons.person_outline_rounded,
+                    activeIcon: Icons.person_rounded,
                     label: 'Perfil',
                     isActive: currentIndex == 4,
                     onTap: onProfileTap,
@@ -178,8 +191,7 @@ class _CreatePostNavButtonState extends State<_CreatePostNavButton>
               ),
             ],
           ),
-          child:
-              Icon(CupertinoIcons.plus, color: colors.onPrimary, size: 26),
+          child: Icon(Icons.add_rounded, color: colors.onPrimary, size: 26),
         ),
       ),
     );

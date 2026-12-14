@@ -41,8 +41,8 @@ class UpdateService {
   static const Duration updatePopupCooldown = Duration(hours: 4);
 
   static Future<Map<String, dynamic>> getCurrentAppVersion() async {
-    String currentVersion = '0.3.19';
-    int currentBuild = 139;
+    String currentVersion = '0.5.18';
+    int currentBuild = 6300;
     var hasPackageVersion = false;
     var hasPackageBuild = false;
 
@@ -99,7 +99,7 @@ class UpdateService {
         currentBuild: currentBuild,
         title: 'Actualizaciones de iOS',
         changelog: const [
-          'Las versiones para iPhone se instalan desde App Store o TestFlight.',
+          'Consulta kirux.eu para obtener la versión más reciente para iPhone.',
         ],
       );
     }
@@ -729,6 +729,11 @@ class UpdateService {
   }
 
   static Future<void> showVersionBottomSheet(BuildContext context) async {
+    if (Platform.isIOS) {
+      await UrlHelper.openUrl('https://kirux.eu');
+      return;
+    }
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -784,8 +789,8 @@ class _VersionModalSheet extends StatefulWidget {
 class _VersionModalSheetState extends State<_VersionModalSheet> {
   bool _checking = true;
   UpdateModel? _updateInfo;
-  String _currentVersion = '0.3.5';
-  int _currentBuild = 19;
+  String _currentVersion = '0.5.18';
+  int _currentBuild = 6300;
 
   bool _isDownloading = false;
   double _downloadProgress = 0.0;
@@ -801,8 +806,8 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
     UpdateService.getCurrentAppVersion().then((info) {
       if (mounted) {
         setState(() {
-          _currentVersion = info['version']?.toString() ?? '0.3.5';
-          _currentBuild = (info['build'] as int?) ?? 19;
+          _currentVersion = info['version']?.toString() ?? '0.5.18';
+          _currentBuild = (info['build'] as int?) ?? 6300;
         });
       }
     });

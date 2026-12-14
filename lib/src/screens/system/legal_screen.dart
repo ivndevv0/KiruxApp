@@ -157,13 +157,11 @@ class _SectionBodyState extends State<_SectionBody> {
 class LegalScreen extends StatefulWidget {
   final String title;
   final List<LegalSection> sections;
-  final IconData icon;
 
   const LegalScreen({
     super.key,
     required this.title,
     required this.sections,
-    this.icon = Icons.gavel_rounded,
   });
 
   @override
@@ -337,16 +335,6 @@ class _LegalScreenState extends State<LegalScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 64,
-                          height: 64,
-                          decoration: BoxDecoration(
-                            color: colors.primary.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Icon(widget.icon, color: colors.primary, size: 32),
-                        ),
-                        const SizedBox(height: 16),
                         Text(
                           widget.title,
                           style: TextStyle(
@@ -387,8 +375,6 @@ class _LegalScreenState extends State<LegalScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 48),
                       child: Column(
                         children: [
-                          Icon(Icons.search_off_rounded, color: subColor, size: 40),
-                          const SizedBox(height: 12),
                           Text('No se encontraron coincidencias',
                               style: TextStyle(color: subColor, fontSize: 14)),
                         ],
@@ -436,15 +422,6 @@ class _LegalScreenState extends State<LegalScreen> {
                                   const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                               childrenPadding:
                                   const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                              leading: Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: s.color.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Icon(s.icon, color: s.color, size: 18),
-                              ),
                               title: Text(
                                 s.title,
                                 style: TextStyle(
@@ -577,7 +554,6 @@ class TermsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LegalScreen(
     title: 'Términos y Condiciones',
-    icon: Icons.gavel_rounded,
     sections: _sections,
   );
 }
@@ -638,7 +614,6 @@ class PrivacyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LegalScreen(
     title: 'Política de Privacidad',
-    icon: Icons.privacy_tip_rounded,
     sections: _sections,
   );
 }
@@ -679,7 +654,6 @@ class CommunityGuidelinesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LegalScreen(
     title: 'Normas de la Comunidad',
-    icon: Icons.people_rounded,
     sections: _sections,
   );
 }
@@ -716,7 +690,6 @@ class CookiesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LegalScreen(
     title: 'Almacenamiento y Cookies',
-    icon: Icons.cookie_rounded,
     sections: _sections,
   );
 }

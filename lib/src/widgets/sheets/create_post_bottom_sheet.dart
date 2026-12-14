@@ -1764,62 +1764,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
             ],
           ),
         ),
-        const SizedBox(width: 8),
-        GestureDetector(
-          onTap: () {
-            HapticFeedback.lightImpact();
-            setState(() => _isAnonymous = !_isAnonymous);
-            _scheduleDraftSave();
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: _isAnonymous
-                  ? const Color(0xFF6366F1).withValues(alpha: 0.2)
-                  : colors.inputBg,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: _isAnonymous
-                    ? const Color(0xFF818CF8)
-                    : colors.border.withValues(alpha: 0.7),
-                width: _isAnonymous ? 1.4 : 1,
-              ),
-              boxShadow: _isAnonymous
-                  ? [
-                      BoxShadow(
-                        color: const Color(0xFF6366F1).withValues(alpha: 0.28),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  _isAnonymous
-                      ? Icons.masks_rounded
-                      : Icons.visibility_off_outlined,
-                  size: 13,
-                  color:
-                      _isAnonymous ? const Color(0xFFA5B4FC) : colors.subtext,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  _isAnonymous ? 'Anónimo: SÍ' : 'Anónimo: NO',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color:
-                        _isAnonymous ? const Color(0xFFA5B4FC) : colors.subtext,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
         const SizedBox(width: 6),
         IconButton(
           icon: Icon(Icons.close_rounded, color: colors.subtext, size: 20),
@@ -2137,18 +2081,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
             onTap: () {
               HapticFeedback.lightImpact();
               setState(() => _showThemeStrip = !_showThemeStrip);
-            },
-          ),
-          const SizedBox(width: 6),
-          _buildToolPill(
-            icon: Icons.poll_rounded,
-            label: 'Encuesta',
-            color: const Color(0xFFF59E0B),
-            isActive: _showPollCreator,
-            onTap: () {
-              HapticFeedback.lightImpact();
-              setState(() => _showPollCreator = !_showPollCreator);
-              _scheduleDraftSave();
             },
           ),
           const SizedBox(width: 6),

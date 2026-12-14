@@ -1,0 +1,149 @@
+name: Kirux Windows Installer
+
+on:
+  push:
+    branches: [codex/kirux-ios]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kirux-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Flutter 3.44.6
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.6
+          channel: stable
+          cache: true
+
+      - name: Generate the Windows runner
+        run: flutter create --platforms=windows --project-name kirux .
+
+      - name: Restore dependencies
+        run: flutter pub get
+
+      - name: Compile for Windows
+        run: flutter build windows --release
+
+      - name: Package the Windows installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          if ($LASTEXITCODE -ne 0) {
+            throw "Chocolatey failed with exit code $LASTEXITCODE"
+          }
+
+          $versionLine = (Select-String -Path pubspec.yaml -Pattern '^version:').Line
+          $version = ($versionLine -replace '^version:\s*', '').Trim("'")
+          $env:KIRUX_VERSION = ($version -split '\+', 2)[0]
+          $env:KIRUX_OUTPUT_DIR = Join-Path $env:GITHUB_WORKSPACE 'dist'
+          New-Item -ItemType Directory -Force -Path $env:KIRUX_OUTPUT_DIR | Out-Null
+
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $compiler)) {
+            throw "Inno Setup compiler not found at $compiler"
+          }
+
+          & $compiler '.github\installer\windows.iss'
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kirux-Windows-Setup
+          path: dist/Kirux-Windows-Setup.exe
+          if-no-files-found: error
+
+      - name: Deploy installer to the VPS
+        shell: pwsh
+        env:
+          VPS_HOST: ${{ secrets.KIRUX_VPS_HOST }}
+          VPS_PORT: ${{ secrets.KIRUX_VPS_PORT }}
+          VPS_USER: ${{ secrets.KIRUX_VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.KIRUX_VPS_SSH_KEY }}
+        run: |
+          foreach ($name in @('VPS_HOST', 'VPS_PORT', 'VPS_USER', 'VPS_SSH_KEY')) {
+            if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($name))) {
+              throw "Missing required GitHub secret for $name"
+            }
+          }
+
+          if ($env:VPS_HOST -ne '51.161.13.230' -or $env:VPS_PORT -ne '20089') {
+            throw 'The VPS address does not match the pinned SSH host key.'
+          }
+
+          $keyFile = Join-Path $env:RUNNER_TEMP 'kirux-vps-deploy-key'
+          $knownHostsFile = Join-Path $env:RUNNER_TEMP 'kirux-vps-known-hosts'
+          $encoding = New-Object System.Text.UTF8Encoding($false)
+          [IO.File]::WriteAllText($keyFile, $env:VPS_SSH_KEY.Replace("`r`n", "`n"), $encoding)
+          [IO.File]::WriteAllText(
+            $knownHostsFile,
+            "[51.161.13.230]:20089 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILJLIkjRWCm0aJFd0rt+qyqeGBc3jjJNmyhKJTsvx7sb`n",
+            $encoding
+          )
+          icacls $keyFile /inheritance:r /grant:r "$($env:USERNAME):(R)" | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Unable to restrict access to the temporary SSH key.'
+          }
+
+          $sshArgs = @(
+            '-i', $keyFile,
+            '-p', $env:VPS_PORT,
+            '-o', 'BatchMode=yes',
+            '-o', 'StrictHostKeyChecking=yes',
+            '-o', "UserKnownHostsFile=$knownHostsFile"
+          )
+          $remote = "$($env:VPS_USER)@$($env:VPS_HOST)"
+          $releaseDir = '/opt/kirux-backend/releases'
+          $temporaryFile = "$releaseDir/.Kirux-Windows-Setup.exe.tmp"
+          $releaseFile = "$releaseDir/Kirux-Windows-Setup.exe"
+
+          & ssh @sshArgs $remote "test -d '$releaseDir' && test -w '$releaseDir'"
+          if ($LASTEXITCODE -ne 0) {
+            throw 'The VPS releases directory is unavailable or not writable.'
+          }
+
+          $scpArgs = @(
+            '-i', $keyFile,
+            '-P', $env:VPS_PORT,
+            '-o', 'BatchMode=yes',
+            '-o', 'StrictHostKeyChecking=yes',
+            '-o', "UserKnownHostsFile=$knownHostsFile"
+          )
+          & scp @scpArgs 'dist\Kirux-Windows-Setup.exe' "$($remote):$temporaryFile"
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Failed to transfer the installer to the VPS.'
+          }
+
+          & ssh @sshArgs $remote "test -s '$temporaryFile' && mv -f '$temporaryFile' '$releaseFile'"
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Failed to publish the installer on the VPS.'
+          }
+
+          $localHash = (Get-FileHash 'dist\Kirux-Windows-Setup.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+          $remoteHashOutput = & ssh @sshArgs $remote "sha256sum '$releaseFile'"
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Could not verify the published installer checksum.'
+          }
+          $remoteHash = ($remoteHashOutput -split '\s+')[0].ToLowerInvariant()
+          if ($localHash -ne $remoteHash) {
+            throw 'The published installer checksum does not match the build artifact.'
+          }
+
+          & curl.exe --location --fail --silent --show-error --head --retry 5 --retry-delay 3 `
+            'https://updates.kirux.eu/kirux/releases/Kirux-Windows-Setup.exe'
+          if ($LASTEXITCODE -ne 0) {
+            throw 'The published installer URL did not return a successful response.'
+          }

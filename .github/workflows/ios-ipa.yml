@@ -51,21 +51,64 @@ jobs:
           path: Kirux-unsigned.ipa
           if-no-files-found: error
 
-      - name: Deploy IPA to FlameHosting Releases via SFTP
+      - name: Deploy IPA to the VPS releases directory
+        env:
+          VPS_HOST: 51.161.13.230
+          VPS_PORT: "20089"
+          VPS_USER: ${{ secrets.KIRUX_VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.KIRUX_VPS_SSH_KEY }}
         run: |
-          python3 -m pip install --quiet --break-system-packages paramiko
-          python3 - << 'EOF'
-          import paramiko, sys
-          try:
-              ssh = paramiko.SSHClient()
-              ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-              ssh.connect('node1.flamehosting.es', port=2022, username='ivan.molla_12.7aafdb43', password='IvAn%2020', timeout=45)
-              sftp = ssh.open_sftp()
-              print('Connected to FlameHosting SFTP, uploading Kirux-Iphone.ipa...')
-              sftp.put('Kirux-unsigned.ipa', 'releases/Kirux-Iphone.ipa')
-              print('Successfully deployed to releases/Kirux-Iphone.ipa!')
-              sftp.close()
-              ssh.close()
-          except Exception as e:
-              print(f'SFTP upload warning: {e}', file=sys.stderr)
-          EOF
+          set -euo pipefail
+
+          for name in VPS_USER VPS_SSH_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing required GitHub secret for $name"
+              exit 1
+            fi
+          done
+
+          if [[ ! "$VPS_PORT" =~ ^[0-9]+$ ]]; then
+            echo "::error::KIRUX_VPS_PORT must be a numeric SSH port"
+            exit 1
+          fi
+
+          key_file="$RUNNER_TEMP/kirux-vps-deploy-key"
+          known_hosts_file="$RUNNER_TEMP/kirux-vps-known-hosts"
+          trap 'rm -f "$key_file" "$known_hosts_file"' EXIT
+          printf '%s\n' "$VPS_SSH_KEY" > "$key_file"
+          printf '%s\n' '[51.161.13.230]:20089 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILJLIkjRWCm0aJFd0rt+qyqeGBc3jjJNmyhKJTsvx7sb' > "$known_hosts_file"
+          chmod 600 "$key_file" "$known_hosts_file"
+
+          ssh_args=(
+            -i "$key_file"
+            -p "$VPS_PORT"
+            -o BatchMode=yes
+            -o StrictHostKeyChecking=yes
+            -o "UserKnownHostsFile=$known_hosts_file"
+          )
+          remote="$VPS_USER@$VPS_HOST"
+          release_dir="/opt/kirux-backend/releases"
+          temporary_file="$release_dir/.latest-ipa-kirux.ipa.tmp"
+          release_file="$release_dir/latest-ipa-kirux.ipa"
+
+          ssh "${ssh_args[@]}" "$remote" \
+            "test -d '$release_dir' && test -w '$release_dir'"
+          scp -i "$key_file" -P "$VPS_PORT" \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$known_hosts_file" \
+            Kirux-unsigned.ipa "$remote:$temporary_file"
+          ssh "${ssh_args[@]}" "$remote" \
+            "test -s '$temporary_file' && mv -f '$temporary_file' '$release_file'"
+
+          local_sha="$(shasum -a 256 Kirux-unsigned.ipa | awk '{print $1}')"
+          remote_sha="$(ssh "${ssh_args[@]}" "$remote" \
+            "sha256sum '$release_file'")"
+          remote_sha="${remote_sha%% *}"
+          if [[ "$local_sha" != "$remote_sha" ]]; then
+            echo "::error::The deployed IPA checksum does not match the build artifact"
+            exit 1
+          fi
+
+          curl --location --fail --silent --show-error --head --retry 5 --retry-delay 3 \
+            "https://updates.kirux.eu/kirux/releases/latest-ipa-kirux.ipa"

@@ -312,10 +312,15 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
         foregroundColor: textColor,
         elevation: 0,
         actions: [
-          IconButton(
-            tooltip: 'Discord Oficial',
-            icon: const Icon(Icons.support_agent_rounded),
+          TextButton(
             onPressed: () => UrlHelper.openUrl('https://discord.gg/K8FQrFj7mK'),
+            child: Text(
+              'Discord',
+              style: TextStyle(
+                color: primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
@@ -341,46 +346,19 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: primary,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: primary.withValues(alpha: 0.4),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(Icons.help_outline_rounded, color: Colors.white, size: 24),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '¿En qué podemos ayudarte?',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: textColor,
-                                letterSpacing: -0.4,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              'Preguntas frecuentes y respuestas rápidas para resolver tus dudas.',
-                              style: TextStyle(fontSize: 12.5, color: subtextColor),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  Text(
+                    '¿En qué podemos ayudarte?',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: textColor,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Preguntas frecuentes y respuestas rápidas para resolver tus dudas.',
+                    style: TextStyle(fontSize: 12.5, color: subtextColor),
                   ),
                   const SizedBox(height: 16),
                   TextField(
@@ -390,14 +368,16 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                     decoration: InputDecoration(
                       hintText: 'Buscar dudas, citas, filtros, temas, caché...',
                       hintStyle: TextStyle(color: subtextColor.withValues(alpha: 0.7), fontSize: 13.5),
-                      prefixIcon: Icon(Icons.search_rounded, color: primary, size: 20),
                       suffixIcon: _searchCtrl.text.isNotEmpty
-                          ? IconButton(
-                              icon: Icon(Icons.clear_rounded, color: subtextColor, size: 18),
+                          ? TextButton(
                               onPressed: () {
                                 _searchCtrl.clear();
                                 setState(() {});
                               },
+                              child: Text(
+                                'Borrar',
+                                style: TextStyle(color: subtextColor),
+                              ),
                             )
                           : null,
                       filled: true,
@@ -468,8 +448,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 alignment: Alignment.center,
                 child: Column(
                   children: [
-                    Icon(Icons.search_off_rounded, size: 52, color: subtextColor.withValues(alpha: 0.5)),
-                    const SizedBox(height: 12),
                     Text(
                       'No se encontraron preguntas',
                       style: TextStyle(color: textColor, fontWeight: FontWeight.w700, fontSize: 16),
@@ -511,19 +489,6 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                             key: ValueKey('faq-${item.id}'),
                             initiallyExpanded: isExpanded,
                             onExpansionChanged: (_) => _toggleExpanded(item.id),
-                            leading: Container(
-                              width: 36,
-                              height: 36,
-                              decoration: BoxDecoration(
-                                color: (isExpanded ? primary : colors.chipBg).withValues(alpha: isExpanded ? 0.15 : 1.0),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Icon(
-                                item.icon,
-                                color: isExpanded ? primary : subtextColor,
-                                size: 18,
-                              ),
-                            ),
                             title: Text(
                               item.question,
                               style: TextStyle(
@@ -566,13 +531,12 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
-                                  TextButton.icon(
+                                  TextButton(
                                     style: TextButton.styleFrom(
                                       foregroundColor: primary,
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                     ),
-                                    icon: const Icon(Icons.copy_rounded, size: 14),
-                                    label: const Text('Copiar respuesta', style: TextStyle(fontSize: 12)),
+                                    child: const Text('Copiar respuesta', style: TextStyle(fontSize: 12)),
                                     onPressed: () {
                                       Clipboard.setData(ClipboardData(text: '${item.question}\n\n${item.answer}'));
                                       ScaffoldMessenger.of(context).showSnackBar(
@@ -610,15 +574,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Icon(Icons.headset_mic_rounded, color: primary, size: 20),
-                      const SizedBox(width: 8),
-                      Text(
-                        '¿No encontraste lo que buscabas?',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textColor),
-                      ),
-                    ],
+                  Text(
+                    '¿No encontraste lo que buscabas?',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textColor),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -628,15 +586,14 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                   const SizedBox(height: 14),
                   SizedBox(
                     width: double.infinity,
-                    child: OutlinedButton.icon(
+                    child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: primary,
                         side: BorderSide(color: primary),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                      label: const Text('Unirse a la Comunidad en Discord', style: TextStyle(fontWeight: FontWeight.w700)),
+                      child: const Text('Unirse a la Comunidad en Discord', style: TextStyle(fontWeight: FontWeight.w700)),
                       onPressed: () => UrlHelper.openUrl('https://discord.gg/K8FQrFj7mK'),
                     ),
                   ),

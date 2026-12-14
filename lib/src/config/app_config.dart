@@ -5,7 +5,7 @@ class AppConfig {
 
   static const String _prodBackendUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://node1.flamehosting.es/kirux',
+    defaultValue: 'https://backend.kirux.eu',
   );
   static const String updateDownloadBaseUrl = String.fromEnvironment(
     'UPDATE_DOWNLOAD_BASE_URL',

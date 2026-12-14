@@ -1,7 +1,7 @@
 name: kirux
 description: Kirux Social Media App
 publish_to: 'none'
-version: 0.5.17+6299
+version: 0.5.18+6300
 
 environment:
   sdk: '>=2.19.0 <4.0.0'

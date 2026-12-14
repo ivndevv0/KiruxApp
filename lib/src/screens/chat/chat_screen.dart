@@ -3993,7 +3993,11 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
 
   void _onSearchChanged(String query) {
     _searchDebounce?.cancel();
+    if (mounted) {
+      setState(() => _searchError = null);
+    }
     _searchDebounce = Timer(const Duration(milliseconds: 300), () async {
+      if (!mounted) return;
       final q = query.trim();
       if (q.isEmpty) {
         _loadInitialUsers();
@@ -4086,7 +4090,7 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border.all(color: colors.border.withValues(alpha: 0.6)),
+        border: Border.all(color: colors.border.withValues(alpha: 0.3)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -4103,28 +4107,30 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
           const SizedBox(height: 12),
           Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                      colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)]),
-                  borderRadius: BorderRadius.circular(10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _selectedUsers.length == 1
+                          ? 'Nuevo mensaje'
+                          : _selectedUsers.length > 1
+                              ? 'Nuevo grupo'
+                              : 'Nuevo MD o grupo',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                        color: colors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Busca y selecciona personas',
+                      style: TextStyle(color: colors.subtext, fontSize: 12),
+                    ),
+                  ],
                 ),
-                child: const Icon(Icons.groups_rounded,
-                    color: Colors.white, size: 20),
               ),
-              const SizedBox(width: 10),
-              Text(
-                _selectedUsers.length == 1
-                    ? 'Nuevo mensaje'
-                    : 'Nuevo MD o grupo',
-                style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 17,
-                    color: colors.text),
-              ),
-              const Spacer(),
               IconButton(
                 icon:
                     Icon(Icons.close_rounded, color: colors.subtext, size: 22),
@@ -4134,31 +4140,36 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
           ),
           if (_selectedUsers.length > 1) ...[
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-              decoration: BoxDecoration(
-                color: colors.inputBg,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: colors.border.withValues(alpha: 0.8)),
-              ),
-              child: TextField(
-                controller: _nameController,
-                style: TextStyle(
-                    color: colors.text,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700),
-                decoration: InputDecoration(
-                  border: InputBorder.none,
-                  hintText: 'Nombre del grupo',
-                  hintStyle: TextStyle(
-                      color: colors.subtext.withValues(alpha: 0.7),
-                      fontSize: 13),
-                  icon: Icon(Icons.badge_outlined,
-                      color: colors.primary, size: 20),
+            TextField(
+              controller: _nameController,
+              style: TextStyle(
+                  color: colors.text,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: colors.inputBg,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: colors.border),
                 ),
-                onChanged: (_) => setState(() {}),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide:
+                      BorderSide(color: colors.border.withValues(alpha: 0.6)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: colors.primary),
+                ),
+                hintText: 'Nombre del grupo',
+                hintStyle: TextStyle(
+                    color: colors.subtext.withValues(alpha: 0.7),
+                    fontSize: 13),
               ),
-            ),
+              onChanged: (_) => setState(() {}),
           ],
           if (_selectedUsers.isNotEmpty) ...[
             const SizedBox(height: 10),
@@ -4187,11 +4198,11 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
                     deleteIcon: const Icon(Icons.close_rounded, size: 14),
                     onDeleted: () => setState(() => _selectedUsers.removeAt(i)),
                     backgroundColor:
-                        const Color(0xFF6366F1).withValues(alpha: 0.15),
-                    labelStyle: const TextStyle(color: Color(0xFFA5B4FC)),
-                    deleteIconColor: const Color(0xFFA5B4FC),
+                        colors.primary.withValues(alpha: 0.12),
+                    labelStyle: TextStyle(color: colors.primary),
+                    deleteIconColor: colors.primary,
                     side: BorderSide(
-                        color: const Color(0xFF818CF8).withValues(alpha: 0.4)),
+                        color: colors.primary.withValues(alpha: 0.3)),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16)),
                   );
@@ -4200,26 +4211,43 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
             ),
           ],
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            decoration: BoxDecoration(
-              color: colors.inputBg,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: colors.border.withValues(alpha: 0.6)),
-            ),
-            child: TextField(
-              controller: _searchController,
-              style: TextStyle(color: colors.text, fontSize: 13),
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                hintText: 'Buscar amigos para añadir...',
-                hintStyle: TextStyle(
-                    color: colors.subtext.withValues(alpha: 0.7), fontSize: 12),
-                icon:
-                    Icon(Icons.search_rounded, color: colors.subtext, size: 18),
+          TextField(
+            controller: _searchController,
+            style: TextStyle(color: colors.text, fontSize: 14),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: colors.inputBg,
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              prefixIcon: Icon(Icons.search_rounded, color: colors.subtext),
+              suffixIcon: _searchController.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Borrar búsqueda',
+                      icon: Icon(Icons.close_rounded, color: colors.subtext),
+                      onPressed: () {
+                        _searchController.clear();
+                        _onSearchChanged('');
+                      },
+                    ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: colors.border),
               ),
-              onChanged: _onSearchChanged,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide:
+                    BorderSide(color: colors.border.withValues(alpha: 0.6)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: BorderSide(color: colors.primary),
+              ),
+              hintText: 'Buscar personas',
+              hintStyle: TextStyle(
+                  color: colors.subtext.withValues(alpha: 0.7), fontSize: 13),
             ),
+            onChanged: _onSearchChanged,
           ),
           const SizedBox(height: 10),
           Expanded(
@@ -4228,22 +4256,48 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
                     child: CircularProgressIndicator(color: colors.primary))
                 : _users.isEmpty
                     ? Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _searchError ?? 'No se encontraron usuarios',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  color: colors.subtext, fontSize: 13),
-                            ),
-                            if (_searchError != null)
-                              TextButton(
-                                onPressed: () =>
-                                    _onSearchChanged(_searchController.text),
-                                child: const Text('Reintentar'),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _searchError != null
+                                    ? 'No se pudo completar la búsqueda'
+                                    : (_searchController.text.trim().isEmpty
+                                        ? 'No hay sugerencias por ahora'
+                                        : 'No encontramos a esa persona'),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: colors.text,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                          ],
+                              const SizedBox(height: 6),
+                              Text(
+                                _searchError ??
+                                    'Busca por nombre de usuario para iniciar un MD o crear un grupo.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: colors.subtext,
+                                  fontSize: 12.5,
+                                  height: 1.4,
+                                ),
+                              ),
+                              if (_searchError != null ||
+                                  _searchController.text.trim().isEmpty)
+                                TextButton(
+                                  onPressed: _searchError != null
+                                      ? () => _onSearchChanged(
+                                          _searchController.text)
+                                      : _loadInitialUsers,
+                                  child: Text(_searchError != null
+                                      ? 'Reintentar'
+                                      : 'Actualizar sugerencias'),
+                                ),
+                            ],
+                          ),
                         ),
                       )
                     : ListView.builder(
@@ -4281,9 +4335,7 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
                               isSelected
                                   ? Icons.check_circle_rounded
                                   : Icons.radio_button_unchecked_rounded,
-                              color: isSelected
-                                  ? const Color(0xFF6366F1)
-                                  : colors.subtext,
+                              color: isSelected ? colors.primary : colors.subtext,
                               size: 22,
                             ),
                             onTap: () {
@@ -4309,8 +4361,8 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
                 ? null
                 : _createConversation,
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6366F1),
-              foregroundColor: Colors.white,
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16)),
@@ -4325,7 +4377,9 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
                 : Text(
                     _selectedUsers.length == 1
                         ? 'Iniciar MD con @${_selectedUsers.single.username}'
-                        : 'Crear grupo (${_selectedUsers.length} personas)',
+                        : _selectedUsers.isEmpty
+                            ? 'Selecciona personas'
+                            : 'Crear grupo (${_selectedUsers.length} personas)',
                     style: const TextStyle(
                         fontWeight: FontWeight.w800, fontSize: 15),
                   ),
