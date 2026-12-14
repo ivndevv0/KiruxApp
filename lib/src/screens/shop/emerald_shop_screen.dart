@@ -207,6 +207,8 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
     return Scaffold(
       backgroundColor: colors.bg,
       appBar: AppBar(
+        toolbarHeight: 64,
+        centerTitle: false,
         title: Text(
           'Tienda Kirux',
           style: TextStyle(

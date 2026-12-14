@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
@@ -76,30 +77,30 @@ class HomeBottomNav extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _NavItem(
-                    icon: Icons.home_outlined,
-                    activeIcon: Icons.home_rounded,
+                    icon: CupertinoIcons.house,
+                    activeIcon: CupertinoIcons.house_fill,
                     label: 'Inicio',
                     isActive: currentIndex == 0,
                     onTap: onHomeTap,
                   ),
                   _NavItem(
-                    icon: Icons.chat_bubble_outline_rounded,
-                    activeIcon: Icons.chat_bubble_rounded,
+                    icon: CupertinoIcons.chat_bubble,
+                    activeIcon: CupertinoIcons.chat_bubble_fill,
                     label: 'Mensajes',
                     isActive: currentIndex == 1,
                     onTap: onMessagesTap,
                   ),
                   _CreatePostNavButton(onTap: onCreatePostTap),
                   _NavItem(
-                    icon: Icons.groups_outlined,
-                    activeIcon: Icons.groups_rounded,
+                    icon: CupertinoIcons.person_3,
+                    activeIcon: CupertinoIcons.person_3_fill,
                     label: 'Comunidades',
                     isActive: currentIndex == 3,
                     onTap: onCommunitiesTap,
                   ),
                   _NavItem(
-                    icon: Icons.person_outline_rounded,
-                    activeIcon: Icons.person_rounded,
+                    icon: CupertinoIcons.person,
+                    activeIcon: CupertinoIcons.person_fill,
                     label: 'Perfil',
                     isActive: currentIndex == 4,
                     onTap: onProfileTap,
@@ -177,7 +178,8 @@ class _CreatePostNavButtonState extends State<_CreatePostNavButton>
               ),
             ],
           ),
-          child: Icon(Icons.add_rounded, color: colors.onPrimary, size: 28),
+          child:
+              Icon(CupertinoIcons.plus, color: colors.onPrimary, size: 26),
         ),
       ),
     );

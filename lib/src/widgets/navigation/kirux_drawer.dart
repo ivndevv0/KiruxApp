@@ -9,8 +9,10 @@ import 'package:provider/provider.dart';
 import '../../models/user/user_model.dart';
 import '../../screens/admin/admin_screen.dart';
 import '../../screens/auth/login_screen.dart';
+import '../../screens/profile/bookmarks_screen.dart';
 import '../../screens/settings/settings_screen.dart';
 import '../../screens/shop/emerald_shop_screen.dart';
+import '../../screens/suggestions/suggestions_screen.dart';
 import '../../screens/system/help_center_screen.dart';
 import '../../screens/system/legal_screen.dart';
 import '../../services/auth/auth_service.dart';
@@ -262,6 +264,32 @@ class KiruxDrawer extends StatelessWidget {
                               context,
                               MaterialPageRoute(
                                 builder: (_) => const EmeraldShopScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        _DrawerItem(
+                          icon: Icons.lightbulb_outline_rounded,
+                          label: 'Sugerencias',
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const SuggestionsScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        _DrawerItem(
+                          icon: Icons.bookmark_border_rounded,
+                          label: 'Guardados',
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const BookmarksScreen(),
                               ),
                             );
                           },

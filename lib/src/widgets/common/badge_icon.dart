@@ -23,119 +23,103 @@ class BadgeIcon extends StatelessWidget {
   final double size;
   final bool showTooltip;
 
+  static const List<Map<String, Object>> _badgeRules = [
+    {
+      'keys': ['crown', 'corona', 'founder'],
+      'name': 'Corona Fundador',
+      'icon': Icons.workspace_premium_rounded,
+      'color': Color(0xFFFFC857),
+    },
+    {
+      'keys': ['diamond', 'diamante', 'vip'],
+      'name': 'Diamante Élite',
+      'icon': Icons.diamond_rounded,
+      'color': Color(0xFF50BDEB),
+    },
+    {
+      'keys': ['rocket', 'cohete', 'early_adopter'],
+      'name': 'Early Adopter',
+      'icon': Icons.rocket_launch_rounded,
+      'color': Color(0xFFB48AFF),
+    },
+    {
+      'keys': ['fire', 'fuego', 'racha'],
+      'name': 'En racha',
+      'icon': Icons.local_fire_department_rounded,
+      'color': Color(0xFFFF8C58),
+    },
+    {
+      'keys': ['code', 'dev', 'developer'],
+      'name': 'Desarrollador',
+      'icon': Icons.code_rounded,
+      'color': Color(0xFFB48AFF),
+    },
+    {
+      'keys': ['verified', 'verificado'],
+      'name': 'Verificado',
+      'icon': Icons.verified_rounded,
+      'color': Color(0xFF50BDEB),
+    },
+    {
+      'keys': ['star', 'estrella', 'community_star'],
+      'name': 'Estrella de la comunidad',
+      'icon': Icons.star_rounded,
+      'color': Color(0xFFFFC857),
+    },
+    {
+      'keys': ['shield', 'escudo', 'moderator'],
+      'name': 'Moderador',
+      'icon': Icons.shield_rounded,
+      'color': Color(0xFF48C987),
+    },
+    {
+      'keys': ['creator', 'creador', 'pen'],
+      'name': 'Creador',
+      'icon': Icons.draw_rounded,
+      'color': Color(0xFF48C987),
+    },
+    {
+      'keys': ['explorador', 'compass'],
+      'name': 'Explorador',
+      'icon': Icons.explore_rounded,
+      'color': Color(0xFF50BDEB),
+    },
+    {
+      'keys': ['veteran', 'veterano'],
+      'name': 'Veterano',
+      'icon': Icons.military_tech_rounded,
+      'color': Color(0xFFFFC857),
+    },
+    {
+      'keys': ['writer', 'escritor'],
+      'name': 'Escritor activo',
+      'icon': Icons.edit_note_rounded,
+      'color': Color(0xFF48C987),
+    },
+    {
+      'keys': ['heart', 'corazon'],
+      'name': 'Colaborador',
+      'icon': Icons.favorite_rounded,
+      'color': Color(0xFFFF7FA7),
+    },
+  ];
+
   static Map<String, dynamic> getBadgeInfo(String? id) {
     final value = id?.toLowerCase() ?? '';
-    if (value.contains('crown') ||
-        value.contains('corona') ||
-        value == 'founder') {
-      return {
-        'name': 'Corona Fundador',
-        'icon': Icons.workspace_premium_rounded,
-        'color': const Color(0xFFFFC857)
-      };
-    }
-    if (value.contains('diamond') ||
-        value.contains('diamante') ||
-        value == 'vip') {
-      return {
-        'name': 'Diamante Élite',
-        'icon': Icons.diamond_rounded,
-        'color': const Color(0xFF50BDEB)
-      };
-    }
-    if (value.contains('rocket') ||
-        value.contains('cohete') ||
-        value == 'early_adopter') {
-      return {
-        'name': 'Early Adopter',
-        'icon': Icons.rocket_launch_rounded,
-        'color': const Color(0xFFB48AFF)
-      };
-    }
-    if (value.contains('fire') ||
-        value.contains('fuego') ||
-        value.contains('racha')) {
-      return {
-        'name': 'En racha',
-        'icon': Icons.local_fire_department_rounded,
-        'color': const Color(0xFFFF8C58)
-      };
-    }
-    if (value.contains('code') ||
-        value.contains('dev') ||
-        value == 'developer') {
-      return {
-        'name': 'Desarrollador',
-        'icon': Icons.code_rounded,
-        'color': const Color(0xFFB48AFF)
-      };
-    }
-    if (value.contains('verified') || value.contains('verificado')) {
-      return {
-        'name': 'Verificado',
-        'icon': Icons.verified_rounded,
-        'color': const Color(0xFF50BDEB)
-      };
-    }
-    if (value.contains('star') ||
-        value.contains('estrella') ||
-        value == 'community_star') {
-      return {
-        'name': 'Estrella de la comunidad',
-        'icon': Icons.star_rounded,
-        'color': const Color(0xFFFFC857)
-      };
-    }
-    if (value.contains('shield') ||
-        value.contains('escudo') ||
-        value == 'moderator') {
-      return {
-        'name': 'Moderador',
-        'icon': Icons.shield_rounded,
-        'color': const Color(0xFF48C987)
-      };
-    }
-    if (value.contains('creator') ||
-        value.contains('creador') ||
-        value.contains('pen')) {
-      return {
-        'name': 'Creador',
-        'icon': Icons.draw_rounded,
-        'color': const Color(0xFF48C987)
-      };
-    }
-    if (value.contains('explorador') || value.contains('compass')) {
-      return {
-        'name': 'Explorador',
-        'icon': Icons.explore_rounded,
-        'color': const Color(0xFF50BDEB)
-      };
-    }
-    if (value.contains('veteran') || value.contains('veterano')) {
-      return {
-        'name': 'Veterano',
-        'icon': Icons.military_tech_rounded,
-        'color': const Color(0xFFFFC857)
-      };
-    }
-    if (value.contains('writer') || value.contains('escritor')) {
-      return {
-        'name': 'Escritor activo',
-        'icon': Icons.edit_note_rounded,
-        'color': const Color(0xFF48C987)
-      };
-    }
-    if (value.contains('heart') || value.contains('corazon')) {
-      return {
-        'name': 'Colaborador',
-        'icon': Icons.favorite_rounded,
-        'color': const Color(0xFFFF7FA7)
-      };
+    for (final rule in _badgeRules) {
+      final keys = rule['keys'] as List<String>;
+      if (keys.any(value.contains)) {
+        return {
+          'name': rule['name'],
+          'icon': rule['icon'],
+          'color': rule['color'],
+        };
+      }
     }
     return {
       'name': 'Insignia Kirux',
       'icon': Icons.workspace_premium_rounded,
-      'color': const Color(0xFF48C987)
+      'color': const Color(0xFF48C987),
     };
   }
 
@@ -157,35 +141,57 @@ class BadgeIcon extends StatelessWidget {
         .hasMatch('$badgeId $label')) {
       return FounderCrown(size: size * 1.25, showTooltip: showTooltip);
     }
-    final diameter = size * 1.65;
+    final diameter = size * 1.75;
     final emblem = Container(
       width: diameter,
       height: diameter,
-      padding: EdgeInsets.all(size * .15),
+      padding: EdgeInsets.all(size * .14),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: .28), color.withValues(alpha: .10)],
+          colors: [color.withValues(alpha: .40), color.withValues(alpha: .12)],
         ),
-        border: Border.all(color: color.withValues(alpha: .75)),
+        border: Border.all(color: color, width: 1.2),
         boxShadow: [
           BoxShadow(
-              color: color.withValues(alpha: .18),
-              blurRadius: size * .45,
-              offset: const Offset(0, 1))
+              color: color.withValues(alpha: .32),
+              blurRadius: size * .75,
+              spreadRadius: size * .06,
+              offset: const Offset(0, 2))
         ],
       ),
       child: ClipOval(
-        child: iconUrl != null && iconUrl!.isNotEmpty
-            ? CachedNetworkImage(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (iconUrl != null && iconUrl!.isNotEmpty)
+              CachedNetworkImage(
                 imageUrl: iconUrl!,
                 fit: BoxFit.cover,
                 errorWidget: (_, __, ___) => _fallback(icon, color),
                 placeholder: (_, __) => _fallback(icon, color),
               )
-            : _fallback(icon, color),
+            else
+              _fallback(icon, color),
+            IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.white.withValues(alpha: .28),
+                      Colors.transparent,
+                    ],
+                    stops: const [0, .58],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
     return Semantics(

@@ -898,6 +898,8 @@ class _SettingsScreenState extends State<SettingsScreen>
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
+          toolbarHeight: 64,
+          centerTitle: false,
           scrolledUnderElevation: 0.5,
           leading: IconButton(
             icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor),
@@ -905,9 +907,9 @@ class _SettingsScreenState extends State<SettingsScreen>
           ),
           title: Text('Ajustes y Privacidad',
               style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 20,
-                  letterSpacing: -0.3,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 22,
+                  letterSpacing: -0.4,
                   color: textColor)),
           actions: [
             if (_isSaving)

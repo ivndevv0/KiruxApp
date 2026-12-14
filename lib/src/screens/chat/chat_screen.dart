@@ -1735,6 +1735,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     return Scaffold(
       backgroundColor: theme.background,
       appBar: AppBar(
+        toolbarHeight: 60,
+        centerTitle: false,
         flexibleSpace: theme.appBarGradient != null
             ? Container(
                 decoration: BoxDecoration(gradient: theme.appBarGradient))

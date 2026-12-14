@@ -300,6 +300,14 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
       backgroundColor: bg,
       appBar: AppBar(
         title: const Text('Centro de Ayuda'),
+        toolbarHeight: 64,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: textColor,
+          fontSize: 22,
+          fontWeight: FontWeight.w900,
+          letterSpacing: -0.4,
+        ),
         backgroundColor: colors.surface,
         foregroundColor: textColor,
         elevation: 0,

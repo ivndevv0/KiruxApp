@@ -290,6 +290,8 @@ class _AdminScreenState extends State<AdminScreen>
       appBar: AppBar(
         backgroundColor: _surface,
         elevation: 0,
+        toolbarHeight: 64,
+        centerTitle: false,
         leading: IconButton(
           icon:
               const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),

@@ -1116,15 +1116,21 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
 
         return Scaffold(
           backgroundColor: colors.bg,
-          body: _buildConversationsList(context, isDesktop: false),
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => _showNewChatOptions(context),
-            backgroundColor: colors.primary,
-            foregroundColor: colors.onPrimary,
-            elevation: 4,
-            icon: const Icon(Icons.add_comment_rounded, size: 18),
-            label: const Text('Nuevo',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+          body: SafeArea(
+            bottom: false,
+            child: _buildConversationsList(context, isDesktop: false),
+          ),
+          floatingActionButton: Padding(
+            padding: const EdgeInsets.only(bottom: 84),
+            child: FloatingActionButton.extended(
+              onPressed: () => _showNewChatOptions(context),
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
+              elevation: 4,
+              icon: const Icon(Icons.add_comment_rounded, size: 18),
+              label: const Text('Nuevo',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+            ),
           ),
         );
       },

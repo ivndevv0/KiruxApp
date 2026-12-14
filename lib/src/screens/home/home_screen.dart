@@ -24,14 +24,13 @@ import '../chat/dms_screen.dart';
 import '../../services/system/update_service.dart';
 import '../system/update_panel_screen.dart';
 import '../../services/system/app_refresh_service.dart';
-import '../../services/streak/activity_streak_service.dart';
-import '../../widgets/effects/activity_streak_widget.dart';
 import '../../widgets/dialogs/offline_minigame_dialog.dart';
 import '../community/communities_screen.dart';
 import 'feature_tour_screen.dart';
 import '../../widgets/navigation/home_bottom_nav.dart';
 import '../../widgets/navigation/kirux_drawer.dart';
 import '../../widgets/common/user_avatar.dart';
+import '../../widgets/common/liquid_glass.dart';
 import '../../utils/url_helper.dart';
 
 export '../../widgets/post/post_card.dart';
@@ -79,7 +78,6 @@ class _HomeScreenState extends State<HomeScreen>
     super.initState();
     _modeTabCtrl = TabController(length: 2, vsync: this);
     _feedScrollCtrl.addListener(_onFeedScroll);
-    ActivityStreakService.instance.init();
     _modeTabCtrl.addListener(() async {
       if (!_modeTabCtrl.indexIsChanging) {
         final newMode = _modeTabCtrl.index == 0 ? 'publico' : 'anonimos';
@@ -988,46 +986,37 @@ class _HomeScreenState extends State<HomeScreen>
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Semantics(
-        button: true,
-        selected: isSelected,
-        label: label,
-        child: GestureDetector(
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? colors.primary
-                  : colors.card.withValues(alpha: 0.72),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: isSelected
-                    ? colors.primary
-                    : colors.border,
-                width: 1,
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(13, 8, 13, 5),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: isSelected ? colors.text : colors.subtext,
+                ),
               ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: colors.primary.withValues(alpha: 0.28),
-                        blurRadius: 12,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? colors.onPrimary : colors.subtext,
+              const SizedBox(height: 6),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                height: 3,
+                width: isSelected ? 30 : 0,
+                decoration: BoxDecoration(
+                  color: colors.primary,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
+            ],
           ),
         ),
       ),
@@ -1156,17 +1145,25 @@ class _HomeScreenState extends State<HomeScreen>
               child: Row(
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      physics: const BouncingScrollPhysics(),
-                      child: Row(
+                    child: LiquidGlassSurface(
+                      borderRadius: 16,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      tintColor: colors.isDark
+                          ? const Color(0x66080C0A)
+                          : const Color(0x99FFFFFF),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        child: Row(
                         children: [
                           _buildFeedPill(
                             colors: colors,
                             label: 'Para ti',
                             isSelected: _currentMode == 'publico' &&
-                                (_currentFilter == 'algoritmo' ||
-                                    _currentFilter == 'recientes'),
+                                _currentFilter == 'algoritmo',
                             onTap: () => _selectFeedPill(
                               mode: 'publico',
                               filter: 'algoritmo',
@@ -1180,16 +1177,6 @@ class _HomeScreenState extends State<HomeScreen>
                             onTap: () => _selectFeedPill(
                               mode: 'publico',
                               filter: 'siguiendo',
-                            ),
-                          ),
-                          _buildFeedPill(
-                            colors: colors,
-                            label: 'Público',
-                            isSelected: _currentMode == 'publico' &&
-                                _currentFilter == 'recientes',
-                            onTap: () => _selectFeedPill(
-                              mode: 'publico',
-                              filter: 'recientes',
                             ),
                           ),
                           _buildFeedPill(
@@ -1211,12 +1198,29 @@ class _HomeScreenState extends State<HomeScreen>
                               filter: 'populares',
                             ),
                           ),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 2),
+                            child: IconButton(
+                              tooltip: 'Crear publicación',
+                              onPressed: _showCreatePost,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints.tightFor(
+                                width: 34,
+                                height: 34,
+                              ),
+                              icon: Icon(
+                                Icons.add_rounded,
+                                size: 21,
+                                color: colors.primary,
+                              ),
+                            ),
+                          ),
                         ],
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const ActivityStreakWidget(compact: true),
                   IconButton(
                     tooltip: 'Actualizar publicaciones',
                     onPressed: _isLoading

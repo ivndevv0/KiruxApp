@@ -3,6 +3,7 @@ import '../../models/badges/badge_model.dart';
 import '../../services/api/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/badge_icon.dart';
+import '../../widgets/common/liquid_glass.dart';
 
 class BadgesScreen extends StatefulWidget {
   const BadgesScreen({
@@ -426,6 +427,26 @@ class _BadgesScreenState extends State<BadgesScreen> {
                                         child: ChoiceChip(
                                           label: Text(filter),
                                           selected: _filter == filter,
+                                          showCheckmark: false,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          side: BorderSide(
+                                            color: colors.primary.withValues(
+                                              alpha: _filter == filter
+                                                  ? .55
+                                                  : .15,
+                                            ),
+                                          ),
+                                          selectedColor: colors.primary
+                                              .withValues(alpha: .18),
+                                          labelStyle: TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            color: _filter == filter
+                                                ? colors.primary
+                                                : colors.subtext,
+                                          ),
                                           onSelected: (_) =>
                                               setState(() => _filter = filter),
                                         ),
@@ -498,16 +519,11 @@ class _CollectionSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = total == 0 ? 0.0 : count / total;
-    return Container(
+    return LiquidGlassSurface(
+      borderRadius: 22,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [
-          colors.primary.withValues(alpha: .20),
-          colors.cardElevated
-        ]),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: colors.primary.withValues(alpha: .25)),
-      ),
+      tintColor: colors.primary.withValues(alpha: .12),
+      borderColor: colors.primary.withValues(alpha: .30),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -555,12 +571,9 @@ class _FeaturedStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return LiquidGlassSurface(
+      borderRadius: 18,
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-      decoration: BoxDecoration(
-          color: colors.cardElevated,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: colors.border)),
       child: Row(
         children: [
           Expanded(
@@ -646,19 +659,26 @@ class _BadgeCard extends StatelessWidget {
       label:
           '${badge.name}, ${badge.rarityLabel}, ${badge.owned ? 'conseguida' : 'bloqueada'}',
       child: Container(
-        padding: const EdgeInsets.all(15),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: colors.card,
-          borderRadius: BorderRadius.circular(21),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              badge.rarityColor.withValues(alpha: badge.owned ? .20 : .07),
+              colors.card,
+            ],
+          ),
+          borderRadius: BorderRadius.circular(22),
           border: Border.all(
               color:
-                  badge.rarityColor.withValues(alpha: badge.owned ? .48 : .22)),
+                  badge.rarityColor.withValues(alpha: badge.owned ? .55 : .22)),
           boxShadow: [
             if (badge.owned)
               BoxShadow(
-                  color: badge.rarityColor.withValues(alpha: .06),
-                  blurRadius: 14,
-                  spreadRadius: 1)
+                  color: badge.rarityColor.withValues(alpha: .14),
+                  blurRadius: 20,
+                  spreadRadius: 2)
           ],
         ),
         child: Column(
@@ -674,7 +694,7 @@ class _BadgeCard extends StatelessWidget {
                       iconText: badge.iconEmoji,
                       iconData: badge.icon,
                       accentColor: badge.rarityColor,
-                      size: 26)),
+                      size: 32)),
               const SizedBox(width: 13),
               Expanded(
                   child: Column(

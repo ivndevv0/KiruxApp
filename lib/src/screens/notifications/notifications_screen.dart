@@ -11,6 +11,7 @@ import '../profile/profile_screen.dart';
 import '../chat/dms_screen.dart';
 import '../system/maintenance_screen.dart';
 import '../../services/system/app_refresh_service.dart';
+import '../../widgets/common/liquid_glass.dart';
 
 class NotificationBadge extends StatefulWidget {
   final Widget child;
@@ -249,20 +250,31 @@ class _NotificationsScreenState extends State<NotificationsScreen>
             onPressed: _load,
           ),
         ],
-        bottom: TabBar(
-          controller: _tabCtrl,
-          isScrollable: true,
-          labelColor: colors.primary,
-          unselectedLabelColor: colors.subtext,
-          indicatorColor: colors.primary,
-          indicatorSize: TabBarIndicatorSize.tab,
-          dividerColor: colors.divider,
-          tabs: [
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(52),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+            child: LiquidGlassSurface(
+              borderRadius: 14,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: TabBar(
+                controller: _tabCtrl,
+                isScrollable: true,
+                labelColor: colors.primary,
+                unselectedLabelColor: colors.subtext,
+                indicatorColor: colors.primary,
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                tabs: [
             _TabBadge(label: 'Todos', count: _filtered('todos').length),
             _TabBadge(label: 'Social', count: _filtered('social').length),
             _TabBadge(label: 'Mensajes', count: _filtered('messages').length),
-            _TabBadge(label: 'Sistema', count: _filtered('system').length),
-          ],
+                  _TabBadge(
+                      label: 'Sistema', count: _filtered('system').length),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
       body: _isLoading

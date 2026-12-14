@@ -268,6 +268,13 @@ class _LegalScreenState extends State<LegalScreen> {
       appBar: AppBar(
         backgroundColor: colors.surface,
         elevation: 0,
+        toolbarHeight: 64,
+        titleTextStyle: TextStyle(
+          color: colors.text,
+          fontSize: 22,
+          fontWeight: FontWeight.w900,
+          letterSpacing: -0.4,
+        ),
         leading: IconButton(
           tooltip: 'Volver',
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
