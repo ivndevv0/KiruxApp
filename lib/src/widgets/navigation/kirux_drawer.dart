@@ -48,8 +48,8 @@ class KiruxDrawer extends StatelessWidget {
     final isIOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
     final profileMap = auth.user;
-    final displayName = currentUser?.displayName.isNotEmpty == true
-        ? currentUser!.displayName
+    final displayName = currentUser?.fullName.isNotEmpty == true
+        ? currentUser!.fullName
         : (profileMap?['full_name']?.toString() ??
             profileMap?['username']?.toString() ??
             'Usuario');

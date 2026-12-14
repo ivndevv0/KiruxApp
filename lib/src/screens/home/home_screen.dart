@@ -1246,10 +1246,6 @@ class _HomeScreenState extends State<HomeScreen>
               ),
             ),
           ),
-                ],
-              ),
-            ),
-          ),
           Consumer<AuthService>(
             builder: (context, auth, _) {
               final userEmail = auth.user?['email']?.toString() ?? '';
