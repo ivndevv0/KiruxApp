@@ -3,6 +3,8 @@ name: Kirux iOS IPA
 on:
   push:
     branches: [codex/kirux-ios]
+    paths-ignore:
+      - '.github/workflows/**'
   workflow_dispatch:
     inputs:
       deploy_to_vps:
@@ -10,6 +12,11 @@ on:
         type: boolean
         required: false
         default: false
+      retry:
+        description: Retry number used by the automatic retry job
+        type: number
+        required: false
+        default: 0
 
 permissions:
   contents: read
@@ -125,3 +132,47 @@ jobs:
 
           curl --location --fail --silent --show-error --head --retry 5 --retry-delay 3 \
             "https://updates.kirux.eu/kirux/releases/latest-ipa-kirux.ipa"
+
+  retry:
+    needs: ipa
+    if: ${{ always() && needs.ipa.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch a retry of the iOS build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          BRANCH: ${{ github.ref_name }}
+          RETRY_COUNT: ${{ github.event.inputs.retry || 0 }}
+        run: |
+          set -euo pipefail
+
+          count="${RETRY_COUNT:-0}"
+          case "$count" in ''|*[!0-9]*) count=0 ;; esac
+          if [ "$count" -ge 3 ]; then
+            echo "The iOS build failed after $count retries. Stop retrying."
+            exit 0
+          fi
+
+          latest="$(gh run list --repo "$GH_REPO" --workflow ios-ipa.yml --branch "$BRANCH" --limit 1 --json databaseId --jq '.[0].databaseId')"
+          if [ "$latest" != "$RUN_ID" ]; then
+            echo "A newer iOS run ($latest) exists. Skip the retry."
+            exit 0
+          fi
+
+          job="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --jq '.jobs[] | select(.name == "ipa") | "\(.conclusion) \(.steps | length)"' | head -n 1)"
+          conclusion="${job%% *}"
+          steps="${job##* }"
+          if [ "$conclusion" = "cancelled" ] && [ "${steps:-0}" -gt 0 ]; then
+            echo "The iOS job was cancelled after it started. Do not retry."
+            exit 0
+          fi
+
+          next=$((count + 1))
+          echo "Retrying the iOS build (retry $next of 3)."
+          gh workflow run ios-ipa.yml --repo "$GH_REPO" --ref "$BRANCH" -f retry="$next" -f deploy_to_vps=false
