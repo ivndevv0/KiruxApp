@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 
 import '../../models/suggestion_model.dart';
 import '../../services/api/suggestions_api.dart';
@@ -258,7 +259,7 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
                                 height: 18,
                                 child:
                                     CircularProgressIndicator(strokeWidth: 2))
-                            : const Icon(Icons.send_rounded),
+                            : const AdaptiveIcon(Icons.send_rounded),
                         label: Text(posting ? 'Publicando…' : 'Publicar idea'),
                       ),
                     ),
@@ -337,13 +338,13 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
           IconButton(
             tooltip: 'Actualizar',
             onPressed: _loading ? null : () => _load(refresh: true),
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const AdaptiveIcon(Icons.refresh_rounded),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showCreateSheet,
-        icon: const Icon(Icons.add_rounded),
+        icon: const AdaptiveIcon(Icons.add_rounded),
         label: const Text('Proponer idea'),
       ),
       body: _loading && _suggestions.isEmpty
@@ -390,7 +391,7 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.cloud_off_rounded, size: 42, color: colors.subtext),
+              AdaptiveIcon(Icons.cloud_off_rounded, size: 42, color: colors.subtext),
               const SizedBox(height: 12),
               Text(_error ?? 'No se pudieron cargar las sugerencias.',
                   textAlign: TextAlign.center,
@@ -398,7 +399,7 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
               const SizedBox(height: 14),
               OutlinedButton.icon(
                 onPressed: () => _load(refresh: true),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const AdaptiveIcon(Icons.refresh_rounded),
                 label: const Text('Reintentar'),
               ),
             ],
@@ -417,7 +418,7 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
                 color: colors.primary.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.lightbulb_outline_rounded,
+              child: AdaptiveIcon(Icons.lightbulb_outline_rounded,
                   color: colors.primary, size: 34),
             ),
             const SizedBox(height: 14),
@@ -460,7 +461,7 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
                   color: colors.primary.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(Icons.lightbulb_rounded,
+                child: AdaptiveIcon(Icons.lightbulb_rounded,
                     color: colors.primary, size: 25),
               ),
               const SizedBox(width: 12),
@@ -495,7 +496,7 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
       selected: selected,
       showCheckmark: false,
       onSelected: (_) => _changeSort(value),
-      avatar: Icon(icon,
+      avatar: AdaptiveIcon(icon,
           size: 17, color: selected ? colors.onPrimary : colors.subtext),
       label: Text(label),
       labelStyle: TextStyle(
@@ -533,7 +534,7 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
                       width: 42,
                       height: 42,
                       color: colors.chipBg,
-                      child: Icon(Icons.person_rounded,
+                      child: AdaptiveIcon(Icons.person_rounded,
                           color: colors.subtext, size: 23),
                     )
                   : CachedNetworkImage(
@@ -543,7 +544,7 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
                       fit: BoxFit.cover,
                       errorWidget: (_, __, ___) => Container(
                         color: colors.chipBg,
-                        child: Icon(Icons.person_rounded,
+                        child: AdaptiveIcon(Icons.person_rounded,
                             color: colors.subtext, size: 23),
                       ),
                     ),
@@ -608,7 +609,7 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: colors.primary),
                       )
-                    : Icon(suggestion.hasVoted
+                    : AdaptiveIcon(suggestion.hasVoted
                         ? Icons.thumb_up_rounded
                         : Icons.thumb_up_outlined),
                 label: Text(isOwn
@@ -628,7 +629,7 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
               ),
             ),
             const Spacer(),
-            Icon(Icons.how_to_vote_outlined, size: 17, color: colors.subtext),
+            AdaptiveIcon(Icons.how_to_vote_outlined, size: 17, color: colors.subtext),
             const SizedBox(width: 5),
             Text('Vota por tus favoritas',
                 style: TextStyle(color: colors.subtext, fontSize: 12)),

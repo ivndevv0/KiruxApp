@@ -2,6 +2,7 @@ import '../admin_theme.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../models/user/user_model.dart';
 import '../../../services/api/api_service.dart';
 import '../../../theme/app_theme.dart';
@@ -313,7 +314,7 @@ class _UsersTabState extends State<AdminUsersTab>
                         builder: (_) => ProfileScreen(userId: user.id)),
                   );
                 },
-                icon: const Icon(Icons.person_rounded),
+                icon: const AdaptiveIcon(Icons.person_rounded),
                 label: const Text('Ver Perfil Público'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF007AFF),
@@ -347,7 +348,7 @@ class _UsersTabState extends State<AdminUsersTab>
               if (isCopyable) ...[
                 const SizedBox(width: 4),
                 IconButton(
-                  icon: const Icon(Icons.copy_rounded,
+                  icon: const AdaptiveIcon(Icons.copy_rounded,
                       size: 14, color: AppTheme.primaryColor),
                   padding: EdgeInsets.zero,
                   constraints:
@@ -382,10 +383,10 @@ class _UsersTabState extends State<AdminUsersTab>
           decoration: InputDecoration(
             hintText: 'Buscar por username o nombre...',
             hintStyle: const TextStyle(color: _sub),
-            prefixIcon: const Icon(Icons.search, color: _sub),
+            prefixIcon: const AdaptiveIcon(Icons.search, color: _sub),
             suffixIcon: _searchCtrl.text.isNotEmpty
                 ? IconButton(
-                    icon: const Icon(Icons.clear, color: _sub, size: 18),
+                    icon: const AdaptiveIcon(Icons.clear, color: _sub, size: 18),
                     onPressed: () {
                       _searchDebounce?.cancel();
                       _searchCtrl.clear();
@@ -429,7 +430,7 @@ class _UsersTabState extends State<AdminUsersTab>
               ),
             ),
             PopupMenuButton<String>(
-              icon: const Icon(Icons.sort_rounded, color: _sub, size: 20),
+              icon: const AdaptiveIcon(Icons.sort_rounded, color: _sub, size: 20),
               color: _surface,
               onSelected: (s) => setState(() => _sort = s),
               itemBuilder: (_) => [
@@ -492,7 +493,7 @@ class _UsersTabState extends State<AdminUsersTab>
                           _load();
                         }
                       : null,
-                  icon: const Icon(Icons.chevron_left_rounded),
+                  icon: const AdaptiveIcon(Icons.chevron_left_rounded),
                 ),
                 IconButton(
                   tooltip: 'Página siguiente',
@@ -502,7 +503,7 @@ class _UsersTabState extends State<AdminUsersTab>
                           _load();
                         }
                       : null,
-                  icon: const Icon(Icons.chevron_right_rounded),
+                  icon: const AdaptiveIcon(Icons.chevron_right_rounded),
                 ),
               ]),
             ],
@@ -610,7 +611,7 @@ class _UserCard extends StatelessWidget {
                     ),
                     if (user.isVerified) ...[
                       const SizedBox(width: 4),
-                      const Icon(Icons.verified,
+                      const AdaptiveIcon(Icons.verified,
                           size: 14, color: Color(0xFF007AFF)),
                     ],
                     if (user.isSponsor) ...[
@@ -680,7 +681,7 @@ class _UserCard extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.info_outline_rounded, color: _sub, size: 20),
+            icon: const AdaptiveIcon(Icons.info_outline_rounded, color: _sub, size: 20),
             onPressed: onShowDetails,
             tooltip: 'Detalles del usuario',
           ),
@@ -803,7 +804,7 @@ class _RolePickerDialog extends StatelessWidget {
                 fontSize: 13)),
         subtitle: Text(desc, style: const TextStyle(color: _sub, fontSize: 11)),
         trailing: isSelected
-            ? Icon(Icons.check_circle, color: color, size: 20)
+            ? AdaptiveIcon(Icons.check_circle, color: color, size: 20)
             : null,
       ),
     );

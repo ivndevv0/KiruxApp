@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:provider/provider.dart';
 import '../../services/auth/auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../screens/auth/login_screen.dart';
+import '../../utils/url_helper.dart';
 
 class AccountSwitcherSheet extends StatefulWidget {
   const AccountSwitcherSheet({super.key});
@@ -44,7 +46,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                const AdaptiveIcon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -141,7 +143,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
         SnackBar(
           content: const Row(
             children: [
-              Icon(Icons.info_outline_rounded, color: Colors.white, size: 20),
+              AdaptiveIcon(Icons.info_outline_rounded, color: Colors.white, size: 20),
               SizedBox(width: 10),
               Expanded(
                 child: Text('Límite alcanzado: máximo 3 cuentas por dispositivo.'),
@@ -217,7 +219,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                           color: colors.primary.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Icon(Icons.swap_horiz_rounded, color: colors.primary, size: 22),
+                        child: AdaptiveIcon(Icons.swap_horiz_rounded, color: colors.primary, size: 22),
                       ),
                       const SizedBox(width: 12),
                       Text(
@@ -277,6 +279,10 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                     final item = saved[index];
                     final isActive = item.userId == currentUid;
                     final isSwitching = _switchingUserId == item.userId;
+                    final avatarUrl = UrlHelper.fixMediaUrl(item.avatarUrl);
+                    final avatarInitial = item.username.isNotEmpty
+                        ? item.username[0].toUpperCase()
+                        : 'K';
 
                     return Material(
                       color: Colors.transparent,
@@ -306,22 +312,36 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                                 children: [
                                   CircleAvatar(
                                     radius: 22,
-                                    backgroundColor: colors.primary.withValues(alpha: 0.2),
-                                    backgroundImage: item.avatarUrl.isNotEmpty
-                                        ? NetworkImage(item.avatarUrl)
-                                        : null,
-                                    child: item.avatarUrl.isEmpty
-                                        ? Text(
-                                            item.username.isNotEmpty
-                                                ? item.username[0].toUpperCase()
-                                                : 'K',
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 16,
-                                              color: colors.primary,
+                                    backgroundColor:
+                                        colors.primary.withValues(alpha: 0.2),
+                                    child: ClipOval(
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          ColoredBox(
+                                            color: colors.primary
+                                                .withValues(alpha: 0.2),
+                                            child: Center(
+                                              child: Text(
+                                                avatarInitial,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 16,
+                                                  color: colors.primary,
+                                                ),
+                                              ),
                                             ),
-                                          )
-                                        : null,
+                                          ),
+                                          if (avatarUrl.isNotEmpty)
+                                            Image.network(
+                                              avatarUrl,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  const SizedBox.shrink(),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                   if (isActive)
                                     Positioned(
@@ -403,13 +423,13 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                                 ),
                               ] else if (!isActive) ...[
                                 IconButton(
-                                  icon: Icon(Icons.close_rounded, size: 18, color: colors.subtext.withValues(alpha: 0.7)),
+                                  icon: AdaptiveIcon(Icons.close_rounded, size: 18, color: colors.subtext.withValues(alpha: 0.7)),
                                   tooltip: 'Desvincular',
                                   onPressed: () => _handleDeleteAccount(item),
                                 ),
-                                Icon(Icons.arrow_forward_ios_rounded, size: 14, color: colors.primary),
+                                AdaptiveIcon(Icons.arrow_forward_ios_rounded, size: 14, color: colors.primary),
                               ] else ...[
-                                Icon(Icons.check_rounded, color: colors.primary, size: 22),
+                                AdaptiveIcon(Icons.check_rounded, color: colors.primary, size: 22),
                               ],
                             ],
                           ),
@@ -443,7 +463,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
+                        AdaptiveIcon(
                           Icons.person_add_alt_1_rounded,
                           size: 18,
                           color: auth.canAddAccount ? colors.primary : colors.subtext,

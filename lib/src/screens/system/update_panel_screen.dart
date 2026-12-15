@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../models/system/update_model.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
@@ -90,7 +91,7 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
           elevation: 0,
           scrolledUnderElevation: 0,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor),
+            icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: textColor),
             onPressed: () => Navigator.pop(context),
           ),
           title: Text(
@@ -166,7 +167,7 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor),
+          icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: textColor),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -176,7 +177,7 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.refresh_rounded, color: colors.primary),
+            icon: AdaptiveIcon(Icons.refresh_rounded, color: colors.primary),
             tooltip: 'Comprobar actualizaciones',
             onPressed: _checking ? null : _checkForUpdates,
           ),
@@ -305,7 +306,7 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
                           ),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.discord,
+                        child: const AdaptiveIcon(Icons.discord,
                             color: Colors.white, size: 20),
                       ),
                       const SizedBox(width: 12),
@@ -344,7 +345,7 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14)),
                       ),
-                      icon: const Icon(Icons.open_in_new_rounded, size: 17),
+                      icon: const AdaptiveIcon(Icons.open_in_new_rounded, size: 17),
                       label: const Text(
                         'Unirse al Discord Oficial',
                         style: TextStyle(
@@ -414,7 +415,7 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
         ),
         child: Column(
           children: [
-            const Icon(Icons.cloud_off_rounded, color: Colors.orange, size: 38),
+            const AdaptiveIcon(Icons.cloud_off_rounded, color: Colors.orange, size: 38),
             const SizedBox(height: 12),
             Text(
               'No se pudo comprobar',
@@ -430,7 +431,7 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: _checking ? null : _checkForUpdates,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const AdaptiveIcon(Icons.refresh_rounded, size: 18),
               label: const Text('Volver a comprobar'),
             ),
           ],
@@ -481,7 +482,7 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
                       ),
                     ],
                   ),
-                  child: Icon(Icons.rocket_launch_rounded,
+                  child: AdaptiveIcon(Icons.rocket_launch_rounded,
                       color: colors.onPrimary, size: 22),
                 ),
                 const SizedBox(width: 14),
@@ -579,7 +580,7 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14)),
                 ),
-                icon: const Icon(Icons.download_rounded, size: 20),
+                icon: const AdaptiveIcon(Icons.download_rounded, size: 20),
                 label: Text(
                   'Descargar e Instalar v${info.version}',
                   style: const TextStyle(
@@ -611,7 +612,7 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
               color: const Color(0xFF00C853).withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: const AdaptiveIcon(
               Icons.verified_rounded,
               color: Color(0xFF00C853),
               size: 38,
@@ -639,7 +640,7 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
                   borderRadius: BorderRadius.circular(14)),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             ),
-            icon: const Icon(Icons.refresh_rounded, size: 18),
+            icon: const AdaptiveIcon(Icons.refresh_rounded, size: 18),
             label: const Text(
               'Volver a comprobar',
               style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),

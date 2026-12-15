@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/community/community_model.dart';
 import '../../models/user/user_model.dart';
@@ -236,7 +237,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.check_circle_rounded,
+                const AdaptiveIcon(Icons.check_circle_rounded,
                     color: Colors.white, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
@@ -341,7 +342,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                               _isAnnouncement = value;
                               if (value) _showInFeed = false;
                             }),
-                            secondary: Icon(Icons.campaign_rounded,
+                            secondary: AdaptiveIcon(Icons.campaign_rounded,
                                 color: colors.primary),
                             title: const Text('Publicar como noticia'),
                             subtitle: const Text(
@@ -374,7 +375,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                               border: Border.all(color: colors.border),
                             ),
                             child: Row(children: [
-                              Icon(Icons.video_file_rounded,
+                              AdaptiveIcon(Icons.video_file_rounded,
                                   color: colors.primary),
                               const SizedBox(width: 9),
                               Expanded(
@@ -391,7 +392,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                                 tooltip: 'Quitar vídeo',
                                 onPressed: () =>
                                     setState(() => _selectedVideo = null),
-                                icon: const Icon(Icons.close_rounded),
+                                icon: const AdaptiveIcon(Icons.close_rounded),
                               ),
                             ]),
                           ),
@@ -454,7 +455,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                   : null,
               child: (widget.community.avatarUrl == null ||
                       widget.community.avatarUrl!.isEmpty)
-                  ? Icon(catStyle.icon,
+                  ? AdaptiveIcon(catStyle.icon,
                       size: 20, color: catStyle.gradient.first)
                   : null,
             ),
@@ -511,7 +512,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
           ),
           IconButton(
             onPressed: () => Navigator.of(context).pop(),
-            icon: Icon(Icons.close_rounded, color: colors.subtext, size: 22),
+            icon: AdaptiveIcon(Icons.close_rounded, color: colors.subtext, size: 22),
             visualDensity: VisualDensity.compact,
             tooltip: 'Cancelar',
           ),
@@ -530,7 +531,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
       children: [
         Row(
           children: [
-            Icon(Icons.hub_rounded, size: 15, color: accent),
+            AdaptiveIcon(Icons.hub_rounded, size: 15, color: accent),
             const SizedBox(width: 7),
             Text(
               'Destino',
@@ -603,7 +604,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
       ),
       child: Row(
         children: [
-          Icon(Icons.campaign_rounded, color: catStyle.gradient.first),
+          AdaptiveIcon(Icons.campaign_rounded, color: catStyle.gradient.first),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -652,11 +653,11 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
             children: [
               Row(
                 children: [
-                  Icon(icon,
+                  AdaptiveIcon(icon,
                       size: 18, color: selected ? accent : colors.subtext),
                   const Spacer(),
                   if (selected)
-                    Icon(Icons.check_circle_rounded, size: 17, color: accent),
+                    AdaptiveIcon(Icons.check_circle_rounded, size: 17, color: accent),
                 ],
               ),
               const SizedBox(height: 7),
@@ -692,7 +693,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
           initiallyExpanded: _showRules,
           onExpansionChanged: (v) => setState(() => _showRules = v),
           tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
-          leading: const Icon(Icons.rule_rounded,
+          leading: const AdaptiveIcon(Icons.rule_rounded,
               size: 18, color: Color(0xFFEAB308)),
           title: Text(
             'Normas de c/${widget.community.slug}',
@@ -741,7 +742,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                     ? null
                     : NetworkImage(UrlHelper.fixMediaUrl(avatar)),
                 child: (_isAnonymous || avatar.isEmpty)
-                    ? Icon(
+                    ? AdaptiveIcon(
                         _isAnonymous
                             ? Icons.masks_rounded
                             : Icons.person_rounded,
@@ -842,7 +843,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                       color: Colors.black87,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.close_rounded,
+                    child: const AdaptiveIcon(Icons.close_rounded,
                         size: 14, color: Colors.white),
                   ),
                 ),
@@ -868,7 +869,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
         children: [
           Row(
             children: [
-              const Icon(Icons.poll_rounded,
+              const AdaptiveIcon(Icons.poll_rounded,
                   size: 18, color: Color(0xFF3B82F6)),
               const SizedBox(width: 8),
               const Expanded(
@@ -879,7 +880,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
               ),
               GestureDetector(
                 onTap: () => setState(() => _hasPoll = false),
-                child: const Icon(Icons.close_rounded,
+                child: const AdaptiveIcon(Icons.close_rounded,
                     size: 18, color: Colors.grey),
               ),
             ],
@@ -987,7 +988,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  AdaptiveIcon(
                     _isAnonymous ? Icons.masks_rounded : Icons.masks_outlined,
                     size: 15,
                     color: _isAnonymous ? Colors.purpleAccent : colors.subtext,
@@ -1071,7 +1072,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
                   : Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.send_rounded,
+                        AdaptiveIcon(Icons.send_rounded,
                             size: 18, color: colors.onPrimary),
                         const SizedBox(width: 8),
                         Text(
@@ -1130,7 +1131,7 @@ class _ToolbarActionBtn extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            AdaptiveIcon(
               icon,
               size: 16,
               color: isActive ? colors.primary : colors.subtext,

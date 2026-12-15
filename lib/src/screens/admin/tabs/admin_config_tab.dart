@@ -1,6 +1,7 @@
 import '../admin_theme.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../models/user/user_model.dart';
 import '../../../services/api/api_service.dart';
 import '../../../theme/app_theme.dart';
@@ -242,7 +243,7 @@ class _ConfigTabState extends State<AdminConfigTab>
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Row(
             children: [
-              Icon(Icons.warning_rounded, color: Colors.redAccent, size: 24),
+              AdaptiveIcon(Icons.warning_rounded, color: Colors.redAccent, size: 24),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -500,7 +501,7 @@ class _ConfigTabState extends State<AdminConfigTab>
                   decoration: BoxDecoration(
                     color: AppTheme.primaryColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10)),
-                  child: Icon(icon, color: AppTheme.primaryColor, size: 18)),
+                  child: AdaptiveIcon(icon, color: AppTheme.primaryColor, size: 18)),
                 const SizedBox(width: 10),
                 Expanded(child: Text(label, style: const TextStyle(color: _text, fontWeight: FontWeight.w600, fontSize: 13))),
                 const SizedBox(width: 6),
@@ -588,7 +589,7 @@ class _ConfigTabState extends State<AdminConfigTab>
                     color: const Color(0xFF6366F1).withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.lock_reset_rounded, color: Color(0xFF6366F1), size: 20),
+                  child: const AdaptiveIcon(Icons.lock_reset_rounded, color: Color(0xFF6366F1), size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -647,7 +648,7 @@ class _ConfigTabState extends State<AdminConfigTab>
                 Expanded(
                   child: ElevatedButton.icon(
                     onPressed: () => _togglePasswordRecovery(true),
-                    icon: const Icon(Icons.check_circle_rounded, size: 16),
+                    icon: const AdaptiveIcon(Icons.check_circle_rounded, size: 16),
                     label: const Text('Activar Recuperación'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: (_security['password_recovery_enabled'] != false)
@@ -663,7 +664,7 @@ class _ConfigTabState extends State<AdminConfigTab>
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => _togglePasswordRecovery(false),
-                    icon: const Icon(Icons.block_rounded, size: 16),
+                    icon: const AdaptiveIcon(Icons.block_rounded, size: 16),
                     label: const Text('Desactivar'),
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(
@@ -695,7 +696,7 @@ class _ConfigTabState extends State<AdminConfigTab>
                     color: const Color(0xFFE11D48).withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.key_rounded, color: Color(0xFFE11D48), size: 20),
+                  child: const AdaptiveIcon(Icons.key_rounded, color: Color(0xFFE11D48), size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -736,7 +737,7 @@ class _ConfigTabState extends State<AdminConfigTab>
               width: double.infinity,
               child: ElevatedButton.icon(
                 onPressed: _isSaving ? null : _showForceAllPasswordResetDialog,
-                icon: const Icon(Icons.lock_person_rounded, size: 18),
+                icon: const AdaptiveIcon(Icons.lock_person_rounded, size: 18),
                 label: const Text(
                   'Hacer que todas las cuentas cambien su contraseña',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
@@ -938,7 +939,7 @@ class _ConfigTabState extends State<AdminConfigTab>
                 );
               }
             },
-            icon: const Icon(Icons.rocket_launch_rounded, size: 16, color: AppTheme.primaryColor),
+            icon: const AdaptiveIcon(Icons.rocket_launch_rounded, size: 16, color: AppTheme.primaryColor),
             label: const Text('Notificar actualización a todos los usuarios', style: TextStyle(color: AppTheme.primaryColor, fontSize: 12)),
             style: OutlinedButton.styleFrom(
               side: const BorderSide(color: AppTheme.primaryColor),
@@ -976,7 +977,7 @@ class _ConfigTabState extends State<AdminConfigTab>
                   onPressed: _isPosting ? null : _publishUpdate,
                   icon: _isPosting
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.send_rounded, size: 18),
+                      : const AdaptiveIcon(Icons.send_rounded, size: 18),
                   label: Text(_isPosting ? 'Publicando...' : 'Publicar en Feed'),
                   style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF007AFF), foregroundColor: Colors.white,
@@ -1011,7 +1012,7 @@ class _ConfigTabState extends State<AdminConfigTab>
                             if (mounted) setState(() => _isPosting = false);
                           }
                         },
-                  icon: const Icon(Icons.campaign_rounded, size: 18),
+                  icon: const AdaptiveIcon(Icons.campaign_rounded, size: 18),
                   label: const Text('Emitir Aviso'),
                   style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF7C4DFF), foregroundColor: Colors.white,
@@ -1028,7 +1029,7 @@ class _ConfigTabState extends State<AdminConfigTab>
           onPressed: _isSaving ? null : _save,
           icon: _isSaving
               ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : const Icon(Icons.save_rounded),
+              : const AdaptiveIcon(Icons.save_rounded),
           label: Text(_isSaving ? 'Guardando...' : 'Guardar Ajustes de Configuración'),
           style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryColor, foregroundColor: const Color(0xFF07140B),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../models/chat/conversation_model.dart';
 import '../../../services/api/api_service.dart';
 import '../../../theme/app_theme.dart';
@@ -137,7 +138,7 @@ class _ReportsTabState extends State<AdminReportsTab>
                   borderRadius: BorderRadius.circular(10)),
               tileColor: Colors.red.withValues(alpha: 0.12),
               leading:
-                  const Icon(Icons.gavel_rounded, color: Colors.red, size: 20),
+                  const AdaptiveIcon(Icons.gavel_rounded, color: Colors.red, size: 20),
               title: Text('Banear a @$reportedUsername',
                   style: const TextStyle(
                       color: Colors.red,
@@ -154,7 +155,7 @@ class _ReportsTabState extends State<AdminReportsTab>
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10)),
               tileColor: Colors.orange.withValues(alpha: 0.12),
-              leading: const Icon(Icons.delete_sweep_rounded,
+              leading: const AdaptiveIcon(Icons.delete_sweep_rounded,
                   color: Colors.orange, size: 20),
               title: Text(
                   isChat
@@ -180,7 +181,7 @@ class _ReportsTabState extends State<AdminReportsTab>
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10)),
               tileColor: Colors.amber.withValues(alpha: 0.12),
-              leading: const Icon(Icons.warning_amber_rounded,
+              leading: const AdaptiveIcon(Icons.warning_amber_rounded,
                   color: Colors.amber, size: 20),
               title: const Text('Enviar advertencia oficial',
                   style: TextStyle(
@@ -197,7 +198,7 @@ class _ReportsTabState extends State<AdminReportsTab>
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10)),
               tileColor: Colors.green.withValues(alpha: 0.12),
-              leading: const Icon(Icons.check_circle_outline_rounded,
+              leading: const AdaptiveIcon(Icons.check_circle_outline_rounded,
                   color: Colors.green, size: 20),
               title: const Text('Marcar resuelto sin sanción',
                   style: TextStyle(
@@ -213,7 +214,7 @@ class _ReportsTabState extends State<AdminReportsTab>
                   borderRadius: BorderRadius.circular(10)),
               tileColor: Colors.grey.withValues(alpha: 0.12),
               leading:
-                  const Icon(Icons.close_rounded, color: Colors.grey, size: 20),
+                  const AdaptiveIcon(Icons.close_rounded, color: Colors.grey, size: 20),
               title: const Text('Descartar reporte (No procede)',
                   style: TextStyle(
                       color: Colors.grey,
@@ -303,7 +304,7 @@ class _ReportsTabState extends State<AdminReportsTab>
             decoration: InputDecoration(
               hintText: 'Buscar motivo, usuario o contenido…',
               hintStyle: const TextStyle(color: _sub),
-              prefixIcon: const Icon(Icons.search_rounded, color: _sub),
+              prefixIcon: const AdaptiveIcon(Icons.search_rounded, color: _sub),
               suffixIcon: _searchCtrl.text.isEmpty
                   ? null
                   : IconButton(
@@ -312,7 +313,7 @@ class _ReportsTabState extends State<AdminReportsTab>
                         _searchCtrl.clear();
                         _load(resetPage: true);
                       },
-                      icon: const Icon(Icons.close_rounded, color: _sub),
+                      icon: const AdaptiveIcon(Icons.close_rounded, color: _sub),
                     ),
               filled: true,
               fillColor: _surface,
@@ -351,7 +352,7 @@ class _ReportsTabState extends State<AdminReportsTab>
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.check_circle_outline_rounded,
+                              AdaptiveIcon(Icons.check_circle_outline_rounded,
                                   size: 56,
                                   color: AppTheme.primaryColor
                                       .withValues(alpha: 0.4)),
@@ -493,14 +494,14 @@ class _ReportsTabState extends State<AdminReportsTab>
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           if (isChatReport) ...[
-                                            const Icon(
+                                            const AdaptiveIcon(
                                                 Icons
                                                     .chat_bubble_outline_rounded,
                                                 size: 11,
                                                 color: Color(0xFF007AFF)),
                                             const SizedBox(width: 4),
                                           ] else if (hasSticker) ...[
-                                            const Icon(
+                                            const AdaptiveIcon(
                                                 Icons.sticky_note_2_outlined,
                                                 size: 11,
                                                 color: Colors.purpleAccent),
@@ -618,7 +619,7 @@ class _ReportsTabState extends State<AdminReportsTab>
                                   ),
                                   const SizedBox(height: 8),
                                   Row(children: [
-                                    const Icon(Icons.flag_rounded,
+                                    const AdaptiveIcon(Icons.flag_rounded,
                                         size: 14, color: Colors.orange),
                                     const SizedBox(width: 6),
                                     Expanded(
@@ -637,7 +638,7 @@ class _ReportsTabState extends State<AdminReportsTab>
                                       child: ElevatedButton.icon(
                                         onPressed: () =>
                                             _openChatViewer(conversationId, r),
-                                        icon: const Icon(
+                                        icon: const AdaptiveIcon(
                                             Icons.mark_chat_read_rounded,
                                             size: 16),
                                         label: const Text(
@@ -696,7 +697,7 @@ class _ReportsTabState extends State<AdminReportsTab>
                                               );
                                               _load();
                                             },
-                                            icon: const Icon(
+                                            icon: const AdaptiveIcon(
                                                 Icons.close_rounded,
                                                 size: 15),
                                             label: const Text('Descartar'),
@@ -718,7 +719,7 @@ class _ReportsTabState extends State<AdminReportsTab>
                                         Expanded(
                                           child: ElevatedButton.icon(
                                             onPressed: () => _resolve(r),
-                                            icon: const Icon(
+                                            icon: const AdaptiveIcon(
                                                 Icons.shield_rounded,
                                                 size: 15),
                                             label: const Text('Acciones',
@@ -769,7 +770,7 @@ class _ReportsTabState extends State<AdminReportsTab>
                             _load();
                           }
                         : null,
-                    icon: const Icon(Icons.chevron_left_rounded),
+                    icon: const AdaptiveIcon(Icons.chevron_left_rounded),
                   ),
                   IconButton(
                     tooltip: 'Página siguiente',
@@ -779,7 +780,7 @@ class _ReportsTabState extends State<AdminReportsTab>
                             _load();
                           }
                         : null,
-                    icon: const Icon(Icons.chevron_right_rounded),
+                    icon: const AdaptiveIcon(Icons.chevron_right_rounded),
                   ),
                 ]),
               ],
@@ -993,7 +994,7 @@ class _ReportedChatViewerSheetState extends State<_ReportedChatViewerSheet> {
                   color: const Color(0xFF007AFF).withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.security_rounded,
+                child: const AdaptiveIcon(Icons.security_rounded,
                     color: Color(0xFF007AFF), size: 20),
               ),
               const SizedBox(width: 12),
@@ -1013,7 +1014,7 @@ class _ReportedChatViewerSheetState extends State<_ReportedChatViewerSheet> {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close_rounded, color: _sub),
+                icon: const AdaptiveIcon(Icons.close_rounded, color: _sub),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -1028,7 +1029,7 @@ class _ReportedChatViewerSheetState extends State<_ReportedChatViewerSheet> {
             ),
             child: const Row(
               children: [
-                Icon(Icons.lock_outline_rounded, color: Colors.amber, size: 16),
+                AdaptiveIcon(Icons.lock_outline_rounded, color: Colors.amber, size: 16),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1202,7 +1203,7 @@ class _ReportedChatViewerSheetState extends State<_ReportedChatViewerSheet> {
                 IconButton(
                   tooltip: 'Banear usuario reportado',
                   icon:
-                      const Icon(Icons.gavel_rounded, color: Colors.redAccent),
+                      const AdaptiveIcon(Icons.gavel_rounded, color: Colors.redAccent),
                   onPressed: () {
                     final uName = _usernames[reportedUserId] ?? 'usuario';
                     _banUser(reportedUserId, uName);

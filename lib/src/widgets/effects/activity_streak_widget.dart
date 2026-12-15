@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../services/streak/activity_streak_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -138,7 +139,7 @@ class ActivityStreakWidget extends StatelessWidget {
                                 ),
                               ],
                             ),
-                            Icon(Icons.chevron_right_rounded, color: colors.subtext),
+                            AdaptiveIcon(Icons.chevron_right_rounded, color: colors.subtext),
                           ],
                         ),
                         const SizedBox(height: 10),

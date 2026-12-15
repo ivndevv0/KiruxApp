@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../../screens/stickers/sticker_creator_screen.dart';
 import '../../../../screens/stickers/sticker_library_picker.dart';
 import '../../../../theme/app_theme.dart';
@@ -55,7 +56,7 @@ Future<String?> showCreatePostStickerPicker(
                       color: const Color(0xFF10B981).withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.sticky_note_2_rounded,
+                    child: const AdaptiveIcon(Icons.sticky_note_2_rounded,
                         color: Color(0xFF10B981), size: 20),
                   ),
                   const SizedBox(width: 12),
@@ -119,7 +120,7 @@ Future<String?> showCreatePostStickerPicker(
                   ),
                   child: const Row(
                     children: [
-                      Icon(Icons.brush_rounded, color: Colors.white, size: 20),
+                      AdaptiveIcon(Icons.brush_rounded, color: Colors.white, size: 20),
                       SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -140,7 +141,7 @@ Future<String?> showCreatePostStickerPicker(
                           ],
                         ),
                       ),
-                      Icon(Icons.arrow_forward_ios_rounded,
+                      AdaptiveIcon(Icons.arrow_forward_ios_rounded,
                           color: Colors.white70, size: 14),
                     ],
                   ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../services/system/managed_media_service.dart';
@@ -88,7 +89,7 @@ class _KiruxNewsScreenState extends State<KiruxNewsScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.movie_outlined,
+                            AdaptiveIcon(Icons.movie_outlined,
                                 size: 48, color: colors.primary),
                             const SizedBox(height: 10),
                             Text('No se pudo abrir el vídeo.',
@@ -105,7 +106,7 @@ class _KiruxNewsScreenState extends State<KiruxNewsScreen> {
                                 IconButton.filled(
                                   tooltip: 'Reproducir novedades',
                                   onPressed: controller.play,
-                                  icon: const Icon(Icons.play_arrow_rounded),
+                                  icon: const AdaptiveIcon(Icons.play_arrow_rounded),
                                   iconSize: 42,
                                 ),
                               Positioned(
@@ -145,7 +146,7 @@ class _KiruxNewsScreenState extends State<KiruxNewsScreen> {
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.diamond_rounded),
+            icon: const AdaptiveIcon(Icons.diamond_rounded),
             label: const Text('Ver la tienda'),
             style: FilledButton.styleFrom(
               backgroundColor: colors.primary,

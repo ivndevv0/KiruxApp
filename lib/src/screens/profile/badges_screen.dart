@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../models/badges/badge_model.dart';
 import '../../services/api/api_service.dart';
 import '../../theme/app_theme.dart';
@@ -209,7 +210,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
                 children: [
                   CircleAvatar(
                       backgroundColor: colors.primary.withValues(alpha: .18),
-                      child: Icon(Icons.person_rounded, color: colors.primary)),
+                      child: AdaptiveIcon(Icons.person_rounded, color: colors.primary)),
                   const SizedBox(width: 12),
                   const Expanded(
                       child: Text('Tu perfil',
@@ -331,7 +332,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
                       size: 16),
                   title: Text(badge.name,
                       maxLines: 1, overflow: TextOverflow.ellipsis),
-                  trailing: const Icon(Icons.drag_handle_rounded),
+                  trailing: const AdaptiveIcon(Icons.drag_handle_rounded),
                 );
               },
             ),
@@ -377,11 +378,11 @@ class _BadgesScreenState extends State<BadgesScreen> {
             IconButton(
                 tooltip: 'Ordenar insignias destacadas',
                 onPressed: _reorderFeatured,
-                icon: const Icon(Icons.swap_vert_rounded)),
+                icon: const AdaptiveIcon(Icons.swap_vert_rounded)),
           IconButton(
               tooltip: 'Actualizar colección',
               onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh_rounded)),
+              icon: const AdaptiveIcon(Icons.refresh_rounded)),
         ],
       ),
       body: _loading
@@ -528,7 +529,7 @@ class _CollectionSummary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(Icons.workspace_premium_rounded,
+            AdaptiveIcon(Icons.workspace_premium_rounded,
                 color: colors.primary, size: 28),
             const SizedBox(width: 10),
             Expanded(
@@ -607,7 +608,7 @@ class _FeaturedStrip extends StatelessWidget {
             IconButton(
                 tooltip: 'Cambiar orden',
                 onPressed: onReorder,
-                icon: Icon(Icons.reorder_rounded,
+                icon: AdaptiveIcon(Icons.reorder_rounded,
                     color: colors.subtext, size: 20)),
         ],
       ),
@@ -718,7 +719,7 @@ class _BadgeCard extends StatelessWidget {
                     ])
                   ])),
               if (locked)
-                Icon(Icons.lock_outline_rounded,
+                AdaptiveIcon(Icons.lock_outline_rounded,
                     color: colors.subtext, size: 19),
             ]),
             if (badge.description?.trim().isNotEmpty == true) ...[
@@ -756,7 +757,7 @@ class _BadgeCard extends StatelessWidget {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 OutlinedButton.icon(
                     onPressed: equipped ? onClearEquipped : onEquip,
-                    icon: Icon(
+                    icon: AdaptiveIcon(
                         equipped
                             ? Icons.check_circle_rounded
                             : Icons.visibility_rounded,
@@ -765,7 +766,7 @@ class _BadgeCard extends StatelessWidget {
                         Text(equipped ? 'Quitar' : 'Vista previa y equipar')),
                 OutlinedButton.icon(
                     onPressed: onToggleFeatured,
-                    icon: Icon(
+                    icon: AdaptiveIcon(
                         featured
                             ? Icons.star_rounded
                             : Icons.star_outline_rounded,
@@ -777,7 +778,7 @@ class _BadgeCard extends StatelessWidget {
               const SizedBox(height: 13),
               FilledButton.icon(
                   onPressed: onClaim,
-                  icon: const Icon(Icons.lock_open_rounded, size: 17),
+                  icon: const AdaptiveIcon(Icons.lock_open_rounded, size: 17),
                   label: const Text('Desbloquear')),
             ],
           ],
@@ -818,7 +819,7 @@ class _StateMessage extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.workspace_premium_outlined,
+            AdaptiveIcon(Icons.workspace_premium_outlined,
                 size: 46, color: Theme.of(context).colorScheme.primary),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
@@ -826,7 +827,7 @@ class _StateMessage extends StatelessWidget {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                   onPressed: onRetry,
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: const AdaptiveIcon(Icons.refresh_rounded),
                   label: const Text('Reintentar'))
             ],
           ]),

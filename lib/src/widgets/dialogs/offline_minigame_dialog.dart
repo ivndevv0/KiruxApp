@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../theme/app_theme.dart';
@@ -167,7 +168,7 @@ class _OfflineMinigameDialogState extends State<OfflineMinigameDialog>
               padding: const EdgeInsets.fromLTRB(20, 14, 12, 12),
               child: Row(
                 children: [
-                  Icon(Icons.wifi_off_rounded, color: colors.primary, size: 20),
+                  AdaptiveIcon(Icons.wifi_off_rounded, color: colors.primary, size: 20),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Column(
@@ -192,7 +193,7 @@ class _OfflineMinigameDialogState extends State<OfflineMinigameDialog>
                   IconButton(
                     tooltip: 'Volver a Kirux',
                     onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(Icons.close_rounded, color: colors.subtext),
+                    icon: AdaptiveIcon(Icons.close_rounded, color: colors.subtext),
                   ),
                 ],
               ),
@@ -343,7 +344,7 @@ class _OfflineMinigameDialogState extends State<OfflineMinigameDialog>
             ),
             child: Center(
               child: isActive
-                  ? Icon(Icons.bolt_rounded,
+                  ? AdaptiveIcon(Icons.bolt_rounded,
                       color: colors.text.withValues(alpha: isFirst ? 1 : 0.42),
                       size: isFirst ? 28 : 20)
                   : null,
@@ -364,7 +365,7 @@ class _OfflineMinigameDialogState extends State<OfflineMinigameDialog>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.hourglass_disabled_rounded,
+                AdaptiveIcon(Icons.hourglass_disabled_rounded,
                     color: colors.primary, size: 52),
                 const SizedBox(height: 10),
                 Text('¡Se acabó el tiempo!',
@@ -379,7 +380,7 @@ class _OfflineMinigameDialogState extends State<OfflineMinigameDialog>
                 const SizedBox(height: 20),
                 FilledButton.icon(
                   onPressed: _resetGame,
-                  icon: const Icon(Icons.replay_rounded),
+                  icon: const AdaptiveIcon(Icons.replay_rounded),
                   label: const Text('Jugar otra vez'),
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.primary,

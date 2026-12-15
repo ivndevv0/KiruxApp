@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 
 import '../../theme/app_theme.dart';
 
@@ -108,7 +109,7 @@ class _FeatureTourScreenState extends State<FeatureTourScreen> {
                             ),
                           ],
                         ),
-                        child: Icon(Icons.auto_awesome_rounded,
+                        child: AdaptiveIcon(Icons.auto_awesome_rounded,
                             color: colors.onPrimary, size: 21),
                       ),
                       const SizedBox(width: 10),
@@ -163,7 +164,7 @@ class _FeatureTourScreenState extends State<FeatureTourScreen> {
                     height: 54,
                     child: FilledButton.icon(
                       onPressed: _next,
-                      icon: Icon(isLast
+                      icon: AdaptiveIcon(isLast
                           ? Icons.check_rounded
                           : Icons.arrow_forward_rounded),
                       label:
@@ -236,7 +237,7 @@ class _FeatureTourScreenState extends State<FeatureTourScreen> {
                     ),
                   ],
                 ),
-                child: Icon(step.icon, size: 58, color: colors.onPrimary),
+                child: AdaptiveIcon(step.icon, size: 58, color: colors.onPrimary),
               ),
             ),
           ),
@@ -285,7 +286,7 @@ class _FeatureTourScreenState extends State<FeatureTourScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.touch_app_rounded, color: colors.primary, size: 18),
+                AdaptiveIcon(Icons.touch_app_rounded, color: colors.primary, size: 18),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(_quickHint(index),

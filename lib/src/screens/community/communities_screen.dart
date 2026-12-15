@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/community/community_model.dart';
 import '../../models/user/user_model.dart';
@@ -374,7 +375,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const AdaptiveIcon(Icons.close_rounded),
                           onPressed: () => Navigator.pop(ctx),
                         ),
                       ],
@@ -437,7 +438,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                                     value: c.id,
                                     child: Row(
                                       children: [
-                                        Icon(c.icon,
+                                        AdaptiveIcon(c.icon,
                                             size: 18, color: colors.primary),
                                         const SizedBox(width: 8),
                                         Text(c.label,
@@ -498,7 +499,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                                       borderRadius: BorderRadius.circular(12)),
                                   side: BorderSide(color: colors.border),
                                 ),
-                                icon: Icon(
+                                icon: AdaptiveIcon(
                                   bannerUrl != null
                                       ? Icons.check_circle_rounded
                                       : Icons.image_rounded,
@@ -580,7 +581,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                                       borderRadius: BorderRadius.circular(12)),
                                   side: BorderSide(color: colors.border),
                                 ),
-                                icon: Icon(
+                                icon: AdaptiveIcon(
                                   avatarUrl != null
                                       ? Icons.check_circle_rounded
                                       : Icons.account_circle_rounded,
@@ -798,7 +799,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.search_rounded),
+            icon: const AdaptiveIcon(Icons.search_rounded),
             color: colors.text,
             tooltip: 'Buscar en Kirux',
             onPressed: () => Navigator.push(
@@ -808,7 +809,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const AdaptiveIcon(Icons.refresh_rounded),
             color: colors.text,
             tooltip: 'Actualizar comunidades',
             onPressed: _loadCommunities,
@@ -827,7 +828,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16)),
                 ),
-                icon: const Icon(Icons.add_rounded, size: 16),
+                icon: const AdaptiveIcon(Icons.add_rounded, size: 16),
                 label: compact
                     ? const SizedBox.shrink()
                     : const Text('Crear',
@@ -851,11 +852,11 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                 onChanged: _onSearchChanged,
                 decoration: InputDecoration(
                   hintText: 'Buscar por nombre, tema o c/slug...',
-                  prefixIcon: Icon(Icons.search_rounded,
+                  prefixIcon: AdaptiveIcon(Icons.search_rounded,
                       color: colors.subtext, size: 20),
                   suffixIcon: _searchCtrl.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          icon: const AdaptiveIcon(Icons.clear_rounded, size: 18),
                           onPressed: () {
                             _searchCtrl.clear();
                             _loadCommunities();
@@ -920,7 +921,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                AdaptiveIcon(
                                   pill['icon'] as IconData,
                                   size: 15,
                                   color: isSel ? colors.onPrimary : colors.text,
@@ -1087,7 +1088,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               color: colors.primary.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.groups_outlined, size: 38, color: colors.primary),
+            child: AdaptiveIcon(Icons.groups_outlined, size: 38, color: colors.primary),
           ),
         ),
         const SizedBox(height: 18),
@@ -1118,7 +1119,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20)),
             ),
-            icon: const Icon(Icons.add_rounded, size: 18),
+            icon: const AdaptiveIcon(Icons.add_rounded, size: 18),
             label: const Text('Crear Comunidad',
                 style: TextStyle(fontWeight: FontWeight.w800)),
             onPressed: _openCreateCommunityDialog,
@@ -1242,7 +1243,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(catStyle.icon,
+                                  AdaptiveIcon(catStyle.icon,
                                       size: 13, color: Colors.white),
                                   const SizedBox(width: 5),
                                   Text(
@@ -1267,7 +1268,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                                       .withValues(alpha: 0.85),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Icon(
+                                child: const AdaptiveIcon(
                                     Icons.workspace_premium_rounded,
                                     size: 13,
                                     color: Colors.white),
@@ -1281,7 +1282,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                                   color: Colors.black.withValues(alpha: 0.55),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: const Icon(Icons.lock_rounded,
+                                child: const AdaptiveIcon(Icons.lock_rounded,
                                     size: 13, color: Color(0xFFFBBF24)),
                               ),
                             ],
@@ -1323,12 +1324,12 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                                     avatarUrl,
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) => Center(
-                                      child: Icon(catStyle.icon,
+                                      child: AdaptiveIcon(catStyle.icon,
                                           size: 24, color: Colors.white),
                                     ),
                                   )
                                 : Center(
-                                    child: Icon(catStyle.icon,
+                                    child: AdaptiveIcon(catStyle.icon,
                                         size: 24, color: Colors.white),
                                   ),
                           ),
@@ -1419,7 +1420,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
                                 : Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(
+                                      AdaptiveIcon(
                                         isOwner
                                             ? Icons.settings_rounded
                                             : comm.isMember
@@ -1505,7 +1506,7 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
       ),
       child: Row(
         children: [
-          Icon(icon, size: 15, color: colors.subtext),
+          AdaptiveIcon(icon, size: 15, color: colors.subtext),
           const SizedBox(width: 6),
           Flexible(
             child: Text(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -251,7 +252,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle_rounded,
+              const AdaptiveIcon(Icons.check_circle_rounded,
                   color: Colors.white, size: 18),
               const SizedBox(width: 8),
               Expanded(
@@ -293,7 +294,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
         backgroundColor: Colors.black.withValues(alpha: 0.55),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+          icon: const AdaptiveIcon(Icons.close_rounded, color: Colors.white, size: 28),
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
@@ -313,7 +314,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
                     ),
                   )
                 : IconButton(
-                    icon: const Icon(
+                    icon: const AdaptiveIcon(
                       Icons.file_download_outlined,
                       color: Colors.white,
                       size: 26,
@@ -359,7 +360,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
                       );
                     },
                     errorBuilder: (_, __, ___) => const Center(
-                      child: Icon(Icons.broken_image_rounded,
+                      child: AdaptiveIcon(Icons.broken_image_rounded,
                           color: Colors.white54, size: 64),
                     ),
                     frameBuilder:
@@ -464,7 +465,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
         child: IconButton(
           tooltip: tooltip,
           onPressed: onPressed,
-          icon: Icon(icon, color: Colors.white),
+          icon: AdaptiveIcon(icon, color: Colors.white),
         ),
       );
 
@@ -480,7 +481,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen>
         icon: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: color, size: 22),
+            AdaptiveIcon(icon, color: color, size: 22),
             if (label.isNotEmpty) ...[
               const SizedBox(width: 5),
               Text(label,

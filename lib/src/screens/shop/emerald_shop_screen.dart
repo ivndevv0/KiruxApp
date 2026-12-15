@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 
 import '../../services/api/emeralds_api.dart';
 import '../../theme/app_theme.dart';
@@ -198,8 +199,10 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
     return Color(int.parse(text.substring(1), radix: 16) | 0xFF000000);
   }
 
-  void _showComingSoon() =>
-      _message('Conseguir Esmeraldas estará disponible próximamente.');
+  void _showAdRewardStatus() => _message(
+        'Las recompensas por anuncios están desactivadas hasta que el backend '
+        'valide la notificación firmada del proveedor.',
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -225,7 +228,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
           IconButton(
             tooltip: 'Actualizar tienda',
             onPressed: _loading ? null : () => _load(),
-            icon: Icon(Icons.refresh_rounded, color: colors.primary),
+            icon: AdaptiveIcon(Icons.refresh_rounded, color: colors.primary),
           ),
         ],
       ),
@@ -249,7 +252,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                             decoration: InputDecoration(
                               hintText: 'Buscar en la tienda...',
                               hintStyle: TextStyle(color: colors.subtext),
-                              prefixIcon: Icon(Icons.search_rounded,
+                              prefixIcon: AdaptiveIcon(Icons.search_rounded,
                                   color: colors.subtext, size: 20),
                               filled: true,
                               fillColor: colors.card,
@@ -286,7 +289,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
         child: Padding(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.cloud_off_rounded, size: 44, color: colors.subtext),
+            AdaptiveIcon(Icons.cloud_off_rounded, size: 44, color: colors.subtext),
             const SizedBox(height: 12),
             Text(_error!,
                 textAlign: TextAlign.center,
@@ -294,7 +297,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () => _load(),
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const AdaptiveIcon(Icons.refresh_rounded),
               label: const Text('Reintentar'),
             ),
           ]),
@@ -321,7 +324,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
               color: colors.primary.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(17),
             ),
-            child: Icon(Icons.diamond_rounded, color: colors.primary, size: 29),
+            child: AdaptiveIcon(Icons.diamond_rounded, color: colors.primary, size: 29),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -338,13 +341,13 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
             ]),
           ),
           OutlinedButton(
-            onPressed: _showComingSoon,
+            onPressed: _showAdRewardStatus,
             style: OutlinedButton.styleFrom(
               foregroundColor: colors.primary,
               side: BorderSide(color: colors.primary.withValues(alpha: 0.65)),
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
             ),
-            child: const Text('Próximamente',
+            child: const Text('Anuncios',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
           ),
@@ -380,7 +383,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                 border: Border.all(color: colors.border),
               ),
               child: Row(children: [
-                Icon(Icons.play_circle_fill_rounded,
+                AdaptiveIcon(Icons.play_circle_fill_rounded,
                     color: colors.primary, size: 30),
                 const SizedBox(width: 10),
                 Expanded(
@@ -396,7 +399,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                     ],
                   ),
                 ),
-                Icon(Icons.chevron_right_rounded, color: colors.subtext),
+                AdaptiveIcon(Icons.chevron_right_rounded, color: colors.subtext),
               ]),
             ),
           ),
@@ -419,7 +422,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                 Border.all(color: selected ? colors.primary : colors.border),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon,
+            AdaptiveIcon(icon,
                 size: 19, color: selected ? colors.onPrimary : colors.subtext),
             const SizedBox(height: 4),
             Text(label,
@@ -570,7 +573,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                 Positioned(
                   right: 12,
                   top: 10,
-                  child: Icon(Icons.auto_awesome_rounded,
+                  child: AdaptiveIcon(Icons.auto_awesome_rounded,
                       size: 15, color: colors.primary.withValues(alpha: 0.72)),
                 ),
                 Container(
@@ -588,7 +591,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                       ),
                     ],
                   ),
-                  child: Icon(icon, color: colors.primary, size: 30),
+                  child: AdaptiveIcon(icon, color: colors.primary, size: 30),
                 ),
               ],
             ),
@@ -614,14 +617,14 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
           ),
           Row(
             children: [
-              Icon(Icons.diamond_rounded, size: 16, color: colors.primary),
+              AdaptiveIcon(Icons.diamond_rounded, size: 16, color: colors.primary),
               const SizedBox(width: 3),
               Text('${item['price'] ?? 0}',
                   style: TextStyle(
                       color: colors.text, fontWeight: FontWeight.w900)),
               const Spacer(),
               if (owned && !isSubscription)
-                Icon(Icons.check_circle_rounded,
+                AdaptiveIcon(Icons.check_circle_rounded,
                     color: colors.primary, size: 20)
               else
                 SizedBox(
@@ -803,7 +806,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                                     blurRadius: 15)
                               ]),
                           child: const CircleAvatar(
-                              child: Icon(Icons.person_rounded, size: 34))),
+                              child: AdaptiveIcon(Icons.person_rounded, size: 34))),
                       const SizedBox(width: 12),
                       Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -825,7 +828,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                   Positioned(
                       right: 16,
                       top: 14,
-                      child: Icon(Icons.auto_awesome_rounded,
+                      child: AdaptiveIcon(Icons.auto_awesome_rounded,
                           size: 29,
                           color: colors.onPrimary.withValues(alpha: .95))),
                 for (final sticker in stickers)
@@ -890,7 +893,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.check_rounded),
+                : const AdaptiveIcon(Icons.check_rounded),
             label: Text(_saving ? 'Guardando…' : 'Guardar mi perfil'),
             style: FilledButton.styleFrom(
                 backgroundColor: colors.primary,
@@ -1008,7 +1011,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
               decoration: BoxDecoration(
                   color: colors.primary.withValues(alpha: .12),
                   shape: BoxShape.circle),
-              child: Icon(Icons.diamond_outlined,
+              child: AdaptiveIcon(Icons.diamond_outlined,
                   color: colors.primary, size: 34)),
           const SizedBox(height: 14),
           Text(text,

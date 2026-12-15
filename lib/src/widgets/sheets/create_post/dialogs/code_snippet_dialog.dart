@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../../theme/app_theme.dart';
 
 Future<String?> showCreatePostCodeSnippetDialog(BuildContext context) async {
@@ -16,7 +17,7 @@ Future<String?> showCreatePostCodeSnippetDialog(BuildContext context) async {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           title: Row(
             children: [
-              Icon(Icons.code_rounded, color: colors.primary),
+              AdaptiveIcon(Icons.code_rounded, color: colors.primary),
               const SizedBox(width: 10),
               Text('Insertar Código', style: TextStyle(color: colors.text, fontSize: 18)),
             ],

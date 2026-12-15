@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../../theme/app_theme.dart';
 
 Future<String?> showCreatePostLocationDialog(
@@ -27,7 +28,7 @@ Future<String?> showCreatePostLocationDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Row(
         children: [
-          const Icon(Icons.location_on_rounded, color: Color(0xFF38BDF8)),
+          const AdaptiveIcon(Icons.location_on_rounded, color: Color(0xFF38BDF8)),
           const SizedBox(width: 8),
           Text('Añadir Ubicación', style: TextStyle(color: colors.text, fontSize: 18)),
         ],

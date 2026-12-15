@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import '../../theme/app_theme.dart';
@@ -304,7 +305,7 @@ class _PostVideoPlayerState extends State<PostVideoPlayer> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline_rounded,
+              const AdaptiveIcon(Icons.error_outline_rounded,
                   color: AppTheme.errorColor, size: 36),
               const SizedBox(height: 8),
               Text(
@@ -327,13 +328,13 @@ class _PostVideoPlayerState extends State<PostVideoPlayer> {
                       });
                       _initializePlayer();
                     },
-                    icon: const Icon(Icons.refresh_rounded, size: 16),
+                    icon: const AdaptiveIcon(Icons.refresh_rounded, size: 16),
                     label: const Text('Reintentar'),
                   ),
                   const SizedBox(width: 8),
                   TextButton.icon(
                     onPressed: () => UrlHelper.openUrl(widget.videoUrl),
-                    icon: const Icon(Icons.open_in_browser_rounded, size: 16),
+                    icon: const AdaptiveIcon(Icons.open_in_browser_rounded, size: 16),
                     label: const Text('Navegador'),
                   ),
                 ],
@@ -401,7 +402,7 @@ class _PostVideoPlayerState extends State<PostVideoPlayer> {
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.play_arrow_rounded,
+                  child: const AdaptiveIcon(Icons.play_arrow_rounded,
                       color: Colors.white, size: 34),
                 ),
               ),
@@ -420,7 +421,7 @@ class _PostVideoPlayerState extends State<PostVideoPlayer> {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.videocam_rounded,
+                      AdaptiveIcon(Icons.videocam_rounded,
                           color: AppTheme.primaryColor, size: 14),
                       SizedBox(width: 5),
                       Text(
@@ -496,7 +497,7 @@ class _PostVideoPlayerState extends State<PostVideoPlayer> {
                             top: 8,
                             right: 8,
                             child: IconButton(
-                              icon: const Icon(Icons.fullscreen_rounded,
+                              icon: const AdaptiveIcon(Icons.fullscreen_rounded,
                                   color: Colors.white, size: 26),
                               onPressed: _openFullscreen,
                             ),
@@ -513,7 +514,7 @@ class _PostVideoPlayerState extends State<PostVideoPlayer> {
                                       color:
                                           Colors.white.withValues(alpha: 0.2)),
                                 ),
-                                child: Icon(
+                                child: AdaptiveIcon(
                                   isPlaying
                                       ? Icons.pause_rounded
                                       : Icons.play_arrow_rounded,
@@ -547,7 +548,7 @@ class _PostVideoPlayerState extends State<PostVideoPlayer> {
                                   children: [
                                     GestureDetector(
                                       onTap: _togglePlayPause,
-                                      child: Icon(
+                                      child: AdaptiveIcon(
                                         isPlaying
                                             ? Icons.pause_rounded
                                             : Icons.play_arrow_rounded,
@@ -567,7 +568,7 @@ class _PostVideoPlayerState extends State<PostVideoPlayer> {
                                     const Spacer(),
                                     GestureDetector(
                                       onTap: _openFullscreen,
-                                      child: const Icon(
+                                      child: const AdaptiveIcon(
                                         Icons.fullscreen_rounded,
                                         color: Colors.white,
                                         size: 20,
@@ -596,7 +597,7 @@ class _PostVideoPlayerState extends State<PostVideoPlayer> {
                       visualDensity: VisualDensity.compact,
                       constraints:
                           const BoxConstraints.tightFor(width: 40, height: 40),
-                      icon: Icon(
+                      icon: AdaptiveIcon(
                         VideoAudioManager.isMuted
                             ? Icons.volume_off_rounded
                             : Icons.volume_up_rounded,
@@ -970,7 +971,7 @@ class _FullscreenVideoFeedViewerState extends State<FullscreenVideoFeedViewer>
                       child: _loadFailed
                           ? FilledButton.icon(
                               onPressed: _loadMoreClips,
-                              icon: const Icon(Icons.refresh_rounded),
+                              icon: const AdaptiveIcon(Icons.refresh_rounded),
                               label: const Text('Reintentar vídeos'),
                             )
                           : Column(
@@ -983,7 +984,7 @@ class _FullscreenVideoFeedViewerState extends State<FullscreenVideoFeedViewer>
                                 else
                                   IconButton.filledTonal(
                                     onPressed: _loadMoreClips,
-                                    icon: const Icon(Icons.expand_more_rounded),
+                                    icon: const AdaptiveIcon(Icons.expand_more_rounded),
                                     tooltip: 'Buscar más vídeos',
                                   ),
                                 const SizedBox(height: 12),
@@ -1041,7 +1042,7 @@ class _FullscreenVideoFeedViewerState extends State<FullscreenVideoFeedViewer>
                   child: AnimatedOpacity(
                     opacity: _showLikedHeart ? 1 : 0,
                     duration: const Duration(milliseconds: 180),
-                    child: const Icon(
+                    child: const AdaptiveIcon(
                       Icons.favorite_rounded,
                       color: Colors.white,
                       size: 104,
@@ -1075,7 +1076,7 @@ class _FullscreenVideoFeedViewerState extends State<FullscreenVideoFeedViewer>
                         child: IconButton(
                           iconSize: 70,
                           onPressed: _togglePlay,
-                          icon: Icon(
+                          icon: AdaptiveIcon(
                             controller?.value.isPlaying == true
                                 ? Icons.pause_circle_filled_rounded
                                 : Icons.play_circle_filled_rounded,
@@ -1095,7 +1096,7 @@ class _FullscreenVideoFeedViewerState extends State<FullscreenVideoFeedViewer>
                   tooltip: 'Volver',
                   onPressed: _close,
                   icon:
-                      const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                      const AdaptiveIcon(Icons.arrow_back_rounded, color: Colors.white),
                 ),
               ),
             ),
@@ -1107,7 +1108,7 @@ class _FullscreenVideoFeedViewerState extends State<FullscreenVideoFeedViewer>
                       ? 'Activar sonido'
                       : 'Silenciar vídeo',
                   onPressed: VideoAudioManager.toggleMute,
-                  icon: Icon(
+                  icon: AdaptiveIcon(
                     VideoAudioManager.isMuted
                         ? Icons.volume_off_rounded
                         : Icons.volume_up_rounded,
@@ -1302,7 +1303,7 @@ class _FullscreenVideoViewerState extends State<FullscreenVideoViewer> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.error_outline_rounded,
+                      const AdaptiveIcon(Icons.error_outline_rounded,
                           color: Colors.white70, size: 40),
                       const SizedBox(height: 12),
                       const Text('No se pudo cargar el vídeo',
@@ -1344,7 +1345,7 @@ class _FullscreenVideoViewerState extends State<FullscreenVideoViewer> {
                           Row(
                             children: [
                               IconButton(
-                                icon: const Icon(
+                                icon: const AdaptiveIcon(
                                     Icons.arrow_back_ios_new_rounded,
                                     color: Colors.white),
                                 onPressed: () => Navigator.pop(
@@ -1352,7 +1353,7 @@ class _FullscreenVideoViewerState extends State<FullscreenVideoViewer> {
                               ),
                               const Spacer(),
                               IconButton(
-                                icon: Icon(
+                                icon: AdaptiveIcon(
                                   VideoAudioManager.isMuted
                                       ? Icons.volume_off_rounded
                                       : Icons.volume_up_rounded,
@@ -1361,7 +1362,7 @@ class _FullscreenVideoViewerState extends State<FullscreenVideoViewer> {
                                 onPressed: () => VideoAudioManager.toggleMute(),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.open_in_browser_rounded,
+                                icon: const AdaptiveIcon(Icons.open_in_browser_rounded,
                                     color: Colors.white),
                                 onPressed: () =>
                                     UrlHelper.openUrl(widget.videoUrl),
@@ -1371,7 +1372,7 @@ class _FullscreenVideoViewerState extends State<FullscreenVideoViewer> {
                           Center(
                             child: IconButton(
                               iconSize: 64,
-                              icon: Icon(
+                              icon: AdaptiveIcon(
                                 _controller.value.isPlaying
                                     ? Icons.pause_circle_filled_rounded
                                     : Icons.play_circle_filled_rounded,

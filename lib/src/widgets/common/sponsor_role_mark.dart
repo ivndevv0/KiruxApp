@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 
 class SponsorRoleMark extends StatelessWidget {
   const SponsorRoleMark({super.key, this.size = 14});
@@ -18,7 +19,7 @@ class SponsorRoleMark extends StatelessWidget {
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
-        child: Icon(
+        child: AdaptiveIcon(
           Icons.explore_rounded,
           size: size,
           color: Color(0xFF061B1A),

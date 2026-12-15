@@ -1,13 +1,14 @@
 name: kirux
 description: Kirux Social Media App
 publish_to: 'none'
-version: 0.5.18+6300
+version: 0.5.19+6301
 
 environment:
   sdk: '>=2.19.0 <4.0.0'
   flutter: ">=3.10.0"
 
 dependencies:
+  cupertino_icons: ^1.0.8
   flutter:
     sdk: flutter
   flutter_web_plugins:
@@ -53,7 +54,7 @@ flutter:
     - assets/videos/novedades_esmeraldas.mp4
 
 flutter_launcher_icons:
-  android: false
+  android: true
   ios: true
   remove_alpha_ios: true
-  image_path: "assets/images/favicon.png"
+  image_path: "assets/images/app-icon-square.png"

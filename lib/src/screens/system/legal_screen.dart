@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
 
@@ -275,7 +276,7 @@ class _LegalScreenState extends State<LegalScreen> {
         ),
         leading: IconButton(
           tooltip: 'Volver',
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
+          icon: const AdaptiveIcon(Icons.arrow_back_ios_new_rounded),
           color: colors.primary,
           onPressed: () => Navigator.pop(context),
         ),
@@ -301,7 +302,7 @@ class _LegalScreenState extends State<LegalScreen> {
         actions: [
           IconButton(
             tooltip: _searchOpen ? 'Cerrar búsqueda' : 'Buscar',
-            icon: Icon(_searchOpen ? Icons.close_rounded : Icons.search_rounded),
+            icon: AdaptiveIcon(_searchOpen ? Icons.close_rounded : Icons.search_rounded),
             color: colors.primary,
             onPressed: () => setState(() {
               _searchOpen = !_searchOpen;
@@ -313,7 +314,7 @@ class _LegalScreenState extends State<LegalScreen> {
           ),
           PopupMenuButton<String>(
             tooltip: 'Más opciones',
-            icon: Icon(Icons.unfold_more_rounded, color: colors.primary),
+            icon: AdaptiveIcon(Icons.unfold_more_rounded, color: colors.primary),
             color: colors.cardElevated,
             onSelected: (v) => v == 'expand' ? _expandAll() : _collapseAll(),
             itemBuilder: (_) => [
@@ -436,13 +437,13 @@ class _LegalScreenState extends State<LegalScreen> {
                                   IconButton(
                                     tooltip: 'Copiar sección',
                                     visualDensity: VisualDensity.compact,
-                                    icon: Icon(Icons.copy_rounded, size: 16, color: subColor),
+                                    icon: AdaptiveIcon(Icons.copy_rounded, size: 16, color: subColor),
                                     onPressed: () => _copySection(s),
                                   ),
                                   AnimatedRotation(
                                     turns: isExpanded ? 0.5 : 0,
                                     duration: const Duration(milliseconds: 200),
-                                    child: Icon(Icons.expand_more_rounded, color: subColor),
+                                    child: AdaptiveIcon(Icons.expand_more_rounded, color: subColor),
                                   ),
                                 ],
                               ),
@@ -477,7 +478,7 @@ class _LegalScreenState extends State<LegalScreen> {
                       heroTag: 'scrollTop_${widget.title}',
                       backgroundColor: AppTheme.primaryColor,
                       onPressed: _scrollToTop,
-                      child: const Icon(Icons.arrow_upward_rounded, color: Colors.white),
+                      child: const AdaptiveIcon(Icons.arrow_upward_rounded, color: Colors.white),
                     ),
                   ),
                 ),

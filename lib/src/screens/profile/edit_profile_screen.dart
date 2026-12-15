@@ -4,6 +4,7 @@ import 'package:dio/dio.dart' as dio;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -321,7 +322,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Row(children: [
-          const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+          const AdaptiveIcon(Icons.check_circle_rounded, color: Colors.white, size: 18),
           const SizedBox(width: 8),
           Text(profileRefreshFailed
               ? 'Perfil guardado; vuelve a cargar para actualizar la vista.'
@@ -458,7 +459,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                   content: Row(
                     children: [
-                      Icon(Icons.check_circle_rounded,
+                      AdaptiveIcon(Icons.check_circle_rounded,
                           color: Colors.white, size: 18),
                       SizedBox(width: 8),
                       Text('Correo verificado y actualizado con éxito'),
@@ -503,7 +504,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                           color: colors.primary.withValues(alpha: 0.15),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(Icons.mark_email_read_rounded,
+                        child: AdaptiveIcon(Icons.mark_email_read_rounded,
                             color: colors.primary, size: 20),
                       ),
                       const SizedBox(width: 12),
@@ -553,7 +554,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                       decoration: InputDecoration(
                         labelText: 'Nuevo correo electrónico',
                         hintText: 'nuevo_correo@ejemplo.com',
-                        prefixIcon: Icon(Icons.email_outlined,
+                        prefixIcon: AdaptiveIcon(Icons.email_outlined,
                             color: colors.subtext, size: 20),
                         filled: true,
                         fillColor: colors.inputBg,
@@ -655,7 +656,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.discord,
+                        const AdaptiveIcon(Icons.discord,
                             color: Color(0xFF5865F2), size: 22),
                         const SizedBox(width: 10),
                         Expanded(
@@ -766,7 +767,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
         appBar: AppBar(
           backgroundColor: colors.surface,
           leading: IconButton(
-            icon: Icon(Icons.close, color: colors.text),
+            icon: AdaptiveIcon(Icons.close, color: colors.text),
             onPressed: () async {
               if (!_hasChanges) {
                 Navigator.of(context).pop();
@@ -823,7 +824,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               IconButton(
                 tooltip: 'Cancelar carga',
                 onPressed: () => _uploadCancelToken?.cancel('Carga cancelada'),
-                icon: Icon(Icons.close_rounded, color: colors.text),
+                icon: AdaptiveIcon(Icons.close_rounded, color: colors.text),
               ),
           ],
         ),
@@ -854,7 +855,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               border: Border.all(color: colors.primary.withValues(alpha: 0.3)),
             ),
             child: Row(children: [
-              Icon(Icons.restore_rounded, color: colors.primary, size: 18),
+              AdaptiveIcon(Icons.restore_rounded, color: colors.primary, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('Recuperamos tu borrador de edición del perfil.',
@@ -951,7 +952,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                                 color: Colors.white.withValues(alpha: 0.2),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(
+                              child: const AdaptiveIcon(
                                   Icons.add_photo_alternate_rounded,
                                   size: 28,
                                   color: Colors.white),
@@ -993,7 +994,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.camera_alt_rounded,
+                                AdaptiveIcon(Icons.camera_alt_rounded,
                                     size: 14, color: Colors.white),
                                 SizedBox(width: 4),
                                 Text(
@@ -1021,7 +1022,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                               color: Colors.red.withValues(alpha: 0.8),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(Icons.delete_outline_rounded,
+                            child: const AdaptiveIcon(Icons.delete_outline_rounded,
                                 size: 16, color: Colors.white),
                           ),
                         ),
@@ -1054,11 +1055,11 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                         : (widget.user.avatarUrl.isNotEmpty
                             ? Image.network(widget.user.avatarUrl,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const Icon(
+                                errorBuilder: (_, __, ___) => const AdaptiveIcon(
                                     Icons.person,
                                     size: 48,
                                     color: Colors.white))
-                            : const Icon(Icons.person,
+                            : const AdaptiveIcon(Icons.person,
                                 size: 48, color: Colors.white)),
                   ),
                 ),
@@ -1073,7 +1074,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                       shape: BoxShape.circle,
                       border: Border.all(color: colors.bg, width: 2),
                     ),
-                    child: Icon(Icons.camera_alt,
+                    child: AdaptiveIcon(Icons.camera_alt,
                         size: 14,
                         color: colors.isDark &&
                                 colors.themeKey != 'midnight' &&
@@ -1097,13 +1098,13 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           ),
           child: ListTile(
             leading:
-                Icon(Icons.workspace_premium_rounded, color: colors.primary),
+                AdaptiveIcon(Icons.workspace_premium_rounded, color: colors.primary),
             title: Text('Insignias del perfil',
                 style:
                     TextStyle(color: colors.text, fontWeight: FontWeight.w800)),
             subtitle: Text('Elige cuáles mostrar en tu perfil.',
                 style: TextStyle(color: colors.subtext, fontSize: 12)),
-            trailing: Icon(Icons.chevron_right_rounded, color: colors.subtext),
+            trailing: AdaptiveIcon(Icons.chevron_right_rounded, color: colors.subtext),
             onTap: () async {
               await Navigator.push(
                 context,
@@ -1202,7 +1203,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.verified_rounded,
+                        AdaptiveIcon(Icons.verified_rounded,
                             size: 12, color: Color(0xFF00C853)),
                         SizedBox(width: 4),
                         Text(
@@ -1221,7 +1222,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Icon(Icons.mail_outline_rounded,
+                  AdaptiveIcon(Icons.mail_outline_rounded,
                       size: 18, color: colors.subtext),
                   const SizedBox(width: 10),
                   Expanded(
@@ -1309,7 +1310,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                Icon(Icons.lock_outlined, size: 16, color: colors.primary),
+                AdaptiveIcon(Icons.lock_outlined, size: 16, color: colors.primary),
                 const SizedBox(width: 6),
                 Text('Privacidad',
                     style: TextStyle(
@@ -1381,7 +1382,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                       color: colors.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(Icons.message_rounded,
+                    child: AdaptiveIcon(Icons.message_rounded,
                         color: colors.primary, size: 18),
                   ),
                   const SizedBox(width: 12),
@@ -1488,7 +1489,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                   color: colors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(Icons.visibility_rounded,
+                child: AdaptiveIcon(Icons.visibility_rounded,
                     color: colors.primary, size: 20),
               ),
               const SizedBox(width: 11),
@@ -1536,7 +1537,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                       ),
                       if (widget.user.isVerified) ...[
                         const SizedBox(width: 4),
-                        Icon(Icons.verified_rounded,
+                        AdaptiveIcon(Icons.verified_rounded,
                             color: colors.primary, size: 15),
                       ],
                     ]),
@@ -1554,7 +1555,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 Tooltip(
                   message: 'Cuenta privada',
                   child:
-                      Icon(Icons.lock_rounded, color: colors.subtext, size: 17),
+                      AdaptiveIcon(Icons.lock_rounded, color: colors.subtext, size: 17),
                 ),
             ],
           ),
@@ -1570,7 +1571,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: _openFullProfilePreview,
-              icon: const Icon(Icons.open_in_full_rounded, size: 17),
+              icon: const AdaptiveIcon(Icons.open_in_full_rounded, size: 17),
               label: const Text('Ver vista previa'),
               style: FilledButton.styleFrom(
                 backgroundColor: colors.primary,
@@ -1596,7 +1597,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(failed ? Icons.broken_image_outlined : Icons.image_rounded,
+              AdaptiveIcon(failed ? Icons.broken_image_outlined : Icons.image_rounded,
                   color: colors.onPrimary.withValues(alpha: 0.8), size: 18),
               const SizedBox(width: 7),
               Text(
@@ -1662,7 +1663,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           height: size,
           color: colors.primary.withValues(alpha: 0.16),
           alignment: Alignment.center,
-          child: Icon(Icons.person_rounded,
+          child: AdaptiveIcon(Icons.person_rounded,
               color: colors.primary, size: size * 0.56),
         );
 
@@ -1726,7 +1727,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         if (icon != null) ...[
-          Icon(icon, color: color, size: 13),
+          AdaptiveIcon(icon, color: color, size: 13),
           const SizedBox(width: 4),
         ],
         Text(label,
@@ -1809,13 +1810,13 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 ChoiceChip(
                   selected: !isFollower,
                   label: const Text('Visitante'),
-                  avatar: const Icon(Icons.visibility_outlined, size: 16),
+                  avatar: const AdaptiveIcon(Icons.visibility_outlined, size: 16),
                   onSelected: (_) => onAudienceChanged(false),
                 ),
                 ChoiceChip(
                   selected: isFollower,
                   label: const Text('Seguidor'),
-                  avatar: const Icon(Icons.people_alt_outlined, size: 16),
+                  avatar: const AdaptiveIcon(Icons.people_alt_outlined, size: 16),
                   onSelected: (_) => onAudienceChanged(true),
                 ),
               ]),
@@ -1863,7 +1864,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                             else if (widget.user.isVerified)
                               Padding(
                                 padding: const EdgeInsets.only(left: 6),
-                                child: Icon(Icons.verified_rounded,
+                                child: AdaptiveIcon(Icons.verified_rounded,
                                     color: colors.primary, size: 20),
                               ),
                           ]),
@@ -1930,7 +1931,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.link_rounded,
+                                    AdaptiveIcon(Icons.link_rounded,
                                         size: 16, color: colors.primary),
                                     const SizedBox(width: 5),
                                     Flexible(
@@ -1952,7 +1953,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                           if (joined != null) ...[
                             const SizedBox(height: 10),
                             Row(children: [
-                              Icon(Icons.calendar_month_rounded,
+                              AdaptiveIcon(Icons.calendar_month_rounded,
                                   size: 16, color: colors.subtext),
                               const SizedBox(width: 6),
                               Text(
@@ -1977,7 +1978,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                             Expanded(
                               child: OutlinedButton.icon(
                                 onPressed: null,
-                                icon: const Icon(Icons.person_add_alt_1_rounded,
+                                icon: const AdaptiveIcon(Icons.person_add_alt_1_rounded,
                                     size: 17),
                                 label: const Text('Seguir'),
                               ),
@@ -1986,7 +1987,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                             Expanded(
                               child: OutlinedButton.icon(
                                 onPressed: null,
-                                icon: const Icon(
+                                icon: const AdaptiveIcon(
                                     Icons.chat_bubble_outline_rounded,
                                     size: 17),
                                 label: const Text('Mensaje'),
@@ -2016,12 +2017,12 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             children: [
               OutlinedButton.icon(
                 onPressed: _isSaving ? null : _pickBanner,
-                icon: const Icon(Icons.wallpaper_rounded, size: 16),
+                icon: const AdaptiveIcon(Icons.wallpaper_rounded, size: 16),
                 label: const Text('Ajustar portada'),
               ),
               OutlinedButton.icon(
                 onPressed: _isSaving ? null : _pickAvatar,
-                icon: const Icon(Icons.account_circle_outlined, size: 16),
+                icon: const AdaptiveIcon(Icons.account_circle_outlined, size: 16),
                 label: const Text('Cambiar foto'),
               ),
             ],
@@ -2088,7 +2089,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             decoration: BoxDecoration(
                 color: colors.primary.withValues(alpha: 0.12),
                 shape: BoxShape.circle),
-            child: Icon(Icons.lock_rounded, color: colors.primary, size: 26),
+            child: AdaptiveIcon(Icons.lock_rounded, color: colors.primary, size: 26),
           ),
           const SizedBox(height: 12),
           Text('Esta cuenta es privada',
@@ -2120,7 +2121,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 : null,
           ),
           child: Column(children: [
-            Icon(icon,
+            AdaptiveIcon(icon,
                 size: 17, color: selected ? colors.primary : colors.subtext),
             const SizedBox(height: 4),
             Text(label,
@@ -2170,7 +2171,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                   style: TextStyle(color: colors.subtext, fontSize: 11)),
             ]),
           ),
-          Icon(Icons.more_horiz_rounded, color: colors.subtext),
+          AdaptiveIcon(Icons.more_horiz_rounded, color: colors.subtext),
         ]),
         const SizedBox(height: 15),
         Container(
@@ -2181,7 +2182,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             borderRadius: BorderRadius.circular(14),
           ),
           child: Column(children: [
-            Icon(Icons.article_outlined, color: colors.primary, size: 28),
+            AdaptiveIcon(Icons.article_outlined, color: colors.primary, size: 28),
             const SizedBox(height: 7),
             Text(content,
                 textAlign: TextAlign.center,
@@ -2190,13 +2191,13 @@ class _EditProfileScreenState extends State<EditProfileScreen>
         ),
         const SizedBox(height: 13),
         Row(children: [
-          Icon(Icons.favorite_border_rounded, color: colors.subtext, size: 19),
+          AdaptiveIcon(Icons.favorite_border_rounded, color: colors.subtext, size: 19),
           const SizedBox(width: 19),
-          Icon(Icons.mode_comment_outlined, color: colors.subtext, size: 19),
+          AdaptiveIcon(Icons.mode_comment_outlined, color: colors.subtext, size: 19),
           const SizedBox(width: 19),
-          Icon(Icons.repeat_rounded, color: colors.subtext, size: 19),
+          AdaptiveIcon(Icons.repeat_rounded, color: colors.subtext, size: 19),
           const Spacer(),
-          Icon(Icons.bookmark_border_rounded, color: colors.subtext, size: 19),
+          AdaptiveIcon(Icons.bookmark_border_rounded, color: colors.subtext, size: 19),
         ]),
       ]),
     );
@@ -2221,7 +2222,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               color: colors.primary.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: colors.primary, size: 18),
+            child: AdaptiveIcon(icon, color: colors.primary, size: 18),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -2306,7 +2307,7 @@ class _FullProfilePreviewPageState extends State<_FullProfilePreviewPage> {
                   tooltip:
                       _lightMode ? 'Ver en modo oscuro' : 'Ver en modo claro',
                   onPressed: () => setState(() => _lightMode = !_lightMode),
-                  icon: Icon(
+                  icon: AdaptiveIcon(
                       _lightMode
                           ? Icons.dark_mode_rounded
                           : Icons.light_mode_rounded,

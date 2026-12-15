@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/api/api_service.dart';
 import '../../utils/url_helper.dart';
@@ -274,7 +275,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Icon(Icons.discord, color: Colors.white, size: 24),
+                                    AdaptiveIcon(Icons.discord, color: Colors.white, size: 24),
                                     SizedBox(width: 10),
                                     Text(
                                       'Unirse al Discord Oficial',
@@ -316,7 +317,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.admin_panel_settings_rounded,
+                                      AdaptiveIcon(Icons.admin_panel_settings_rounded,
                                           color: Color(0xFF00C853), size: 20),
                                       SizedBox(width: 8),
                                       Text(
@@ -431,7 +432,7 @@ class _HolographicCore extends StatelessWidget {
                 ],
               ),
               child: Center(
-                child: Icon(
+                child: AdaptiveIcon(
                   isAdminUnlocked ? Icons.verified_user_rounded : Icons.precision_manufacturing_rounded,
                   color: Colors.white,
                   size: 42,

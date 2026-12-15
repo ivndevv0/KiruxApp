@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'dart:async';
 import 'package:image_picker/image_picker.dart';
 import '../../models/community/community_model.dart';
@@ -501,7 +502,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       SnackBar(
         content: Row(
           children: [
-            const Icon(Icons.check_circle_rounded,
+            const AdaptiveIcon(Icons.check_circle_rounded,
                 color: Colors.white, size: 18),
             const SizedBox(width: 8),
             Expanded(
@@ -583,7 +584,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const AdaptiveIcon(Icons.close_rounded),
                           onPressed: () => Navigator.pop(modalCtx),
                         ),
                       ],
@@ -626,7 +627,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                                     value: c.id,
                                     child: Row(
                                       children: [
-                                        Icon(c.icon,
+                                        AdaptiveIcon(c.icon,
                                             size: 18, color: colors.primary),
                                         const SizedBox(width: 8),
                                         Text(c.label,
@@ -689,7 +690,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                                       borderRadius: BorderRadius.circular(12)),
                                   side: BorderSide(color: colors.border),
                                 ),
-                                icon: const Icon(Icons.image_rounded, size: 18),
+                                icon: const AdaptiveIcon(Icons.image_rounded, size: 18),
                                 label: const Text('Subir Banner',
                                     style: TextStyle(fontSize: 12.5)),
                                 onPressed: () async {
@@ -752,7 +753,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                                       borderRadius: BorderRadius.circular(12)),
                                   side: BorderSide(color: colors.border),
                                 ),
-                                icon: const Icon(Icons.account_circle_rounded,
+                                icon: const AdaptiveIcon(Icons.account_circle_rounded,
                                     size: 18),
                                 label: const Text('Subir Icono',
                                     style: TextStyle(fontSize: 12.5)),
@@ -822,7 +823,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         ),
                         SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
-                          secondary: const Icon(Icons.campaign_outlined),
+                          secondary: const AdaptiveIcon(Icons.campaign_outlined),
                           title: const Text('Apartado de noticias',
                               style: TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Text(
@@ -837,7 +838,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         ),
                         SwitchListTile.adaptive(
                           contentPadding: EdgeInsets.zero,
-                          secondary: const Icon(Icons.forum_outlined),
+                          secondary: const AdaptiveIcon(Icons.forum_outlined),
                           title: const Text('Chat de la comunidad',
                               style: TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Text(
@@ -937,7 +938,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                               style: TextButton.styleFrom(
                                 foregroundColor: colors.error,
                               ),
-                              icon: const Icon(Icons.delete_forever_rounded,
+                              icon: const AdaptiveIcon(Icons.delete_forever_rounded,
                                   size: 18),
                               label: const Text(
                                   'Eliminar comunidad permanentemente',
@@ -1062,7 +1063,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               ),
               const SizedBox(height: 12),
               ListTile(
-                leading: Icon(Icons.volume_off_rounded, color: colors.warning),
+                leading: AdaptiveIcon(Icons.volume_off_rounded, color: colors.warning),
                 title: const Text('Silenciar temporalmente',
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: const Text(
@@ -1073,7 +1074,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 },
               ),
               ListTile(
-                leading: Icon(Icons.gavel_rounded, color: colors.error),
+                leading: AdaptiveIcon(Icons.gavel_rounded, color: colors.error),
                 title: const Text('Banear de la comunidad',
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: const Text(
@@ -1086,7 +1087,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               const Divider(),
               if (_canManage)
                 ListTile(
-                  leading: const Icon(Icons.shield_rounded,
+                  leading: const AdaptiveIcon(Icons.shield_rounded,
                       color: Color(0xFF8B5CF6)),
                   title: const Text('Nombrar Administrador',
                       style: TextStyle(fontWeight: FontWeight.w700)),
@@ -1108,7 +1109,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               if (_canManage)
                 ListTile(
                   leading:
-                      const Icon(Icons.gavel_rounded, color: Color(0xFF06B6D4)),
+                      const AdaptiveIcon(Icons.gavel_rounded, color: Color(0xFF06B6D4)),
                   title: const Text('Nombrar Moderador',
                       style: TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: const Text('Moderación de contenido'),
@@ -1128,7 +1129,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 ),
               if (_canManage)
                 ListTile(
-                  leading: const Icon(Icons.person_rounded, color: Colors.grey),
+                  leading: const AdaptiveIcon(Icons.person_rounded, color: Colors.grey),
                   title: const Text('Degradar a Miembro normal',
                       style: TextStyle(fontWeight: FontWeight.w700)),
                   onTap: () async {
@@ -1147,7 +1148,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 ),
               const Divider(),
               ListTile(
-                leading: Icon(Icons.person_remove_rounded, color: colors.error),
+                leading: AdaptiveIcon(Icons.person_remove_rounded, color: colors.error),
                 title: Text('Expulsar de la comunidad',
                     style: TextStyle(
                         fontWeight: FontWeight.w800, color: colors.error)),
@@ -1243,7 +1244,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                     decoration: const InputDecoration(
                       labelText: 'Duración',
                       hintText: 'Ejemplo: 1d, 2m o 1a',
-                      prefixIcon: Icon(Icons.schedule_rounded),
+                      prefixIcon: AdaptiveIcon(Icons.schedule_rounded),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1266,7 +1267,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   maxLines: 2,
                   decoration: const InputDecoration(
                     labelText: 'Motivo (opcional)',
-                    prefixIcon: Icon(Icons.notes_rounded),
+                    prefixIcon: AdaptiveIcon(Icons.notes_rounded),
                   ),
                 ),
                 Text('d = días · m = meses · a = años',
@@ -1295,7 +1296,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 Navigator.pop(dialogContext, true);
               },
               icon:
-                  Icon(isBan ? Icons.gavel_rounded : Icons.volume_off_rounded),
+                  AdaptiveIcon(isBan ? Icons.gavel_rounded : Icons.volume_off_rounded),
               label: Text(isBan ? 'Aplicar baneo' : 'Silenciar'),
             ),
           ],
@@ -1358,7 +1359,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       borderRadius: BorderRadius.circular(3))),
               const SizedBox(height: 14),
               Row(children: [
-                const Icon(Icons.shield_moon_rounded),
+                const AdaptiveIcon(Icons.shield_moon_rounded),
                 const SizedBox(width: 10),
                 const Expanded(
                     child: Text('Sanciones activas',
@@ -1367,7 +1368,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                 IconButton(
                     onPressed: () => setSheetState(() => sanctionsFuture =
                         ApiService.getCommunitySanctions(_comm.id)),
-                    icon: const Icon(Icons.refresh_rounded)),
+                    icon: const AdaptiveIcon(Icons.refresh_rounded)),
               ]),
               const SizedBox(height: 8),
               Expanded(
@@ -1401,7 +1402,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                             ? 'Permanente'
                             : 'Hasta ${sanction['expires_at']}';
                         return ListTile(
-                          leading: Icon(
+                          leading: AdaptiveIcon(
                               type == 'ban'
                                   ? Icons.gavel_rounded
                                   : Icons.volume_off_rounded,
@@ -1420,7 +1421,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                             tooltip: type == 'ban'
                                 ? 'Retirar baneo'
                                 : 'Retirar silencio',
-                            icon: const Icon(Icons.undo_rounded),
+                            icon: const AdaptiveIcon(Icons.undo_rounded),
                             onPressed: () async {
                               try {
                                 await ApiService.revokeCommunitySanction(
@@ -1496,7 +1497,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                     color: Colors.black.withValues(alpha: 0.45),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.arrow_back_rounded,
+                  child: const AdaptiveIcon(Icons.arrow_back_rounded,
                       color: Colors.white, size: 20),
                 ),
                 onPressed: () => Navigator.pop(context),
@@ -1510,7 +1511,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       color: Colors.black.withValues(alpha: 0.45),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.share_rounded,
+                    child: const AdaptiveIcon(Icons.share_rounded,
                         color: Colors.white, size: 19),
                   ),
                   onPressed: _shareCommunity,
@@ -1524,7 +1525,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         color: Colors.black.withValues(alpha: 0.45),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.settings_rounded,
+                      child: AdaptiveIcon(Icons.settings_rounded,
                           color: colors.primary, size: 19),
                     ),
                     onPressed: _openManageCommunitySheet,
@@ -1623,12 +1624,12 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                                     avatarUrl,
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) => Center(
-                                      child: Icon(catStyle.icon,
+                                      child: AdaptiveIcon(catStyle.icon,
                                           size: 36, color: Colors.white),
                                     ),
                                   )
                                 : Center(
-                                    child: Icon(catStyle.icon,
+                                    child: AdaptiveIcon(catStyle.icon,
                                         size: 36, color: Colors.white),
                                   ),
                           ),
@@ -1648,7 +1649,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                                   shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16)),
                                 ),
-                                icon: const Icon(Icons.edit_rounded, size: 15),
+                                icon: const AdaptiveIcon(Icons.edit_rounded, size: 15),
                                 label: const Text('Publicar',
                                     style: TextStyle(
                                         fontWeight: FontWeight.w800,
@@ -1692,7 +1693,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                                     : Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(
+                                          AdaptiveIcon(
                                             _comm.isMember
                                                 ? Icons.check_rounded
                                                 : Icons.add_rounded,
@@ -1721,7 +1722,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                                   shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(16)),
                                 ),
-                                icon: const Icon(Icons.settings_rounded,
+                                icon: const AdaptiveIcon(Icons.settings_rounded,
                                     size: 15),
                                 label: const Text('Gestionar',
                                     style: TextStyle(
@@ -1764,7 +1765,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(catStyle.icon,
+                              AdaptiveIcon(catStyle.icon,
                                   size: 12, color: catStyle.gradient.first),
                               const SizedBox(width: 4),
                               Text(
@@ -1792,7 +1793,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.lock_rounded,
+                                AdaptiveIcon(Icons.lock_rounded,
                                     size: 11, color: Colors.amber),
                                 SizedBox(width: 4),
                                 Text('Privada',
@@ -1850,7 +1851,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                         if (_comm.creatorUsername != null &&
                             _comm.creatorId != null)
                           ActionChip(
-                            avatar: Icon(Icons.workspace_premium_rounded,
+                            avatar: AdaptiveIcon(Icons.workspace_premium_rounded,
                                 size: 15, color: colors.primary),
                             label: Text('Por @${_comm.creatorUsername}'),
                             onPressed: () => Navigator.push(
@@ -1953,7 +1954,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: colors.primary),
+          AdaptiveIcon(icon, size: 14, color: colors.primary),
           const SizedBox(width: 6),
           Text(
             '$count $label',
@@ -1999,7 +2000,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               padding: const EdgeInsets.all(32),
               children: [
                 const SizedBox(height: 56),
-                Icon(Icons.campaign_outlined, size: 44, color: colors.primary),
+                AdaptiveIcon(Icons.campaign_outlined, size: 44, color: colors.primary),
                 const SizedBox(height: 14),
                 Text('Todavía no hay noticias',
                     textAlign: TextAlign.center,
@@ -2062,7 +2063,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       color: colors.primary.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.forum_outlined,
+                    child: AdaptiveIcon(Icons.forum_outlined,
                         size: 32, color: colors.primary),
                   ),
                 ),
@@ -2099,7 +2100,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 20, vertical: 12),
                     ),
-                    icon: Icon(
+                    icon: AdaptiveIcon(
                         _isMember ? Icons.add_rounded : Icons.group_add_rounded,
                         size: 18),
                     label: Text(
@@ -2169,7 +2170,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
       ),
       child: Row(
         children: [
-          Icon(
+          AdaptiveIcon(
             _comm.isPrivate ? Icons.lock_outline_rounded : Icons.groups_rounded,
             size: 18,
             color: colors.primary,
@@ -2323,7 +2324,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: _showActiveCommunitySanctions,
-                icon: const Icon(Icons.shield_moon_rounded),
+                icon: const AdaptiveIcon(Icons.shield_moon_rounded),
                 label: const Text('Sanciones activas'),
               ),
             ),
@@ -2334,11 +2335,11 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
             controller: _memberSearchCtrl,
             decoration: InputDecoration(
               hintText: 'Buscar miembro por usuario o nombre...',
-              prefixIcon: const Icon(Icons.search_rounded, size: 20),
+              prefixIcon: const AdaptiveIcon(Icons.search_rounded, size: 20),
               suffixIcon: _memberSearchCtrl.text.isNotEmpty
                   ? IconButton(
                       tooltip: 'Borrar búsqueda',
-                      icon: const Icon(Icons.clear_rounded, size: 18),
+                      icon: const AdaptiveIcon(Icons.clear_rounded, size: 18),
                       onPressed: () => _memberSearchCtrl.clear(),
                     )
                   : null,
@@ -2358,7 +2359,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
           padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
           child: Row(
             children: [
-              Icon(Icons.people_alt_outlined, size: 15, color: colors.primary),
+              AdaptiveIcon(Icons.people_alt_outlined, size: 15, color: colors.primary),
               const SizedBox(width: 7),
               Expanded(
                 child: Text(
@@ -2384,7 +2385,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.lock_outline_rounded,
+                      AdaptiveIcon(Icons.lock_outline_rounded,
                           size: 13, color: colors.subtext),
                       const SizedBox(width: 5),
                       Text('Privada',
@@ -2410,7 +2411,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
             ),
             child: Row(
               children: [
-                Icon(Icons.shield_outlined, size: 16, color: colors.primary),
+                AdaptiveIcon(Icons.shield_outlined, size: 16, color: colors.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -2428,7 +2429,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.person_search_rounded,
+                      AdaptiveIcon(Icons.person_search_rounded,
                           size: 34, color: colors.subtext),
                       const SizedBox(height: 10),
                       Text(
@@ -2498,17 +2499,17 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                           ),
                           if (m.isVerified) ...[
                             const SizedBox(width: 4),
-                            const Icon(Icons.verified_rounded,
+                            const AdaptiveIcon(Icons.verified_rounded,
                                 size: 14, color: Color(0xFF007AFF)),
                           ],
                           if (m.isMod) ...[
                             const SizedBox(width: 4),
-                            Icon(Icons.shield_rounded,
+                            AdaptiveIcon(Icons.shield_rounded,
                                 size: 13, color: colors.primary),
                           ],
                           if (m.isDev) ...[
                             const SizedBox(width: 4),
-                            const Icon(Icons.code_rounded,
+                            const AdaptiveIcon(Icons.code_rounded,
                                 size: 13, color: Colors.purpleAccent),
                           ],
                           if (m.isSponsor) ...[
@@ -2540,7 +2541,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(roleIcon, size: 12, color: roleColor),
+                                    AdaptiveIcon(roleIcon, size: 12, color: roleColor),
                                     const SizedBox(width: 4),
                                     Text(
                                       roleLabel,
@@ -2563,7 +2564,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                             IconButton(
                               tooltip: 'Acciones para @${m.username}',
                               icon:
-                                  const Icon(Icons.more_vert_rounded, size: 18),
+                                  const AdaptiveIcon(Icons.more_vert_rounded, size: 18),
                               color: colors.subtext,
                               onPressed: () => _showMemberActionSheet(m),
                             ),
@@ -2585,7 +2586,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_off_rounded, color: colors.subtext, size: 32),
+            AdaptiveIcon(Icons.cloud_off_rounded, color: colors.subtext, size: 32),
             const SizedBox(height: 10),
             Text(message,
                 textAlign: TextAlign.center,
@@ -2593,7 +2594,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
             const SizedBox(height: 14),
             OutlinedButton.icon(
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded, size: 18),
+              icon: const AdaptiveIcon(Icons.refresh_rounded, size: 18),
               label: const Text('Reintentar'),
             ),
           ],
@@ -2638,7 +2639,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       color: colors.primary.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(Icons.gavel_rounded,
+                    child: AdaptiveIcon(Icons.gavel_rounded,
                         color: colors.primary, size: 20),
                   ),
                   const SizedBox(width: 12),
@@ -2779,7 +2780,7 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(icon,
+        AdaptiveIcon(icon,
             size: 18, color: highlight ? colors.primary : colors.subtext),
         const SizedBox(width: 10),
         Text(title,
@@ -3024,7 +3025,7 @@ class _CommunityChatTabState extends State<CommunityChatTab>
                       physics: const AlwaysScrollableScrollPhysics(),
                       children: [
                         const SizedBox(height: 56),
-                        Icon(Icons.cloud_off_rounded,
+                        AdaptiveIcon(Icons.cloud_off_rounded,
                             size: 40, color: colors.subtext),
                         const SizedBox(height: 12),
                         Text(_error!,
@@ -3043,7 +3044,7 @@ class _CommunityChatTabState extends State<CommunityChatTab>
                           padding: const EdgeInsets.all(32),
                           children: [
                             const SizedBox(height: 50),
-                            Icon(Icons.forum_outlined,
+                            AdaptiveIcon(Icons.forum_outlined,
                                 size: 42, color: colors.primary),
                             const SizedBox(height: 12),
                             Text('Empieza la conversación',
@@ -3071,7 +3072,7 @@ class _CommunityChatTabState extends State<CommunityChatTab>
                                           child: CircularProgressIndicator(
                                               strokeWidth: 2),
                                         )
-                                      : const Icon(Icons.history_rounded),
+                                      : const AdaptiveIcon(Icons.history_rounded),
                                   label: Text(_loadingOlder
                                       ? 'Cargando…'
                                       : 'Cargar mensajes anteriores'),
@@ -3173,7 +3174,7 @@ class _CommunityChatTabState extends State<CommunityChatTab>
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.send_rounded),
+                        : const AdaptiveIcon(Icons.send_rounded),
                   ),
                 ],
               ),

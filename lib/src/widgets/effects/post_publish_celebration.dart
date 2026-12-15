@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../theme/app_theme.dart';
 
 class PostPublishCelebration extends StatefulWidget {
@@ -269,7 +270,7 @@ class _PostPublishCelebrationState extends State<PostPublishCelebration>
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(
+                                  const AdaptiveIcon(
                                     Icons.notifications_active_rounded,
                                     size: 15,
                                     color: Color(0xFFFBBF24),

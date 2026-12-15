@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:provider/provider.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/api/api_service.dart';
@@ -246,7 +247,7 @@ class _AdminScreenState extends State<AdminScreen>
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
                 ),
-                child: const Icon(Icons.lock_outline_rounded,
+                child: const AdaptiveIcon(Icons.lock_outline_rounded,
                     size: 40, color: Colors.redAccent),
               ),
               const SizedBox(height: 20),
@@ -267,7 +268,7 @@ class _AdminScreenState extends State<AdminScreen>
               const SizedBox(height: 24),
               ElevatedButton.icon(
                 onPressed: _checkAccess,
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const AdaptiveIcon(Icons.refresh_rounded),
                 label: const Text('Comprobar Permisos'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryColor,
@@ -294,7 +295,7 @@ class _AdminScreenState extends State<AdminScreen>
         centerTitle: false,
         leading: IconButton(
           icon:
-              const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+              const AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: Row(
@@ -333,7 +334,7 @@ class _AdminScreenState extends State<AdminScreen>
         actions: [
           IconButton(
             tooltip: 'Configuración del sistema',
-            icon: const Icon(Icons.settings_outlined, color: _sub, size: 22),
+            icon: const AdaptiveIcon(Icons.settings_outlined, color: _sub, size: 22),
             onPressed: () {
               final groups = _availableGroups(role);
               if (groups.any((g) => g.id == 'sistema')) {
@@ -400,7 +401,7 @@ class _AdminScreenState extends State<AdminScreen>
                     const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
                 tabs: _visibleTabs
                     .map(
-                        (t) => Tab(icon: Icon(t.icon, size: 15), text: t.label))
+                        (t) => Tab(icon: AdaptiveIcon(t.icon, size: 15), text: t.label))
                     .toList(),
               ),
             ),
@@ -485,7 +486,7 @@ class _AdminScreenState extends State<AdminScreen>
         backgroundColor: _surface,
         elevation: 0,
         leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new_rounded,
+            icon: const AdaptiveIcon(Icons.arrow_back_ios_new_rounded,
                 color: Colors.white),
             onPressed: () => Navigator.pop(context)),
         title: Text(title,

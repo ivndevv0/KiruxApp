@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../theme/app_theme.dart';
 
 class CardOverlayPreset {
@@ -203,7 +204,7 @@ class _CardImageCropperDialogState extends State<CardImageCropperDialog> {
                     color: colors.primary.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(Icons.crop_rotate_rounded,
+                  child: AdaptiveIcon(Icons.crop_rotate_rounded,
                       color: colors.primary, size: 20),
                 ),
                 const SizedBox(width: 10),
@@ -231,7 +232,7 @@ class _CardImageCropperDialogState extends State<CardImageCropperDialog> {
                   ),
                 ),
                 IconButton(
-                  icon: Icon(Icons.close_rounded, color: colors.subtext),
+                  icon: AdaptiveIcon(Icons.close_rounded, color: colors.subtext),
                   onPressed: () => Navigator.pop(context),
                   style: IconButton.styleFrom(
                     backgroundColor: colors.inputBg,
@@ -306,7 +307,7 @@ class _CardImageCropperDialogState extends State<CardImageCropperDialog> {
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.photo_rounded,
+                                  AdaptiveIcon(Icons.photo_rounded,
                                       size: 12, color: Colors.white),
                                   SizedBox(width: 4),
                                   Text(
@@ -356,7 +357,7 @@ class _CardImageCropperDialogState extends State<CardImageCropperDialog> {
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.touch_app_rounded,
+                            AdaptiveIcon(Icons.touch_app_rounded,
                                 size: 12, color: Colors.white70),
                             SizedBox(width: 4),
                             Text(
@@ -460,7 +461,7 @@ class _CardImageCropperDialogState extends State<CardImageCropperDialog> {
                             child: CircularProgressIndicator(
                                 strokeWidth: 2, color: Colors.white),
                           )
-                        : const Icon(Icons.check_rounded, size: 18),
+                        : const AdaptiveIcon(Icons.check_rounded, size: 18),
                     label: Text(
                       _isProcessing ? 'Encuadrando...' : 'Aplicar Fondo',
                       style: const TextStyle(

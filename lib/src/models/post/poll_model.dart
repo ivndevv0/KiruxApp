@@ -3,26 +3,21 @@ class PollOption {
   final String text;
   final int votes;
 
-  const PollOption({
-    required this.id,
-    required this.text,
-    required this.votes,
-  });
+  const PollOption({required this.id, required this.text, required this.votes});
 
   factory PollOption.fromJson(Map<String, dynamic> json, int index) {
+    final votes = json['votes'] is num
+        ? (json['votes'] as num).toInt()
+        : (int.tryParse(json['votes']?.toString() ?? '') ?? 0);
     return PollOption(
       id: json['id']?.toString() ?? 'opt_$index',
       text: json['text']?.toString() ?? '',
-      votes: json['votes'] is int ? json['votes'] : (int.tryParse(json['votes']?.toString() ?? '') ?? 0),
+      votes: votes.clamp(0, 0x7fffffff).toInt(),
     );
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'text': text,
-      'votes': votes,
-    };
+    return {'id': id, 'text': text, 'votes': votes};
   }
 }
 
@@ -46,11 +41,36 @@ class PollModel {
   bool get hasVoted => userVotedIndex != null;
 
   double getPercentage(int index) {
-    if (totalVotes == 0 || index < 0 || index >= options.length) return 0.0;
-    return (options[index].votes / totalVotes) * 100.0;
+    if (index < 0 || index >= options.length) return 0.0;
+    final voteCounts = options
+        .map((option) => option.votes.clamp(0, 0x7fffffff).toInt())
+        .toList(growable: false);
+    final total = voteCounts.fold<int>(0, (sum, count) => sum + count);
+    if (total == 0) return 0.0;
+
+    final exactPercentages = voteCounts
+        .map((count) => count * 100.0 / total)
+        .toList();
+    final roundedDown = exactPercentages.map((value) => value.floor()).toList();
+    final remaining =
+        100 - roundedDown.fold<int>(0, (sum, value) => sum + value);
+    final remainderOrder = List<int>.generate(options.length, (i) => i)
+      ..sort((a, b) {
+        final byRemainder = (exactPercentages[b] - roundedDown[b]).compareTo(
+          exactPercentages[a] - roundedDown[a],
+        );
+        return byRemainder != 0 ? byRemainder : a.compareTo(b);
+      });
+    for (var i = 0; i < remaining; i++) {
+      roundedDown[remainderOrder[i]]++;
+    }
+    return roundedDown[index].toDouble();
   }
 
-  factory PollModel.fromJson(Map<String, dynamic> json, {String? currentUserId}) {
+  factory PollModel.fromJson(
+    Map<String, dynamic> json, {
+    String? currentUserId,
+  }) {
     final rawOptions = json['options'] as List? ?? [];
     int calculatedTotal = 0;
     final List<PollOption> parsedOptions = [];
@@ -65,9 +85,7 @@ class PollModel {
       }
     }
 
-    final total = json['total_votes'] is num
-        ? (json['total_votes'] as num).toInt()
-        : (int.tryParse(json['total_votes']?.toString() ?? '') ?? calculatedTotal);
+    final total = calculatedTotal;
 
     int? votedIndex;
     if (currentUserId != null && json['voters'] is Map) {
@@ -89,7 +107,9 @@ class PollModel {
       options: parsedOptions,
       totalVotes: total,
       userVotedIndex: votedIndex,
-      expiresAt: json['expires_at'] != null ? DateTime.tryParse(json['expires_at'].toString()) : null,
+      expiresAt: json['expires_at'] != null
+          ? DateTime.tryParse(json['expires_at'].toString())
+          : null,
     );
   }
 
@@ -109,17 +129,25 @@ class PollModel {
     int newTotal = totalVotes;
     for (int i = 0; i < options.length; i++) {
       if (i == optionIndex) {
-        newOptions.add(PollOption(
-          id: options[i].id,
-          text: options[i].text,
-          votes: options[i].votes + (userVotedIndex == null ? 1 : 0),
-        ));
+        newOptions.add(
+          PollOption(
+            id: options[i].id,
+            text: options[i].text,
+            votes:
+                options[i].votes +
+                (userVotedIndex == null || userVotedIndex != optionIndex
+                    ? 1
+                    : 0),
+          ),
+        );
       } else if (userVotedIndex != null && i == userVotedIndex) {
-        newOptions.add(PollOption(
-          id: options[i].id,
-          text: options[i].text,
-          votes: (options[i].votes - 1).clamp(0, 999999),
-        ));
+        newOptions.add(
+          PollOption(
+            id: options[i].id,
+            text: options[i].text,
+            votes: (options[i].votes - 1).clamp(0, 999999),
+          ),
+        );
       } else {
         newOptions.add(options[i]);
       }

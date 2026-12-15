@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
@@ -624,7 +625,7 @@ class _PostCardState extends State<PostCard>
                 color: Colors.redAccent.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(Icons.delete_forever_rounded,
+              child: const AdaptiveIcon(Icons.delete_forever_rounded,
                   color: Colors.redAccent, size: 22),
             ),
             const SizedBox(width: 12),
@@ -759,7 +760,7 @@ class _PostCardState extends State<PostCard>
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.push_pin_rounded,
+                        AdaptiveIcon(Icons.push_pin_rounded,
                             size: 12,
                             color:
                                 AppTheme.primaryColor.withValues(alpha: 0.7)),
@@ -791,7 +792,7 @@ class _PostCardState extends State<PostCard>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.repeat_rounded,
+                          AdaptiveIcon(Icons.repeat_rounded,
                               size: 14, color: colors.primary),
                           const SizedBox(width: 6),
                           Flexible(
@@ -844,7 +845,7 @@ class _PostCardState extends State<PostCard>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.hub_rounded,
+                            AdaptiveIcon(Icons.hub_rounded,
                                 size: 13, color: colors.primary),
                             const SizedBox(width: 6),
                             Text(
@@ -856,7 +857,7 @@ class _PostCardState extends State<PostCard>
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Icon(Icons.arrow_forward_ios_rounded,
+                            AdaptiveIcon(Icons.arrow_forward_ios_rounded,
                                 size: 9,
                                 color: colors.primary.withValues(alpha: 0.7)),
                           ],
@@ -918,27 +919,27 @@ class _PostCardState extends State<PostCard>
                                 if (!post.isAnonymous) ...[
                                   if (post.isVerified) ...[
                                     const SizedBox(width: 4),
-                                    const Icon(Icons.verified_rounded,
+                                    const AdaptiveIcon(Icons.verified_rounded,
                                         size: 14, color: Color(0xFF007AFF)),
                                   ],
                                   if (post.isMod) ...[
                                     const SizedBox(width: 3),
-                                    Icon(Icons.shield_rounded,
+                                    AdaptiveIcon(Icons.shield_rounded,
                                         size: 13, color: colors.primary),
                                   ],
                                   if (post.isDev) ...[
                                     const SizedBox(width: 3),
-                                    const Icon(Icons.code_rounded,
+                                    const AdaptiveIcon(Icons.code_rounded,
                                         size: 13, color: Colors.purpleAccent),
                                   ],
                                   if (post.isCeo) ...[
                                     const SizedBox(width: 3),
-                                    const Icon(Icons.star_rounded,
+                                    const AdaptiveIcon(Icons.star_rounded,
                                         size: 13, color: Colors.amber),
                                   ],
                                   if (post.isBetaTester) ...[
                                     const SizedBox(width: 3),
-                                    const Icon(Icons.science_rounded,
+                                    const AdaptiveIcon(Icons.science_rounded,
                                         size: 13, color: Color(0xFF06B6D4)),
                                   ],
                                   if (post.isSponsor) ...[
@@ -972,7 +973,7 @@ class _PostCardState extends State<PostCard>
                         ),
                       ),
                       PopupMenuButton<String>(
-                        icon: Icon(Icons.more_horiz_rounded,
+                        icon: AdaptiveIcon(Icons.more_horiz_rounded,
                             color: subColor.withValues(alpha: 0.7), size: 20),
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16)),
@@ -1006,7 +1007,7 @@ class _PostCardState extends State<PostCard>
                               value: 'download',
                               child: Row(
                                 children: [
-                                  Icon(Icons.download_rounded,
+                                  AdaptiveIcon(Icons.download_rounded,
                                       size: 18, color: Colors.lightBlueAccent),
                                   SizedBox(width: 10),
                                   Text('Descargar'),
@@ -1018,7 +1019,7 @@ class _PostCardState extends State<PostCard>
                               value: 'pin',
                               child: Row(
                                 children: [
-                                  Icon(Icons.push_pin_rounded,
+                                  AdaptiveIcon(Icons.push_pin_rounded,
                                       size: 18, color: colors.primary),
                                   const SizedBox(width: 10),
                                   Text(
@@ -1034,7 +1035,7 @@ class _PostCardState extends State<PostCard>
                               value: 'edit',
                               child: Row(
                                 children: [
-                                  const Icon(Icons.edit_rounded,
+                                  const AdaptiveIcon(Icons.edit_rounded,
                                       size: 18, color: Colors.blueAccent),
                                   const SizedBox(width: 10),
                                   Text('Editar publicación',
@@ -1049,7 +1050,7 @@ class _PostCardState extends State<PostCard>
                               value: 'delete',
                               child: Row(
                                 children: [
-                                  Icon(Icons.delete_outline_rounded,
+                                  AdaptiveIcon(Icons.delete_outline_rounded,
                                       size: 18, color: Colors.redAccent),
                                   SizedBox(width: 10),
                                   Text('Eliminar',
@@ -1064,7 +1065,7 @@ class _PostCardState extends State<PostCard>
                               value: 'report',
                               child: Row(
                                 children: [
-                                  const Icon(Icons.flag_outlined,
+                                  const AdaptiveIcon(Icons.flag_outlined,
                                       size: 18, color: Colors.orangeAccent),
                                   const SizedBox(width: 10),
                                   Text('Reportar',
@@ -1189,7 +1190,7 @@ class _PostCardState extends State<PostCard>
                                     height: 100,
                                     color: colors.inputBg,
                                     alignment: Alignment.center,
-                                    child: Icon(Icons.broken_image_rounded,
+                                    child: AdaptiveIcon(Icons.broken_image_rounded,
                                         color: colors.subtext, size: 32),
                                   ),
                                 ),
@@ -1255,7 +1256,7 @@ class _PostCardState extends State<PostCard>
                                               child: Column(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
-                                                  Icon(
+                                                  AdaptiveIcon(
                                                       Icons
                                                           .broken_image_rounded,
                                                       color: colors.subtext,
@@ -1347,7 +1348,7 @@ class _PostCardState extends State<PostCard>
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(Icons.broken_image_rounded,
+                                        AdaptiveIcon(Icons.broken_image_rounded,
                                             color: colors.subtext, size: 36),
                                         const SizedBox(height: 6),
                                         Text('No se pudo cargar la imagen',
@@ -1481,7 +1482,7 @@ class _PostCardState extends State<PostCard>
                                   ),
                                 ],
                               ),
-                              child: Icon(Icons.favorite_rounded,
+                              child: AdaptiveIcon(Icons.favorite_rounded,
                                   color: colors.primary, size: 90),
                             ),
                           ),
@@ -1529,7 +1530,7 @@ class _PostCardState extends State<PostCard>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: iconColor),
+          AdaptiveIcon(icon, size: 13, color: iconColor),
           const SizedBox(width: 5),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 180),
@@ -1594,7 +1595,7 @@ class _PostCardState extends State<PostCard>
                         color: colors.primary.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.repeat_rounded,
+                      child: AdaptiveIcon(Icons.repeat_rounded,
                           size: 14, color: colors.primary),
                     ),
                     const SizedBox(width: 8),
@@ -1612,7 +1613,7 @@ class _PostCardState extends State<PostCard>
                       ),
                     ),
                     if (repostInfo.originalPostId != null)
-                      Icon(Icons.open_in_new_rounded,
+                      AdaptiveIcon(Icons.open_in_new_rounded,
                           size: 15, color: subtextColor),
                   ],
                 ),
@@ -1935,7 +1936,7 @@ class _ActionBtnState extends State<_ActionBtn>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(widget.icon, color: widget.color, size: 20),
+                      AdaptiveIcon(widget.icon, color: widget.color, size: 20),
                       if (widget.label.isNotEmpty) ...[
                         const SizedBox(width: 4),
                         Text(widget.label,
@@ -2041,7 +2042,7 @@ class _LikeActionBtnState extends State<_LikeActionBtn>
                   children: [
                     ScaleTransition(
                       scale: _scale,
-                      child: Icon(
+                      child: AdaptiveIcon(
                           widget.liked
                               ? Icons.favorite_rounded
                               : Icons.favorite_border_rounded,
@@ -2161,7 +2162,7 @@ class _BookmarkActionBtnState extends State<_BookmarkActionBtn>
             child: Center(
               child: ScaleTransition(
                 scale: _scale,
-                child: Icon(
+                child: AdaptiveIcon(
                     _isBookmarked
                         ? Icons.bookmark_rounded
                         : Icons.bookmark_border_rounded,

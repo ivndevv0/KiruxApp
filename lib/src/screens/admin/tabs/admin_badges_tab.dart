@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -211,7 +212,7 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
                             height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.upload_rounded, size: 18),
+                        : const AdaptiveIcon(Icons.upload_rounded, size: 18),
                     label: Text(uploadingImage
                         ? 'Subiendo imagen…'
                         : 'Subir imagen personalizada'),
@@ -389,7 +390,7 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: _showCreateBadgeDialog,
-                    icon: const Icon(Icons.add_circle_outline_rounded),
+                    icon: const AdaptiveIcon(Icons.add_circle_outline_rounded),
                     label: const Text('Crear insignia'),
                   ),
                 ),
@@ -399,7 +400,7 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
                   controller: _userCtrl,
                   style: const TextStyle(color: _text, fontSize: 13),
                   decoration: _inputDecoration('ID del usuario')
-                      .copyWith(prefixIcon: const Icon(Icons.person_outline)),
+                      .copyWith(prefixIcon: const AdaptiveIcon(Icons.person_outline)),
                 ),
               ],
             ],
@@ -452,14 +453,14 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
                                             height: 44,
                                             fit: BoxFit.cover,
                                             errorWidget: (_, __, ___) =>
-                                                Icon(badge.icon, color: color),
+                                                AdaptiveIcon(badge.icon, color: color),
                                           ),
                                         )
                                       : isEmoji
                                           ? Text(iconUrl,
                                               style:
                                                   const TextStyle(fontSize: 20))
-                                          : Icon(badge.icon, color: color),
+                                          : AdaptiveIcon(badge.icon, color: color),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -493,7 +494,7 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
                                     visualDensity: VisualDensity.compact,
                                     onPressed: () =>
                                         _assign(badge, grant: false),
-                                    icon: const Icon(
+                                    icon: const AdaptiveIcon(
                                         Icons.remove_circle_outline,
                                         color: Colors.redAccent),
                                   ),
@@ -502,7 +503,7 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
                                     visualDensity: VisualDensity.compact,
                                     onPressed: () =>
                                         _assign(badge, grant: true),
-                                    icon: Icon(Icons.add_circle_outline,
+                                    icon: AdaptiveIcon(Icons.add_circle_outline,
                                         color: AppTheme.primaryColor),
                                   ),
                                 ],
@@ -511,7 +512,7 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
                                     tooltip: 'Borrar insignia',
                                     visualDensity: VisualDensity.compact,
                                     onPressed: () => _delete(badge),
-                                    icon: const Icon(Icons.delete_outline,
+                                    icon: const AdaptiveIcon(Icons.delete_outline,
                                         color: Colors.redAccent),
                                   ),
                               ],

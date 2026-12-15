@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../models/post/post_model.dart';
 import '../../../services/api/api_service.dart';
 import '../../../theme/app_theme.dart';
@@ -137,7 +138,7 @@ class _AdminAnonymousTabState extends State<AdminAnonymousTab>
             ),
             child: const Row(
               children: [
-                Icon(Icons.security_rounded, color: Color(0xFF818CF8), size: 24),
+                AdaptiveIcon(Icons.security_rounded, color: Color(0xFF818CF8), size: 24),
                 SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -167,10 +168,10 @@ class _AdminAnonymousTabState extends State<AdminAnonymousTab>
             decoration: InputDecoration(
               hintText: 'Buscar por usuario real o texto...',
               hintStyle: const TextStyle(color: _sub, fontSize: 13),
-              prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primaryColor, size: 20),
+              prefixIcon: const AdaptiveIcon(Icons.search_rounded, color: AppTheme.primaryColor, size: 20),
               suffixIcon: _searchCtrl.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear_rounded, color: _sub, size: 18),
+                      icon: const AdaptiveIcon(Icons.clear_rounded, color: _sub, size: 18),
                       onPressed: () => setState(() => _searchCtrl.clear()),
                     )
                   : null,
@@ -190,7 +191,7 @@ class _AdminAnonymousTabState extends State<AdminAnonymousTab>
               child: const Center(
                 child: Column(
                   children: [
-                    Icon(Icons.visibility_off_rounded, size: 48, color: _sub),
+                    AdaptiveIcon(Icons.visibility_off_rounded, size: 48, color: _sub),
                     SizedBox(height: 12),
                     Text(
                       'No hay publicaciones anónimas que mostrar',
@@ -264,7 +265,7 @@ class _AdminAnonymousTabState extends State<AdminAnonymousTab>
                                       child: const Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          Icon(Icons.visibility_rounded, color: Color(0xFF818CF8), size: 10),
+                                          AdaptiveIcon(Icons.visibility_rounded, color: Color(0xFF818CF8), size: 10),
                                           SizedBox(width: 3),
                                           Text(
                                             'AUTOR REAL',
@@ -296,7 +297,7 @@ class _AdminAnonymousTabState extends State<AdminAnonymousTab>
                             ),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.delete_outline_rounded, color: AppTheme.errorColor, size: 20),
+                            icon: const AdaptiveIcon(Icons.delete_outline_rounded, color: AppTheme.errorColor, size: 20),
                             onPressed: () => _deletePost(postId),
                             tooltip: 'Eliminar post',
                           ),
@@ -327,7 +328,7 @@ class _AdminAnonymousTabState extends State<AdminAnonymousTab>
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(Icons.masks_rounded, color: Color(0xFF38BDF8), size: 12),
+                                    AdaptiveIcon(Icons.masks_rounded, color: Color(0xFF38BDF8), size: 12),
                                     SizedBox(width: 4),
                                     Text(
                                       'Público: Anónimo',
@@ -363,7 +364,7 @@ class _AdminAnonymousTabState extends State<AdminAnonymousTab>
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.person_search_rounded, color: AppTheme.primaryColor, size: 16),
+                                AdaptiveIcon(Icons.person_search_rounded, color: AppTheme.primaryColor, size: 16),
                                 SizedBox(width: 6),
                                 Text(
                                   'Ver perfil real del autor',

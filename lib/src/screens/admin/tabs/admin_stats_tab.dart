@@ -1,5 +1,6 @@
 import '../admin_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../models/user/user_model.dart';
 import '../../../theme/app_theme.dart';
 
@@ -184,7 +185,7 @@ class AdminStatsTab extends StatelessWidget {
                             overflow: TextOverflow.ellipsis),
                       ),
                       const SizedBox(width: 4),
-                      Icon(item['icon'] as IconData, color: color, size: 18),
+                      AdaptiveIcon(item['icon'] as IconData, color: color, size: 18),
                     ],
                   ),
                   FittedBox(
@@ -214,7 +215,7 @@ class AdminStatsTab extends StatelessWidget {
                 color: AppTheme.primaryColor.withValues(alpha: 0.28)),
           ),
           child: Row(children: [
-            const Icon(Icons.monitor_heart_rounded,
+            const AdaptiveIcon(Icons.monitor_heart_rounded,
                 color: AppTheme.primaryColor, size: 22),
             const SizedBox(width: 11),
             Expanded(
@@ -235,7 +236,7 @@ class AdminStatsTab extends StatelessWidget {
                     ),
                   ]),
             ),
-            const Icon(Icons.check_circle_rounded,
+            const AdaptiveIcon(Icons.check_circle_rounded,
                 color: AppTheme.primaryColor, size: 18),
           ]),
         ),
@@ -312,7 +313,7 @@ class _QuickActionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: color, size: 22),
+            AdaptiveIcon(icon, color: color, size: 22),
             const SizedBox(height: 8),
             Text(title,
                 style: const TextStyle(

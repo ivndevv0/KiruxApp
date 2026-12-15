@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../theme/app_theme.dart';
 
 class TrendingTopic {
@@ -59,7 +60,7 @@ class TrendingTopicsWidget extends StatelessWidget {
                     color: colors.primary.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(
+                  child: AdaptiveIcon(
                     Icons.trending_up_rounded,
                     size: 18,
                     color: colors.primary,
@@ -169,7 +170,7 @@ class _TrendingItem extends StatelessWidget {
                 ),
               ),
             const SizedBox(width: 4),
-            Icon(
+            AdaptiveIcon(
               Icons.more_horiz,
               size: 18,
               color: subColor.withValues(alpha: 0.5),

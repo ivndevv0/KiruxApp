@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:provider/provider.dart';
 import '../../services/auth/auth_service.dart';
 import '../../widgets/auth/auth_widgets.dart';
@@ -167,7 +168,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                   color: colors.border),
                               boxShadow: colors.cardShadow,
                             ),
-                            child: Icon(
+                            child: AdaptiveIcon(
                                 Icons.arrow_back_ios_new_rounded,
                                 size: 16,
                                 color: colors.text),
@@ -340,7 +341,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                   ),
                                   child: Row(
                                     children: [
-                                      Icon(Icons.calendar_today_rounded, size: 18,
+                                      AdaptiveIcon(Icons.calendar_today_rounded, size: 18,
                                           color: colors.subtext),
                                       const SizedBox(width: 12),
                                       Expanded(
@@ -375,7 +376,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                             .withValues(alpha: 0.3)),
                                   ),
                                   child: Row(children: [
-                                    const Icon(
+                                    const AdaptiveIcon(
                                         Icons.error_outline_rounded,
                                         color: Colors.red,
                                         size: 16),

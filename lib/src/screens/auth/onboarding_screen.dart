@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -268,7 +269,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: [
                   if (_currentStep > 0)
                     IconButton(
-                      icon: Icon(Icons.arrow_back_ios_new_rounded,
+                      icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded,
                           size: 20, color: colors.text),
                       onPressed: _prevStep,
                     )
@@ -415,7 +416,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.camera_alt_rounded,
+                        AdaptiveIcon(Icons.camera_alt_rounded,
                             color: Colors.white, size: 16),
                         SizedBox(width: 6),
                         Text('Editar Banner',
@@ -456,7 +457,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             ? MemoryImage(_avatarBytes!)
                             : null,
                         child: _avatarBytes == null
-                            ? Icon(Icons.person_rounded,
+                            ? AdaptiveIcon(Icons.person_rounded,
                                 size: 48, color: colors.primary)
                             : null,
                       ),
@@ -465,7 +466,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       padding: const EdgeInsets.all(6),
                       decoration: const BoxDecoration(
                           color: AppTheme.primaryColor, shape: BoxShape.circle),
-                      child: const Icon(Icons.edit_rounded,
+                      child: const AdaptiveIcon(Icons.edit_rounded,
                           color: Colors.white, size: 14),
                     ),
                   ],
@@ -564,7 +565,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       color: const Color(0xFFFFB300).withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.auto_awesome_rounded,
+                    child: const AdaptiveIcon(Icons.auto_awesome_rounded,
                         color: Color(0xFFFFB300), size: 22),
                   ),
                   const SizedBox(width: 14),
@@ -659,7 +660,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   CircleAvatar(radius: 6, backgroundColor: accent),
                   const Spacer(),
                   if (selected)
-                    Icon(Icons.check_circle_rounded, color: accent, size: 18),
+                    AdaptiveIcon(Icons.check_circle_rounded, color: accent, size: 18),
                 ],
               ),
               const SizedBox(height: 12),
@@ -705,7 +706,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: const Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.shield_rounded, color: Color(0xFF00C853), size: 24),
+              AdaptiveIcon(Icons.shield_rounded, color: Color(0xFF00C853), size: 24),
               SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -796,7 +797,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
-            child: Icon(icon, color: color, size: 18),
+            child: AdaptiveIcon(icon, color: color, size: 18),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -860,7 +861,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       color: const Color(0xFF00C853).withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.enhanced_encryption_rounded,
+                    child: const AdaptiveIcon(Icons.enhanced_encryption_rounded,
                         color: Color(0xFF00C853), size: 20),
                   ),
                   const SizedBox(width: 12),
@@ -947,7 +948,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
                         onPressed: _copyOrShareCodes,
-                        icon: Icon(
+                        icon: AdaptiveIcon(
                             _codesDownloadedOrCopied
                                 ? Icons.check_circle_rounded
                                 : Icons.download_rounded,

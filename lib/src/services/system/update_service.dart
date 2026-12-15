@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:http/http.dart' as http;
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -503,7 +504,6 @@ class UpdateService {
       parsed = base.resolve(clean);
     }
     const allowedHosts = {
-      'node1.flamehosting.es',
       'update.kirux.eu',
       'updates.kirux.eu',
     };
@@ -1100,7 +1100,7 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
                 ),
                 child: Column(
                   children: [
-                    const Icon(Icons.cloud_off_rounded,
+                    const AdaptiveIcon(Icons.cloud_off_rounded,
                         color: Colors.orange, size: 34),
                     const SizedBox(height: 10),
                     Text(
@@ -1119,7 +1119,7 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
                       onPressed: _load,
-                      icon: const Icon(Icons.refresh_rounded, size: 17),
+                      icon: const AdaptiveIcon(Icons.refresh_rounded, size: 17),
                       label: const Text('Volver a comprobar'),
                     ),
                   ],
@@ -1296,7 +1296,7 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    icon: const Icon(Icons.install_mobile_rounded, size: 20),
+                    icon: const AdaptiveIcon(Icons.install_mobile_rounded, size: 20),
                     label: const Text(
                       'Instalar Actualización APK',
                       style:
@@ -1318,7 +1318,7 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    icon: const Icon(Icons.download_rounded, size: 20),
+                    icon: const AdaptiveIcon(Icons.download_rounded, size: 20),
                     label: const Text(
                       'Descargar e Instalar Actualización',
                       style:
@@ -1351,7 +1351,7 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  icon: const Icon(Icons.discord, size: 20),
+                  icon: const AdaptiveIcon(Icons.discord, size: 20),
                   label: const Text(
                     'Ver en Discord Oficial',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
@@ -1378,7 +1378,7 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
                         color: Colors.green.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: const AdaptiveIcon(
                         Icons.check_circle_rounded,
                         color: Colors.greenAccent,
                         size: 32,
@@ -1504,7 +1504,7 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14)),
                     ),
-                    icon: const Icon(Icons.download_rounded, size: 18),
+                    icon: const AdaptiveIcon(Icons.download_rounded, size: 18),
                     label: const Text(
                       'Descargar APK desde el Servidor',
                       style: TextStyle(
@@ -1527,7 +1527,7 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
+                  icon: const AdaptiveIcon(Icons.refresh_rounded, size: 18),
                   label: const Text(
                     'Volver a comprobar',
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),

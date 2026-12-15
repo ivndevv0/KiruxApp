@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../services/api/api_service.dart';
 import '../../theme/app_theme.dart';
@@ -145,7 +146,7 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
         elevation: 0,
         leading: IconButton(
           icon:
-              const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+              const AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: Row(
@@ -178,20 +179,20 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.undo_rounded,
+            icon: AdaptiveIcon(Icons.undo_rounded,
                 color: canUndo ? Colors.white : Colors.white24),
             tooltip: 'Deshacer',
             onPressed: canUndo ? _undo : null,
           ),
           IconButton(
-            icon: Icon(Icons.redo_rounded,
+            icon: AdaptiveIcon(Icons.redo_rounded,
                 color: canRedo ? Colors.white : Colors.white24),
             tooltip: 'Rehacer',
             onPressed: canRedo ? _redo : null,
           ),
           IconButton(
             icon:
-                const Icon(Icons.delete_sweep_rounded, color: Colors.redAccent),
+                const AdaptiveIcon(Icons.delete_sweep_rounded, color: Colors.redAccent),
             tooltip: 'Limpiar lienzo',
             onPressed: _confirmClear,
           ),
@@ -205,7 +206,7 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
                       height: 14,
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: Colors.black))
-                  : const Icon(Icons.check_circle_rounded, size: 16),
+                  : const AdaptiveIcon(Icons.check_circle_rounded, size: 16),
               label: const Text('Exportar',
                   style: TextStyle(fontWeight: FontWeight.w800)),
               style: ElevatedButton.styleFrom(
@@ -422,7 +423,7 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
                                                   color: Colors.red,
                                                   shape: BoxShape.circle,
                                                 ),
-                                                child: const Icon(
+                                                child: const AdaptiveIcon(
                                                     Icons.close_rounded,
                                                     size: 14,
                                                     color: Colors.white),
@@ -655,7 +656,7 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Row(
           children: [
-            Icon(Icons.delete_forever_rounded, color: Colors.redAccent),
+            AdaptiveIcon(Icons.delete_forever_rounded, color: Colors.redAccent),
             SizedBox(width: 8),
             Text('¿Limpiar lienzo?',
                 style: TextStyle(
@@ -808,7 +809,7 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
                 ),
                 FilledButton.icon(
                   onPressed: () => Navigator.pop(sheetContext),
-                  icon: const Icon(Icons.check_rounded),
+                  icon: const AdaptiveIcon(Icons.check_rounded),
                   label: const Text('Aplicar recorte'),
                 ),
               ],
@@ -1433,7 +1434,7 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: () => Navigator.pop(ctx, true),
-              icon: const Icon(Icons.send_rounded, size: 18),
+              icon: const AdaptiveIcon(Icons.send_rounded, size: 18),
               label: const Text('Enviar a moderación / biblioteca'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF00C853),
@@ -1506,7 +1507,7 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle_rounded,
+              const AdaptiveIcon(Icons.check_circle_rounded,
                   color: Colors.white, size: 20),
               const SizedBox(width: 10),
               Expanded(
@@ -1560,7 +1561,7 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon,
+            AdaptiveIcon(icon,
                 color: isSelected ? Colors.black : Colors.white70, size: 16),
             const SizedBox(width: 6),
             Text(
@@ -1602,7 +1603,7 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: active ? activeColor : Colors.white, size: 15),
+            AdaptiveIcon(icon, color: active ? activeColor : Colors.white, size: 15),
             const SizedBox(width: 5),
             Text(
               label,

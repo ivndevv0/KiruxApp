@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../services/api/api_service.dart';
 
 class AdminStickersScreen extends StatefulWidget {
@@ -68,7 +69,7 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.network(item['url']?.toString() ?? '', fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.image_not_supported, color: Colors.white38)),
+                child: Image.network(item['url']?.toString() ?? '', fit: BoxFit.contain, errorBuilder: (_, __, ___) => const AdaptiveIcon(Icons.image_not_supported, color: Colors.white38)),
               ),
             ),
             const SizedBox(height: 14),
@@ -184,12 +185,12 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
         backgroundColor: const Color(0xFF1E293B),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+          icon: const AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text('Moderación de Stickers', style: TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 18)),
         actions: [
-          IconButton(icon: const Icon(Icons.refresh_rounded, color: Colors.white), onPressed: _load),
+          IconButton(icon: const AdaptiveIcon(Icons.refresh_rounded, color: Colors.white), onPressed: _load),
         ],
         bottom: TabBar(
           controller: _tabCtrl,
@@ -253,7 +254,7 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), shape: BoxShape.circle),
-              child: const Icon(Icons.check_circle_outline_rounded, size: 48, color: Color(0xFF00C853)),
+              child: const AdaptiveIcon(Icons.check_circle_outline_rounded, size: 48, color: Color(0xFF00C853)),
             ),
             const SizedBox(height: 16),
             const Text('¡Todo al día!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
@@ -295,7 +296,7 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_rounded, color: Colors.white24)),
+                  child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const AdaptiveIcon(Icons.broken_image_rounded, color: Colors.white24)),
                 ),
               ),
               const SizedBox(width: 14),
@@ -327,7 +328,7 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
                 children: [
                   ElevatedButton.icon(
                     onPressed: () => _approve(item),
-                    icon: const Icon(Icons.check_rounded, size: 14),
+                    icon: const AdaptiveIcon(Icons.check_rounded, size: 14),
                     label: const Text('Aprobar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF00C853),
@@ -339,7 +340,7 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
                   const SizedBox(height: 6),
                   OutlinedButton.icon(
                     onPressed: () => _reject(item['id'].toString()),
-                    icon: const Icon(Icons.close_rounded, size: 14, color: Colors.red),
+                    icon: const AdaptiveIcon(Icons.close_rounded, size: 14, color: Colors.red),
                     label: const Text('Rechazar', style: TextStyle(fontSize: 12, color: Colors.red)),
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: Colors.redAccent),
@@ -375,7 +376,7 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
             decoration: InputDecoration(
               hintText: 'Buscar sticker por nombre o etiqueta...',
               hintStyle: const TextStyle(color: Colors.white38),
-              prefixIcon: const Icon(Icons.search_rounded, color: Colors.white38),
+              prefixIcon: const AdaptiveIcon(Icons.search_rounded, color: Colors.white38),
               filled: true,
               fillColor: const Color(0xFF1E293B),
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -415,7 +416,7 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
                                 Expanded(
                                   child: Padding(
                                     padding: const EdgeInsets.all(8),
-                                    child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_rounded, color: Colors.white24)),
+                                    child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const AdaptiveIcon(Icons.broken_image_rounded, color: Colors.white24)),
                                   ),
                                 ),
                                 Container(
@@ -444,7 +445,7 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
                               child: Container(
                                 padding: const EdgeInsets.all(4),
                                 decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                                child: const Icon(Icons.delete_outline_rounded, size: 12, color: Colors.white),
+                                child: const AdaptiveIcon(Icons.delete_outline_rounded, size: 12, color: Colors.white),
                               ),
                             ),
                           ),

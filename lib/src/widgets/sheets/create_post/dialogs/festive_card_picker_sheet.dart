@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../../models/post/post_card_theme.dart';
 import '../../../../theme/app_theme.dart';
 
@@ -80,7 +81,7 @@ Future<void> showCreatePostFestiveCardPicker(
                       color: colors.primary.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(Icons.palette_rounded, color: colors.primary, size: 20),
+                    child: AdaptiveIcon(Icons.palette_rounded, color: colors.primary, size: 20),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -141,7 +142,7 @@ Future<void> showCreatePostFestiveCardPicker(
                           color: Colors.black.withValues(alpha: 0.2),
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.crop_rotate_rounded, color: Colors.white, size: 18),
+                        child: const AdaptiveIcon(Icons.crop_rotate_rounded, color: Colors.white, size: 18),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -185,7 +186,7 @@ Future<void> showCreatePostFestiveCardPicker(
                         ),
                       ),
                       const SizedBox(width: 6),
-                      const Icon(Icons.chevron_right_rounded, color: Colors.white70, size: 20),
+                      const AdaptiveIcon(Icons.chevron_right_rounded, color: Colors.white70, size: 20),
                     ],
                   ),
                 ),
@@ -229,7 +230,7 @@ Future<void> showCreatePostFestiveCardPicker(
                         right: -6,
                         child: Opacity(
                           opacity: 0.14,
-                          child: Icon(currentPreviewTheme.iconCorner, size: 85, color: Colors.white),
+                          child: AdaptiveIcon(currentPreviewTheme.iconCorner, size: 85, color: Colors.white),
                         ),
                       ),
                     Padding(
@@ -369,7 +370,7 @@ Future<void> showCreatePostFestiveCardPicker(
                                 right: -4,
                                 child: Opacity(
                                   opacity: 0.2,
-                                  child: Icon(theme.iconCorner, size: 40, color: Colors.white),
+                                  child: AdaptiveIcon(theme.iconCorner, size: 40, color: Colors.white),
                                 ),
                               ),
                             Column(
@@ -387,7 +388,7 @@ Future<void> showCreatePostFestiveCardPicker(
                                           color: Colors.white,
                                           shape: BoxShape.circle,
                                         ),
-                                        child: Icon(Icons.check_rounded, size: 12, color: theme.colors.first),
+                                        child: AdaptiveIcon(Icons.check_rounded, size: 12, color: theme.colors.first),
                                       ),
                                   ],
                                 ),

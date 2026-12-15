@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:provider/provider.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/api/api_service.dart';
@@ -226,7 +227,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         backgroundColor: cardBg,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: colors.text),
+          icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: colors.text),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -240,13 +241,13 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         actions: [
           IconButton(
             tooltip: 'Buscar actualizaciones',
-            icon: const Icon(Icons.system_update_rounded,
+            icon: const AdaptiveIcon(Icons.system_update_rounded,
                 color: AppTheme.primaryColor),
             onPressed: () => UpdateService.showVersionBottomSheet(context),
           ),
           IconButton(
             tooltip: 'Refrescar',
-            icon: Icon(Icons.refresh_rounded, color: colors.subtext),
+            icon: AdaptiveIcon(Icons.refresh_rounded, color: colors.subtext),
             onPressed: _load,
           ),
         ],
@@ -388,7 +389,7 @@ class _NotifList extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: colors.border),
               ),
-              child: Icon(emptyIcon,
+              child: AdaptiveIcon(emptyIcon,
                   size: 34, color: colors.subtext.withValues(alpha: 0.5)),
             ),
             const SizedBox(height: 16),
@@ -430,7 +431,7 @@ class _NotifList extends StatelessWidget {
               padding: const EdgeInsets.only(right: 20),
               color: Colors.redAccent.withValues(alpha: 0.8),
               child:
-                  const Icon(Icons.delete_outline_rounded, color: Colors.white),
+                  const AdaptiveIcon(Icons.delete_outline_rounded, color: Colors.white),
             ),
             onDismissed: (_) => onDelete(notif),
             child: _NotifTile(notif: notif),
@@ -477,7 +478,7 @@ class _NotifTile extends StatelessWidget {
             ),
             title: Row(
               children: [
-                Icon(
+                AdaptiveIcon(
                   notif.type == 'badge'
                       ? Icons.workspace_premium_rounded
                       : (notif.type == 'achievement'
@@ -654,7 +655,7 @@ class _NotifTile extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: color.withValues(alpha: 0.35)),
                     ),
-                    child: Icon(_icon, color: color, size: 24),
+                    child: AdaptiveIcon(_icon, color: color, size: 24),
                   )
                 else
                   CircleAvatar(
@@ -689,7 +690,7 @@ class _NotifTile extends StatelessWidget {
                         shape: BoxShape.circle,
                         border: Border.all(color: colors.bg, width: 2),
                       ),
-                      child: Icon(_icon, size: 10, color: Colors.white),
+                      child: AdaptiveIcon(_icon, size: 10, color: Colors.white),
                     ),
                   ),
               ],

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 import '../../services/api/api_service.dart';
@@ -249,7 +250,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                     Navigator.pop(dialogContext);
                     _createCollection(initialStickerId: id);
                   },
-                  icon: const Icon(Icons.add_rounded),
+                  icon: const AdaptiveIcon(Icons.add_rounded),
                   label: const Text('Crear otro pack'),
                 ),
               ],
@@ -370,7 +371,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                   placeholder: (_, __) =>
                       const Center(child: CircularProgressIndicator()),
                   errorWidget: (_, __, ___) =>
-                      const Icon(Icons.broken_image_outlined, size: 48),
+                      const AdaptiveIcon(Icons.broken_image_outlined, size: 48),
                 ),
               ),
               const SizedBox(height: 14),
@@ -408,7 +409,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                       Navigator.pop(sheetContext);
                       await _toggleFavorite(sticker);
                     },
-                    icon: Icon(_favorites.contains(id)
+                    icon: AdaptiveIcon(_favorites.contains(id)
                         ? Icons.favorite_rounded
                         : Icons.favorite_border_rounded),
                     label: Text(
@@ -419,7 +420,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                       Navigator.pop(sheetContext);
                       _addToCollection(sticker);
                     },
-                    icon: const Icon(Icons.folder_copy_outlined),
+                    icon: const AdaptiveIcon(Icons.folder_copy_outlined),
                     label: const Text('Añadir a pack'),
                   ),
                   OutlinedButton.icon(
@@ -434,7 +435,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                         if (mounted) _message('No se pudo guardar el sticker.');
                       }
                     },
-                    icon: const Icon(Icons.download_rounded),
+                    icon: const AdaptiveIcon(Icons.download_rounded),
                     label: const Text('Sin conexión'),
                   ),
                   TextButton.icon(
@@ -442,7 +443,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                       Navigator.pop(sheetContext);
                       _report(sticker);
                     },
-                    icon: const Icon(Icons.flag_outlined),
+                    icon: const AdaptiveIcon(Icons.flag_outlined),
                     label: const Text('Reportar'),
                   ),
                 ],
@@ -453,7 +454,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                   Navigator.pop(sheetContext);
                   _select(sticker);
                 },
-                icon: const Icon(Icons.send_rounded),
+                icon: const AdaptiveIcon(Icons.send_rounded),
                 label: const Text('Usar sticker'),
               ),
             ],
@@ -593,7 +594,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: 'Buscar sticker, tag o creador…',
-                  prefixIcon: const Icon(Icons.search_rounded),
+                  prefixIcon: const AdaptiveIcon(Icons.search_rounded),
                   suffixIcon: _query.isEmpty
                       ? null
                       : IconButton(
@@ -602,7 +603,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                             _searchController.clear();
                             _query = '';
                           }),
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const AdaptiveIcon(Icons.close_rounded),
                         ),
                   isDense: true,
                   filled: true,
@@ -621,13 +622,13 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.refresh_rounded),
+                  : const AdaptiveIcon(Icons.refresh_rounded),
             ),
             if (_tab == 4)
               IconButton(
                 tooltip: 'Crear pack',
                 onPressed: _createCollection,
-                icon: const Icon(Icons.create_new_folder_outlined),
+                icon: const AdaptiveIcon(Icons.create_new_folder_outlined),
               ),
           ],
         ),
@@ -706,7 +707,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            AdaptiveIcon(
                 canCreatePack
                     ? Icons.folder_open_rounded
                     : Icons.sentiment_dissatisfied_rounded,
@@ -724,7 +725,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
               const SizedBox(height: 8),
               OutlinedButton.icon(
                   onPressed: _createCollection,
-                  icon: const Icon(Icons.add_rounded),
+                  icon: const AdaptiveIcon(Icons.add_rounded),
                   label: const Text('Crear mi primer pack')),
             ],
           ],
@@ -769,7 +770,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                           child: CircularProgressIndicator(
                               strokeWidth: 1.8, color: colors.primary))),
                   errorWidget: (_, __, ___) =>
-                      Icon(Icons.broken_image_outlined, color: colors.subtext),
+                      AdaptiveIcon(Icons.broken_image_outlined, color: colors.subtext),
                 ),
               ),
               Positioned(
@@ -786,7 +787,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                     constraints:
                         const BoxConstraints(minWidth: 30, minHeight: 30),
                     onPressed: () => _toggleFavorite(sticker),
-                    icon: Icon(
+                    icon: AdaptiveIcon(
                         favorite
                             ? Icons.favorite_rounded
                             : Icons.favorite_border_rounded,
@@ -837,7 +838,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                                     width: 30,
                                     height: 30,
                                     fit: BoxFit.cover,
-                                    errorWidget: (_, __, ___) => const Icon(
+                                    errorWidget: (_, __, ___) => const AdaptiveIcon(
                                         Icons.sticky_note_2_outlined,
                                         size: 15))))),
                 ]),
@@ -855,7 +856,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                   : IconButton(
                       tooltip: 'Descargar pack',
                       onPressed: () => _downloadPack(collection),
-                      icon: const Icon(Icons.download_for_offline_outlined)),
+                      icon: const AdaptiveIcon(Icons.download_for_offline_outlined)),
               onLongPress: () => _removeCollection(collection),
             ),
           );
@@ -872,7 +873,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
         IconButton(
             tooltip: 'Volver a mis packs',
             onPressed: () => setState(() => _collectionId = null),
-            icon: const Icon(Icons.arrow_back_rounded)),
+            icon: const AdaptiveIcon(Icons.arrow_back_rounded)),
         Expanded(
             child: Text(selected['name']?.toString() ?? 'Pack',
                 style:
@@ -881,7 +882,7 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                 overflow: TextOverflow.ellipsis)),
         TextButton.icon(
             onPressed: () => _downloadPack(selected),
-            icon: const Icon(Icons.download_for_offline_outlined, size: 18),
+            icon: const AdaptiveIcon(Icons.download_for_offline_outlined, size: 18),
             label: const Text('Descargar')),
       ]),
     );

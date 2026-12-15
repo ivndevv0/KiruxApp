@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../services/auth/auth_api.dart';
 
 class ActiveSessionsScreen extends StatefulWidget {
@@ -73,16 +74,16 @@ class _ActiveSessionsScreenState extends State<ActiveSessionsScreen> {
                   final name = session['device_name']?.toString().trim();
                   final ip = session['ip_address']?.toString();
                   return Card(margin: const EdgeInsets.only(bottom: 10), child: ListTile(
-                    leading: Icon(current ? Icons.phone_iphone_rounded : Icons.devices_rounded),
+                    leading: AdaptiveIcon(current ? Icons.phone_iphone_rounded : Icons.devices_rounded),
                     title: Text('${name?.isNotEmpty == true ? name : 'Dispositivo'}${current ? ' · Este dispositivo' : ''}'),
                     subtitle: Text('Última actividad: ${_date(session['last_seen_at'])}${ip?.isNotEmpty == true ? '\nIP: $ip' : ''}'),
                     isThreeLine: ip?.isNotEmpty == true,
-                    trailing: current ? const Icon(Icons.check_circle_rounded, color: Colors.green) : IconButton(tooltip: 'Cerrar sesión', onPressed: _busy ? null : () => _revoke(session['id']?.toString()), icon: const Icon(Icons.logout_rounded)),
+                    trailing: current ? const AdaptiveIcon(Icons.check_circle_rounded, color: Colors.green) : IconButton(tooltip: 'Cerrar sesión', onPressed: _busy ? null : () => _revoke(session['id']?.toString()), icon: const AdaptiveIcon(Icons.logout_rounded)),
                   ));
                 }),
                 if (sessions.any((s) => s['is_current'] != true)) ...[
                   const SizedBox(height: 8),
-                  OutlinedButton.icon(onPressed: _busy ? null : () => _revoke(null, others: true), icon: const Icon(Icons.logout), label: const Text('Cerrar las otras sesiones')),
+                  OutlinedButton.icon(onPressed: _busy ? null : () => _revoke(null, others: true), icon: const AdaptiveIcon(Icons.logout), label: const Text('Cerrar las otras sesiones')),
                 ],
               ]),
             );

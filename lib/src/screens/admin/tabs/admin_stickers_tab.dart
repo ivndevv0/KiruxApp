@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../services/api/api_service.dart';
 import '../../../theme/app_theme.dart';
 
@@ -164,7 +165,7 @@ class _AdminStickersTabState extends State<AdminStickersTab>
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_rounded, color: _sub)),
+                          child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const AdaptiveIcon(Icons.broken_image_rounded, color: _sub)),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -179,12 +180,12 @@ class _AdminStickersTabState extends State<AdminStickersTab>
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.check_circle_rounded, color: AppTheme.primaryColor, size: 28),
+                        icon: const AdaptiveIcon(Icons.check_circle_rounded, color: AppTheme.primaryColor, size: 28),
                         onPressed: () => _approve(item),
                         tooltip: 'Aprobar',
                       ),
                       IconButton(
-                        icon: const Icon(Icons.cancel_rounded, color: Colors.redAccent, size: 28),
+                        icon: const AdaptiveIcon(Icons.cancel_rounded, color: Colors.redAccent, size: 28),
                         onPressed: () => _reject(item['id'].toString()),
                         tooltip: 'Rechazar',
                       ),
@@ -224,7 +225,7 @@ class _AdminStickersTabState extends State<AdminStickersTab>
                               Expanded(
                                 child: Padding(
                                   padding: const EdgeInsets.all(6),
-                                  child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_rounded, color: _sub)),
+                                  child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const AdaptiveIcon(Icons.broken_image_rounded, color: _sub)),
                                 ),
                               ),
                               Padding(
@@ -242,7 +243,7 @@ class _AdminStickersTabState extends State<AdminStickersTab>
                             child: Container(
                               padding: const EdgeInsets.all(3),
                               decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                              child: const Icon(Icons.close_rounded, size: 12, color: Colors.white),
+                              child: const AdaptiveIcon(Icons.close_rounded, size: 12, color: Colors.white),
                             ),
                           ),
                         ),

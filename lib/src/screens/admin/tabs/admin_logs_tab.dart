@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../services/api/api_service.dart';
@@ -183,7 +184,7 @@ class _AuditLogsTabState extends State<AdminLogsTab>
           ),
           child: Row(
             children: [
-              Icon(Icons.shield_outlined, color: Color(0xFF007AFF), size: 20),
+              AdaptiveIcon(Icons.shield_outlined, color: Color(0xFF007AFF), size: 20),
               SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -207,7 +208,7 @@ class _AuditLogsTabState extends State<AdminLogsTab>
               IconButton(
                 tooltip: 'Exportar esta página a CSV',
                 onPressed: _logs.isEmpty ? null : _exportCsv,
-                icon: const Icon(Icons.download_rounded, color: _sub, size: 19),
+                icon: const AdaptiveIcon(Icons.download_rounded, color: _sub, size: 19),
               ),
             ],
           ),
@@ -221,10 +222,10 @@ class _AuditLogsTabState extends State<AdminLogsTab>
             decoration: InputDecoration(
               hintText: 'Buscar por moderador, usuario o acción...',
               hintStyle: const TextStyle(color: _sub),
-              prefixIcon: const Icon(Icons.search, color: _sub, size: 18),
+              prefixIcon: const AdaptiveIcon(Icons.search, color: _sub, size: 18),
               suffixIcon: _searchCtrl.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear, color: _sub, size: 16),
+                      icon: const AdaptiveIcon(Icons.clear, color: _sub, size: 16),
                       onPressed: () {
                         _searchDebounce?.cancel();
                         _searchCtrl.clear();
@@ -252,7 +253,7 @@ class _AuditLogsTabState extends State<AdminLogsTab>
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () => _pickDate(start: true),
-                icon: const Icon(Icons.calendar_today_rounded, size: 15),
+                icon: const AdaptiveIcon(Icons.calendar_today_rounded, size: 15),
                 label: Text(_from == null ? 'Desde' : _dateParam(_from)!),
               ),
             ),
@@ -260,7 +261,7 @@ class _AuditLogsTabState extends State<AdminLogsTab>
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () => _pickDate(start: false),
-                icon: const Icon(Icons.event_rounded, size: 15),
+                icon: const AdaptiveIcon(Icons.event_rounded, size: 15),
                 label: Text(_to == null ? 'Hasta' : _dateParam(_to)!),
               ),
             ),
@@ -274,7 +275,7 @@ class _AuditLogsTabState extends State<AdminLogsTab>
                   });
                   _load(resetPage: true);
                 },
-                icon: const Icon(Icons.filter_alt_off_rounded, color: _sub),
+                icon: const AdaptiveIcon(Icons.filter_alt_off_rounded, color: _sub),
               ),
           ]),
         ),
@@ -336,7 +337,7 @@ class _AuditLogsTabState extends State<AdminLogsTab>
                           _load();
                         }
                       : null,
-                  icon: const Icon(Icons.chevron_left_rounded),
+                  icon: const AdaptiveIcon(Icons.chevron_left_rounded),
                 ),
                 IconButton(
                   tooltip: 'Página siguiente',
@@ -346,7 +347,7 @@ class _AuditLogsTabState extends State<AdminLogsTab>
                           _load();
                         }
                       : null,
-                  icon: const Icon(Icons.chevron_right_rounded),
+                  icon: const AdaptiveIcon(Icons.chevron_right_rounded),
                 ),
               ]),
             ],
@@ -419,7 +420,7 @@ class _AuditLogCard extends StatelessWidget {
                   color: meta.color.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(meta.icon, color: meta.color, size: 16),
+                child: AdaptiveIcon(meta.icon, color: meta.color, size: 16),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -482,7 +483,7 @@ class _AuditLogCard extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.person_pin_circle_rounded,
+                  const AdaptiveIcon(Icons.person_pin_circle_rounded,
                       size: 14, color: _sub),
                   const SizedBox(width: 6),
                   Text('Objetivo: $target',

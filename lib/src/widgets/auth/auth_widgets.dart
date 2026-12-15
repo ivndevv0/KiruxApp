@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../theme/app_theme.dart';
 
 class KField extends StatelessWidget {
@@ -39,10 +40,10 @@ class KField extends StatelessWidget {
         labelText: label, hintText: hint,
         hintStyle: TextStyle(color: colors.subtext.withValues(alpha: 0.7), fontSize: 14),
         labelStyle: TextStyle(color: colors.subtext, fontSize: 14),
-        prefixIcon: Icon(icon, color: colors.primary, size: 20),
+        prefixIcon: AdaptiveIcon(icon, color: colors.primary, size: 20),
         suffixIcon: onToggleObscure != null
             ? IconButton(
-                icon: Icon(obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                icon: AdaptiveIcon(obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                     color: colors.subtext, size: 20),
                 onPressed: onToggleObscure)
             : null,

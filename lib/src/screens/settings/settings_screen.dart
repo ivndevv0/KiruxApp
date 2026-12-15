@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:provider/provider.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -344,7 +345,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           SnackBar(
             content: const Row(
               children: [
-                Icon(Icons.cleaning_services_rounded,
+                AdaptiveIcon(Icons.cleaning_services_rounded,
                     color: Colors.white, size: 18),
                 SizedBox(width: 8),
                 Text('Caché liberada correctamente'),
@@ -485,7 +486,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         setState(() => _hasChanges = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: const Row(children: [
-            Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+            AdaptiveIcon(Icons.check_circle_rounded, color: Colors.white, size: 18),
             SizedBox(width: 8),
             Text('Configuración guardada'),
           ]),
@@ -578,7 +579,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Icon(Icons.person_off_rounded,
+                    AdaptiveIcon(Icons.person_off_rounded,
                         color: colors.primary, size: 24),
                     const SizedBox(width: 10),
                     Text(
@@ -610,7 +611,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     child: Center(
                       child: Column(
                         children: [
-                          Icon(Icons.check_circle_outline_rounded,
+                          AdaptiveIcon(Icons.check_circle_outline_rounded,
                               size: 48, color: colors.subtext),
                           const SizedBox(height: 12),
                           Text(
@@ -726,7 +727,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                         color: Colors.redAccent.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.block_rounded,
+                      child: const AdaptiveIcon(Icons.block_rounded,
                           color: Colors.redAccent, size: 22),
                     ),
                     const SizedBox(width: 12),
@@ -842,7 +843,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                             label: Text(w,
                                 style: TextStyle(
                                     color: colors.text, fontSize: 12)),
-                            deleteIcon: Icon(Icons.close_rounded,
+                            deleteIcon: AdaptiveIcon(Icons.close_rounded,
                                 size: 16, color: colors.subtext),
                             onDeleted: () async {
                               final updated = List<String>.from(_mutedWords)
@@ -902,7 +903,7 @@ class _SettingsScreenState extends State<SettingsScreen>
           centerTitle: false,
           scrolledUnderElevation: 0.5,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor),
+            icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: textColor),
             onPressed: () => Navigator.pop(context),
           ),
           title: Text('Ajustes y Privacidad',
@@ -941,7 +942,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: 'Buscar ajustes: privacidad, 2FA, tema…',
-                prefixIcon: const Icon(Icons.search_rounded),
+                prefixIcon: const AdaptiveIcon(Icons.search_rounded),
                 suffixIcon: _settingsSearch.isEmpty
                     ? null
                     : IconButton(
@@ -950,7 +951,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                           _settingsSearchCtrl.clear();
                           setState(() => _settingsSearch = '');
                         },
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const AdaptiveIcon(Icons.close_rounded),
                       ),
                 filled: true,
                 fillColor: cardBg,
@@ -973,7 +974,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                 padding:
                     const EdgeInsets.symmetric(vertical: 36, horizontal: 12),
                 child: Column(children: [
-                  Icon(Icons.search_off_rounded, size: 36, color: subtextColor),
+                  AdaptiveIcon(Icons.search_off_rounded, size: 36, color: subtextColor),
                   const SizedBox(height: 10),
                   Text('No encontramos ese ajuste',
                       style: TextStyle(
@@ -1110,7 +1111,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.shield_rounded,
+                        const AdaptiveIcon(Icons.shield_rounded,
                             color: Color(0xFF00C853), size: 20),
                         const SizedBox(width: 10),
                         Expanded(
@@ -1307,7 +1308,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                                   color: colors.primary.withValues(alpha: 0.12),
                                   shape: BoxShape.circle,
                                 ),
-                                child: Icon(Icons.download_outlined,
+                                child: AdaptiveIcon(Icons.download_outlined,
                                     color: colors.primary, size: 20),
                               ),
                               const SizedBox(width: 12),
@@ -1354,7 +1355,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                                 ),
                                 child: Row(
                                   children: [
-                                    Icon(Icons.info_outline_rounded,
+                                    AdaptiveIcon(Icons.info_outline_rounded,
                                         color: colors.primary, size: 14),
                                     const SizedBox(width: 8),
                                     Expanded(
@@ -1380,7 +1381,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                             ElevatedButton.icon(
                               onPressed: () => Navigator.pop(ctx, true),
                               icon:
-                                  const Icon(Icons.download_outlined, size: 16),
+                                  const AdaptiveIcon(Icons.download_outlined, size: 16),
                               label: const Text('Exportar',
                                   style:
                                       TextStyle(fontWeight: FontWeight.w700)),
@@ -1406,7 +1407,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                           messenger.showSnackBar(SnackBar(
                             content: Row(
                               children: [
-                                Icon(Icons.check_circle_outline_rounded,
+                                AdaptiveIcon(Icons.check_circle_outline_rounded,
                                     color: colors.isDark
                                         ? Colors.black
                                         : Colors.white,
@@ -1465,7 +1466,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(children: [
-                            Icon(Icons.text_fields_rounded,
+                            AdaptiveIcon(Icons.text_fields_rounded,
                                 color: colors.primary, size: 20),
                             const SizedBox(width: 12),
                             Expanded(
@@ -1479,7 +1480,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                               tooltip: 'Restablecer tamaño del texto',
                               onPressed: () =>
                                   AccessibilityPreferences.setTextScale(1),
-                              icon: const Icon(Icons.restart_alt_rounded),
+                              icon: const AdaptiveIcon(Icons.restart_alt_rounded),
                             ),
                           ]),
                           Slider(
@@ -1593,7 +1594,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                             color: colors.primary.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Icon(Icons.cleaning_services_rounded,
+                          child: AdaptiveIcon(Icons.cleaning_services_rounded,
                               color: colors.primary, size: 18),
                         ),
                         const SizedBox(width: 12),
@@ -2007,7 +2008,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                             color: Colors.red.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.logout_rounded,
+                          child: const AdaptiveIcon(Icons.logout_rounded,
                               color: Colors.red, size: 20),
                         ),
                         const SizedBox(width: 14),
@@ -2028,7 +2029,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                                         fontSize: 13)),
                               ]),
                         ),
-                        Icon(Icons.chevron_right_rounded,
+                        AdaptiveIcon(Icons.chevron_right_rounded,
                             color: Colors.red.withValues(alpha: 0.5), size: 24),
                       ]),
                     ),
@@ -2111,7 +2112,7 @@ class _ThemeSelectorTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               child:
-                  Icon(Icons.palette_rounded, color: colors.primary, size: 18),
+                  AdaptiveIcon(Icons.palette_rounded, color: colors.primary, size: 18),
             ),
             const SizedBox(width: 12),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2406,7 +2407,7 @@ class _SettingsSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 10),
           child: Row(children: [
-            Icon(icon, size: 16, color: colors.primary),
+            AdaptiveIcon(icon, size: 16, color: colors.primary),
             const SizedBox(width: 6),
             Text(title,
                 style: TextStyle(
@@ -2475,7 +2476,7 @@ class _SwitchTile extends StatelessWidget {
               color: colors.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: colors.primary, size: 18),
+            child: AdaptiveIcon(icon, color: colors.primary, size: 18),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -2537,7 +2538,7 @@ class _DropdownTile extends StatelessWidget {
             color: colors.primary.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: colors.primary, size: 18),
+          child: AdaptiveIcon(icon, color: colors.primary, size: 18),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -2603,7 +2604,7 @@ class _LinkTile extends StatelessWidget {
                   color: colors.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: colors.primary, size: 18),
+                child: AdaptiveIcon(icon, color: colors.primary, size: 18),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -2620,7 +2621,7 @@ class _LinkTile extends StatelessWidget {
                           style: TextStyle(color: subtextColor, fontSize: 12)),
                     ]),
               ),
-              Icon(Icons.chevron_right_rounded, color: subtextColor, size: 22),
+              AdaptiveIcon(Icons.chevron_right_rounded, color: subtextColor, size: 22),
             ]),
           ),
         ),

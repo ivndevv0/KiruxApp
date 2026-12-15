@@ -6,7 +6,7 @@ import 'package:kirux/src/utils/url_helper.dart';
 void main() {
   group('inline post media', () {
     test('recognizes sticker URLs without file extensions as images', () {
-      const url = 'https://db.kirux.eu/uploads/stickers/1790452334420_abc';
+      const url = 'https://backend.kirux.eu/uploads/stickers/1790452334420_abc';
       final post = PostModel.fromJson(_postJson('Mira el sticker: $url'));
 
       expect(UrlHelper.isImageUrl(url), isTrue);
@@ -27,12 +27,13 @@ void main() {
 
     test('recognizes media extensions before query strings and fragments', () {
       expect(
-          UrlHelper.isImageUrl('https://cdn.example.com/photo.GIF?size=large'),
-          isTrue);
+        UrlHelper.isImageUrl('https://cdn.example.com/photo.GIF?size=large'),
+        isTrue,
+      );
       expect(
-          UrlHelper.isVideoUrl(
-              'https://cdn.example.com/clip.MP4?token=abc#play'),
-          isTrue);
+        UrlHelper.isVideoUrl('https://cdn.example.com/clip.MP4?token=abc#play'),
+        isTrue,
+      );
 
       final gif = 'https://cdn.example.com/loop.gif?size=large';
       final post = PostModel.fromJson(_postJson(gif));
@@ -47,20 +48,22 @@ void main() {
       });
 
       expect(
-        sticker['url'], 'https://node1.flamehosting.es/kirux/uploads/stickers/abc123.webp');
+        sticker['url'],
+        'https://backend.kirux.eu/uploads/stickers/abc123.webp',
+      );
     });
   });
 }
 
 Map<String, dynamic> _postJson(String content) => {
-      'id': 'post-1',
-      'user_id': 'user-1',
-      'username': 'tester',
-      'content': content,
-      'created_at': '2026-10-12T10:00:00Z',
-      'like_count': 0,
-      'comment_count': 0,
-      'user_has_liked': false,
-      'is_anonymous': false,
-      'is_own_post': false,
-    };
+  'id': 'post-1',
+  'user_id': 'user-1',
+  'username': 'tester',
+  'content': content,
+  'created_at': '2026-10-12T10:00:00Z',
+  'like_count': 0,
+  'comment_count': 0,
+  'user_has_liked': false,
+  'is_anonymous': false,
+  'is_own_post': false,
+};

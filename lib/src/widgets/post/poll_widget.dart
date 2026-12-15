@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../models/post/poll_model.dart';
 import '../../services/api/api_service.dart';
 import '../../theme/app_theme.dart';
@@ -132,7 +133,7 @@ class _PostPollWidgetState extends State<PostPollWidget> {
                             if (isSelected)
                               Padding(
                                 padding: const EdgeInsets.only(right: 8),
-                                child: Icon(Icons.check_circle_rounded,
+                                child: AdaptiveIcon(Icons.check_circle_rounded,
                                     size: 16, color: colors.primary),
                               ),
                             Expanded(
@@ -150,7 +151,7 @@ class _PostPollWidgetState extends State<PostPollWidget> {
                             ),
                             if (hasVoted)
                               Text(
-                                '${pct.toStringAsFixed(1)}%',
+                                '${pct.toStringAsFixed(0)}%',
                                 style: TextStyle(
                                   color: isSelected ? colors.primary : colors.subtext,
                                   fontWeight: FontWeight.w700,

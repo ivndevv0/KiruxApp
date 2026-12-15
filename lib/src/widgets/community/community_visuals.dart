@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../utils/url_helper.dart';
 
 class CommunityCategoryStyle {
@@ -203,7 +204,7 @@ class CommunityAvatarWidget extends StatelessWidget {
 
   Widget _buildFallback(CommunityCategoryStyle catStyle) {
     return Center(
-      child: Icon(
+      child: AdaptiveIcon(
         catStyle.icon,
         color: Colors.white,
         size: size * 0.5,

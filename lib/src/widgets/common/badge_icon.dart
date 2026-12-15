@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
 class BadgeIcon extends StatelessWidget {
@@ -204,7 +205,7 @@ class BadgeIcon extends StatelessWidget {
   Widget _fallback(IconData icon, Color color) => Center(
         child: iconText != null && iconText!.isNotEmpty
             ? Text(iconText!, style: TextStyle(fontSize: size * .95))
-            : Icon(icon, size: size * .9, color: color),
+            : AdaptiveIcon(icon, size: size * .9, color: color),
       );
 }
 

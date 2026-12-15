@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 
 import '../../models/post/post_model.dart';
 import '../../models/user/user_model.dart';
@@ -136,7 +137,7 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
                         child: Row(children: [
-                          Icon(Icons.forum_outlined,
+                          AdaptiveIcon(Icons.forum_outlined,
                               color: colors.primary, size: 18),
                           const SizedBox(width: 8),
                           Text('Respuestas',
@@ -155,7 +156,7 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(24, 32, 24, 42),
                           child: Column(children: [
-                            Icon(Icons.chat_bubble_outline_rounded,
+                            AdaptiveIcon(Icons.chat_bubble_outline_rounded,
                                 color: colors.subtext, size: 34),
                             const SizedBox(height: 10),
                             Text('Aún no hay respuestas',
@@ -182,7 +183,7 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.cloud_off_rounded, color: colors.subtext, size: 38),
+            AdaptiveIcon(Icons.cloud_off_rounded, color: colors.subtext, size: 38),
             const SizedBox(height: 12),
             Text(_error ?? 'No se pudo cargar la publicación.',
                 textAlign: TextAlign.center,
@@ -190,7 +191,7 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _load,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const AdaptiveIcon(Icons.refresh_rounded),
               label: const Text('Reintentar'),
             ),
           ]),

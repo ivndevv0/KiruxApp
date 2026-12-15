@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../../theme/app_theme.dart';
 
 Future<String?> showCreatePostMusicDialog(
@@ -41,7 +42,7 @@ Future<String?> showCreatePostMusicDialog(
                     color: const Color(0xFFEC4899).withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: const AdaptiveIcon(
                     Icons.music_note_rounded,
                     color: Color(0xFFEC4899),
                     size: 20,
@@ -98,7 +99,7 @@ Future<String?> showCreatePostMusicDialog(
               decoration: InputDecoration(
                 hintText: 'Artista — Canción...',
                 hintStyle: TextStyle(color: colors.subtext.withValues(alpha: 0.6)),
-                prefixIcon: Icon(
+                prefixIcon: AdaptiveIcon(
                   Icons.search_rounded,
                   color: colors.subtext,
                   size: 20,
@@ -148,7 +149,7 @@ Future<String?> showCreatePostMusicDialog(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        const AdaptiveIcon(
                           Icons.music_note_rounded,
                           size: 11,
                           color: Color(0xFFEC4899),

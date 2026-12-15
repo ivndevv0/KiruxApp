@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/api/api_service.dart';
@@ -128,7 +129,7 @@ class _LinkPreviewCardState extends State<LinkPreviewCard> {
                     if (domain.isNotEmpty)
                       Row(
                         children: [
-                          Icon(Icons.link_rounded, size: 14, color: AppTheme.primaryColor.withValues(alpha: 0.8)),
+                          AdaptiveIcon(Icons.link_rounded, size: 14, color: AppTheme.primaryColor.withValues(alpha: 0.8)),
                           const SizedBox(width: 4),
                           Text(
                             domain.toUpperCase(),

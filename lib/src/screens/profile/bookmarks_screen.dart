@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:provider/provider.dart';
 import '../../services/api/api_service.dart';
 import '../../services/auth/auth_service.dart';
@@ -136,7 +137,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: colors.text),
+          icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: colors.text),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(
@@ -161,7 +162,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
         ),
         actions: [
           IconButton(
-            icon: Icon(Icons.refresh_rounded, color: colors.subtext),
+            icon: AdaptiveIcon(Icons.refresh_rounded, color: colors.subtext),
             onPressed: _load,
           ),
         ],
@@ -190,11 +191,11 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                         hintText: 'Buscar en guardados...',
                         hintStyle:
                             TextStyle(color: colors.subtext, fontSize: 13),
-                        prefixIcon: Icon(Icons.search_rounded,
+                        prefixIcon: AdaptiveIcon(Icons.search_rounded,
                             color: colors.subtext, size: 18),
                         suffixIcon: _searchQuery.isNotEmpty
                             ? IconButton(
-                                icon: Icon(Icons.close_rounded,
+                                icon: AdaptiveIcon(Icons.close_rounded,
                                     color: colors.subtext, size: 16),
                                 onPressed: () {
                                   _searchCtrl.clear();
@@ -254,7 +255,7 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
                                   shape: BoxShape.circle,
                                   border: Border.all(color: colors.border),
                                 ),
-                                child: Icon(
+                                child: AdaptiveIcon(
                                   _searchQuery.isNotEmpty
                                       ? Icons.search_off_rounded
                                       : Icons.bookmark_border_rounded,

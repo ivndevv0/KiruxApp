@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -731,7 +732,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 border:
                     Border.all(color: theme.primary.withValues(alpha: 0.25)),
               ),
-              child: Icon(
+              child: AdaptiveIcon(
                 filtered
                     ? Icons.search_off_rounded
                     : widget.conversation.isGroup
@@ -764,7 +765,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   _searchController.clear();
                   _showSharedMediaOnly = false;
                 }),
-                icon: const Icon(Icons.forum_rounded, size: 17),
+                icon: const AdaptiveIcon(Icons.forum_rounded, size: 17),
                 label: const Text('Ver todos los mensajes'),
                 style: TextButton.styleFrom(foregroundColor: theme.primary),
               ),
@@ -856,7 +857,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           value: 'reply',
           child: Row(
             children: [
-              Icon(Icons.reply_rounded, color: theme.primary, size: 18),
+              AdaptiveIcon(Icons.reply_rounded, color: theme.primary, size: 18),
               const SizedBox(width: 8),
               const Text('Responder',
                   style: TextStyle(
@@ -871,7 +872,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             value: 'copy',
             child: Row(
               children: [
-                Icon(Icons.copy_rounded, color: theme.primary, size: 18),
+                AdaptiveIcon(Icons.copy_rounded, color: theme.primary, size: 18),
                 const SizedBox(width: 8),
                 const Text('Copiar texto',
                     style: TextStyle(
@@ -885,7 +886,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           value: 'pin',
           child: Row(
             children: [
-              Icon(Icons.push_pin_rounded, color: theme.primary, size: 18),
+              AdaptiveIcon(Icons.push_pin_rounded, color: theme.primary, size: 18),
               const SizedBox(width: 8),
               Text(
                 _pinnedMessage?.id == msg.id
@@ -904,7 +905,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             value: 'edit',
             child: Row(
               children: [
-                Icon(Icons.edit_rounded, color: theme.primary, size: 18),
+                AdaptiveIcon(Icons.edit_rounded, color: theme.primary, size: 18),
                 const SizedBox(width: 8),
                 const Text('Editar mensaje',
                     style: TextStyle(
@@ -919,7 +920,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             value: 'delete',
             child: Row(
               children: [
-                Icon(Icons.delete_outline_rounded,
+                AdaptiveIcon(Icons.delete_outline_rounded,
                     color: Colors.redAccent, size: 18),
                 SizedBox(width: 8),
                 Text('Eliminar mensaje',
@@ -1119,7 +1120,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }) {
     return ListTile(
       dense: true,
-      leading: Icon(icon, color: color ?? theme.primary, size: 20),
+      leading: AdaptiveIcon(icon, color: color ?? theme.primary, size: 20),
       title: Text(
         title,
         style: TextStyle(
@@ -1145,7 +1146,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             Align(
               alignment: Alignment.topRight,
               child: IconButton(
-                icon: const Icon(Icons.close_rounded, color: Colors.white),
+                icon: const AdaptiveIcon(Icons.close_rounded, color: Colors.white),
                 onPressed: () => Navigator.pop(context),
               ),
             ),
@@ -1163,7 +1164,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         child:
                             CircularProgressIndicator(color: Colors.white70)),
                   ),
-                  errorWidget: (_, __, ___) => const Icon(
+                  errorWidget: (_, __, ___) => const AdaptiveIcon(
                       Icons.broken_image_rounded,
                       color: Colors.white38,
                       size: 48),
@@ -1195,7 +1196,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 color: const Color(0xFFFF3D71).withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.block_rounded,
+              child: const AdaptiveIcon(Icons.block_rounded,
                   color: Color(0xFFFF3D71), size: 20),
             ),
             const SizedBox(width: 12),
@@ -1316,7 +1317,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    const Icon(Icons.palette_rounded,
+                    const AdaptiveIcon(Icons.palette_rounded,
                         color: Color(0xFF00C853), size: 22),
                     const SizedBox(width: 8),
                     Text(
@@ -1390,7 +1391,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                         radius: 5, backgroundColor: t.primary),
                                     const Spacer(),
                                     if (isSelected)
-                                      const Icon(Icons.check_circle_rounded,
+                                      const AdaptiveIcon(Icons.check_circle_rounded,
                                           color: Color(0xFF00E676), size: 14),
                                   ],
                                 ),
@@ -1533,7 +1534,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           backgroundColor: const Color(0xFF131B2A),
           title: const Row(
             children: [
-              Icon(Icons.flag_rounded, color: Colors.redAccent, size: 22),
+              AdaptiveIcon(Icons.flag_rounded, color: Colors.redAccent, size: 22),
               SizedBox(width: 10),
               Text(
                 'Reportar Chat',
@@ -1561,7 +1562,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   child: const Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.info_outline_rounded,
+                      AdaptiveIcon(Icons.info_outline_rounded,
                           color: Colors.amber, size: 16),
                       SizedBox(width: 8),
                       Expanded(
@@ -1597,7 +1598,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       value: selectedReason,
                       isExpanded: true,
                       dropdownColor: const Color(0xFF131B2A),
-                      icon: const Icon(Icons.arrow_drop_down,
+                      icon: const AdaptiveIcon(Icons.arrow_drop_down,
                           color: AppTheme.primaryColor),
                       items: reasons
                           .map((r) => DropdownMenuItem(
@@ -1747,13 +1748,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         leading: widget.isEmbedded
             ? (widget.onBack != null
                 ? IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.white),
+                    icon: const AdaptiveIcon(Icons.close_rounded, color: Colors.white),
                     tooltip: 'Cerrar panel',
                     onPressed: widget.onBack,
                   )
                 : null)
             : IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                icon: const AdaptiveIcon(Icons.arrow_back_ios_new_rounded,
                     color: Colors.white),
                 onPressed: () => Navigator.pop(context),
               ),
@@ -1792,7 +1793,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         onBackgroundImageError: (_, __) {},
                         child: widget.conversation.otherAvatarUrl.isEmpty
                             ? (widget.conversation.isGroup
-                                ? Icon(Icons.groups_rounded,
+                                ? AdaptiveIcon(Icons.groups_rounded,
                                     color: theme.primary, size: 20)
                                 : Text(
                                     widget.conversation.otherUsername.isNotEmpty
@@ -1827,7 +1828,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                   const SizedBox(width: 4),
                                   const Tooltip(
                                     message: 'Betatester Oficial',
-                                    child: Icon(Icons.science_rounded,
+                                    child: AdaptiveIcon(Icons.science_rounded,
                                         size: 14, color: Color(0xFF06B6D4)),
                                   ),
                                 ],
@@ -1932,7 +1933,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ),
         actions: [
           IconButton(
-            icon: Icon(
+            icon: AdaptiveIcon(
                 _isSearching ? Icons.close_rounded : Icons.search_rounded,
                 color: Colors.white),
             tooltip: 'Buscar mensajes',
@@ -1945,17 +1946,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           ),
           if (widget.conversation.isGroup)
             IconButton(
-              icon: const Icon(Icons.info_outline_rounded, color: Colors.white),
+              icon: const AdaptiveIcon(Icons.info_outline_rounded, color: Colors.white),
               tooltip: 'Detalles del grupo',
               onPressed: () => _showSpaceInfoSheet(context),
             ),
           IconButton(
-            icon: const Icon(Icons.palette_rounded, color: Colors.white),
+            icon: const AdaptiveIcon(Icons.palette_rounded, color: Colors.white),
             tooltip: 'Cambiar tema de chat',
             onPressed: () => _showChatSettings(context),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert_rounded, color: Colors.white),
+            icon: const AdaptiveIcon(Icons.more_vert_rounded, color: Colors.white),
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             color: const Color(0xFF1E293B),
@@ -1980,7 +1981,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   value: 'view_profile',
                   child: Row(
                     children: [
-                      Icon(Icons.person_rounded,
+                      AdaptiveIcon(Icons.person_rounded,
                           color: Colors.white70, size: 18),
                       SizedBox(width: 10),
                       Text('Ver perfil', style: TextStyle(color: Colors.white)),
@@ -1993,7 +1994,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   value: 'space_info',
                   child: Row(
                     children: [
-                      Icon(Icons.groups_rounded,
+                      AdaptiveIcon(Icons.groups_rounded,
                           color: Colors.white70, size: 18),
                       SizedBox(width: 10),
                       Text('Gestionar grupo',
@@ -2005,7 +2006,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 value: 'shared_media',
                 child: Row(
                   children: [
-                    Icon(
+                    AdaptiveIcon(
                       _showSharedMediaOnly
                           ? Icons.forum_rounded
                           : Icons.perm_media_rounded,
@@ -2026,7 +2027,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 value: 'theme',
                 child: Row(
                   children: [
-                    Icon(Icons.palette_rounded,
+                    AdaptiveIcon(Icons.palette_rounded,
                         color: Colors.white70, size: 18),
                     SizedBox(width: 10),
                     Text('Personalizar chat',
@@ -2038,7 +2039,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 value: 'report',
                 child: Row(
                   children: [
-                    Icon(Icons.flag_rounded, color: Colors.redAccent, size: 18),
+                    AdaptiveIcon(Icons.flag_rounded, color: Colors.redAccent, size: 18),
                     SizedBox(width: 10),
                     Text('Reportar chat',
                         style: TextStyle(
@@ -2052,7 +2053,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   value: 'block_user',
                   child: Row(
                     children: [
-                      Icon(Icons.block_rounded,
+                      AdaptiveIcon(Icons.block_rounded,
                           color: Color(0xFFFF3D71), size: 18),
                       SizedBox(width: 10),
                       Text(
@@ -2090,7 +2091,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.push_pin_rounded,
+                      AdaptiveIcon(Icons.push_pin_rounded,
                           color: theme.primary, size: 16),
                       const SizedBox(width: 8),
                       Expanded(
@@ -2117,7 +2118,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded,
+                        icon: const AdaptiveIcon(Icons.close_rounded,
                             color: Colors.white54, size: 16),
                         tooltip: 'Desfijar',
                         onPressed: () => _togglePin(_pinnedMessage!),
@@ -2251,7 +2252,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           ),
                           Row(
                             children: [
-                              Icon(Icons.sticky_note_2_rounded,
+                              AdaptiveIcon(Icons.sticky_note_2_rounded,
                                   size: 16, color: theme.primary),
                               const SizedBox(width: 6),
                               Text('Stickers de Kirux',
@@ -2282,7 +2283,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(Icons.brush_rounded,
+                                      AdaptiveIcon(Icons.brush_rounded,
                                           size: 13, color: theme.primary),
                                       const SizedBox(width: 4),
                                       Text('Crear Sticker',
@@ -2296,7 +2297,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                               ),
                               const SizedBox(width: 6),
                               IconButton(
-                                icon: const Icon(Icons.close_rounded,
+                                icon: const AdaptiveIcon(Icons.close_rounded,
                                     size: 18, color: Colors.white54),
                                 onPressed: () => setState(() {
                                   _showStickers = false;
@@ -2328,7 +2329,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.reply_rounded, color: theme.primary, size: 16),
+                      AdaptiveIcon(Icons.reply_rounded, color: theme.primary, size: 16),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -2356,7 +2357,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded,
+                        icon: const AdaptiveIcon(Icons.close_rounded,
                             size: 16, color: Colors.white54),
                         onPressed: () => setState(() => _replyingTo = null),
                       ),
@@ -2374,7 +2375,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.edit_rounded, color: theme.primary, size: 16),
+                      AdaptiveIcon(Icons.edit_rounded, color: theme.primary, size: 16),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -2398,7 +2399,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded,
+                        icon: const AdaptiveIcon(Icons.close_rounded,
                             size: 16, color: Colors.white54),
                         onPressed: () {
                           setState(() {
@@ -2422,7 +2423,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   child: Row(
                     children: [
                       IconButton(
-                        icon: Icon(
+                        icon: AdaptiveIcon(
                           _showStickers
                               ? Icons.keyboard_rounded
                               : Icons.sticky_note_2_rounded,
@@ -2440,7 +2441,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         },
                       ),
                       IconButton(
-                        icon: const Icon(Icons.add_photo_alternate_outlined,
+                        icon: const AdaptiveIcon(Icons.add_photo_alternate_outlined,
                             color: Colors.white70, size: 22),
                         tooltip: 'Enviar foto o vídeo',
                         onPressed: _pickAndSendMedia,
@@ -2530,7 +2531,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                               color: Colors.white),
                                         ),
                                       )
-                                    : Icon(
+                                    : AdaptiveIcon(
                                         _editingMessage != null
                                             ? Icons.check_rounded
                                             : Icons.send_rounded,
@@ -2686,7 +2687,7 @@ class _QuotedReplyCard extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.reply_rounded, size: 13, color: theme.primary),
+                AdaptiveIcon(Icons.reply_rounded, size: 13, color: theme.primary),
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(
@@ -2849,7 +2850,7 @@ class _SmoothSwipeToReplyState extends State<_SmoothSwipeToReply>
                             ]
                           : null,
                     ),
-                    child: Icon(
+                    child: AdaptiveIcon(
                       Icons.reply_rounded,
                       color: progress >= 1.0 ? Colors.black : theme.primary,
                       size: 18,
@@ -3044,7 +3045,7 @@ class _MessageBubble extends StatelessWidget {
                                 ),
                                 if (message.senderIsBetatester) ...[
                                   const SizedBox(width: 4),
-                                  const Icon(Icons.science_rounded,
+                                  const AdaptiveIcon(Icons.science_rounded,
                                       size: 12, color: Color(0xFF06B6D4)),
                                 ],
                                 if (message.senderIsSponsor) ...[
@@ -3085,7 +3086,7 @@ class _MessageBubble extends StatelessWidget {
                                         child: CircularProgressIndicator(
                                             strokeWidth: 2)),
                                   ),
-                                  errorWidget: (_, __, ___) => const Icon(
+                                  errorWidget: (_, __, ___) => const AdaptiveIcon(
                                       Icons.broken_image_rounded,
                                       color: Colors.white24,
                                       size: 36),
@@ -3134,7 +3135,7 @@ class _MessageBubble extends StatelessWidget {
                                     width: 180,
                                     height: 100,
                                     child: Center(
-                                        child: Icon(Icons.broken_image_rounded,
+                                        child: AdaptiveIcon(Icons.broken_image_rounded,
                                             color: Colors.white54)),
                                   ),
                                 ),
@@ -3197,7 +3198,7 @@ class _MessageBubble extends StatelessWidget {
                                   ),
                                   if (isMine) ...[
                                     const SizedBox(width: 4),
-                                    Icon(
+                                    AdaptiveIcon(
                                       message.isRead
                                           ? Icons.done_all_rounded
                                           : Icons.done_rounded,
@@ -3456,7 +3457,7 @@ class _SpaceManagementSheetState extends State<_SpaceManagementSheet> {
                     hintText: 'Buscar usuario...',
                     hintStyle:
                         const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
-                    prefixIcon: const Icon(Icons.search_rounded,
+                    prefixIcon: const AdaptiveIcon(Icons.search_rounded,
                         color: Color(0xFF94A3B8), size: 18),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12)),
@@ -3536,7 +3537,7 @@ class _SpaceManagementSheetState extends State<_SpaceManagementSheet> {
                                           color: Colors.white,
                                           fontSize: 13,
                                           fontWeight: FontWeight.bold)),
-                                  trailing: Icon(
+                                  trailing: AdaptiveIcon(
                                     isSel
                                         ? Icons.check_circle_rounded
                                         : Icons.radio_button_unchecked_rounded,
@@ -3749,7 +3750,7 @@ class _SpaceManagementSheetState extends State<_SpaceManagementSheet> {
                         widget.conversation.otherAvatarUrl)
                     : null,
                 child: widget.conversation.otherAvatarUrl.isEmpty
-                    ? const Icon(Icons.groups_rounded,
+                    ? const AdaptiveIcon(Icons.groups_rounded,
                         color: Color(0xFF818CF8), size: 28)
                     : null,
               ),
@@ -3777,7 +3778,7 @@ class _SpaceManagementSheetState extends State<_SpaceManagementSheet> {
               if (_isAdmin)
                 IconButton(
                   icon:
-                      const Icon(Icons.edit_rounded, color: Color(0xFF818CF8)),
+                      const AdaptiveIcon(Icons.edit_rounded, color: Color(0xFF818CF8)),
                   tooltip: 'Editar grupo',
                   onPressed: _showEditInfoDialog,
                 ),
@@ -3809,7 +3810,7 @@ class _SpaceManagementSheetState extends State<_SpaceManagementSheet> {
                       fontSize: 14)),
               TextButton.icon(
                 onPressed: _showAddMembersDialog,
-                icon: const Icon(Icons.person_add_rounded,
+                icon: const AdaptiveIcon(Icons.person_add_rounded,
                     size: 16, color: Color(0xFF818CF8)),
                 label: const Text('Añadir',
                     style: TextStyle(
@@ -3878,7 +3879,7 @@ class _SpaceManagementSheetState extends State<_SpaceManagementSheet> {
                               const SizedBox(width: 6),
                               if (m.id.toLowerCase() != _adminId.toLowerCase())
                                 IconButton(
-                                  icon: const Icon(
+                                  icon: const AdaptiveIcon(
                                       Icons.admin_panel_settings_rounded,
                                       color: Color(0xFF34D399),
                                       size: 18),
@@ -3886,7 +3887,7 @@ class _SpaceManagementSheetState extends State<_SpaceManagementSheet> {
                                   onPressed: () => _transferAdmin(m),
                                 ),
                               IconButton(
-                                icon: const Icon(Icons.person_remove_rounded,
+                                icon: const AdaptiveIcon(Icons.person_remove_rounded,
                                     color: Colors.redAccent, size: 18),
                                 tooltip: 'Expulsar',
                                 onPressed: () => _kickMember(m),
@@ -3901,7 +3902,7 @@ class _SpaceManagementSheetState extends State<_SpaceManagementSheet> {
           const SizedBox(height: 10),
           ElevatedButton.icon(
             onPressed: _leaveSpace,
-            icon: const Icon(Icons.logout_rounded, size: 18),
+            icon: const AdaptiveIcon(Icons.logout_rounded, size: 18),
             label: const Text('Salir del Grupo',
                 style: TextStyle(fontWeight: FontWeight.bold)),
             style: ElevatedButton.styleFrom(
@@ -4133,7 +4134,7 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
               ),
               IconButton(
                 icon:
-                    Icon(Icons.close_rounded, color: colors.subtext, size: 22),
+                    AdaptiveIcon(Icons.close_rounded, color: colors.subtext, size: 22),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -4196,7 +4197,7 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
                     label: Text(u.username,
                         style: const TextStyle(
                             fontSize: 12, fontWeight: FontWeight.w700)),
-                    deleteIcon: const Icon(Icons.close_rounded, size: 14),
+                    deleteIcon: const AdaptiveIcon(Icons.close_rounded, size: 14),
                     onDeleted: () => setState(() => _selectedUsers.removeAt(i)),
                     backgroundColor:
                         colors.primary.withValues(alpha: 0.12),
@@ -4220,12 +4221,12 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
               fillColor: colors.inputBg,
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              prefixIcon: Icon(Icons.search_rounded, color: colors.subtext),
+              prefixIcon: AdaptiveIcon(Icons.search_rounded, color: colors.subtext),
               suffixIcon: _searchController.text.isEmpty
                   ? null
                   : IconButton(
                       tooltip: 'Borrar búsqueda',
-                      icon: Icon(Icons.close_rounded, color: colors.subtext),
+                      icon: AdaptiveIcon(Icons.close_rounded, color: colors.subtext),
                       onPressed: () {
                         _searchController.clear();
                         _onSearchChanged('');
@@ -4332,7 +4333,7 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
                             subtitle: Text('@${u.username}',
                                 style: TextStyle(
                                     color: colors.subtext, fontSize: 12)),
-                            trailing: Icon(
+                            trailing: AdaptiveIcon(
                               isSelected
                                   ? Icons.check_circle_rounded
                                   : Icons.radio_button_unchecked_rounded,
@@ -4553,7 +4554,7 @@ class NewDmSheetState extends State<NewDmSheet> {
                   gradient: colors.primaryGradient,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(Icons.person_add_alt_1_rounded,
+                child: AdaptiveIcon(Icons.person_add_alt_1_rounded,
                     color: colors.onPrimary, size: 20),
               ),
               const SizedBox(width: 10),
@@ -4567,7 +4568,7 @@ class NewDmSheetState extends State<NewDmSheet> {
               const Spacer(),
               IconButton(
                 icon:
-                    Icon(Icons.close_rounded, color: colors.subtext, size: 22),
+                    AdaptiveIcon(Icons.close_rounded, color: colors.subtext, size: 22),
                 onPressed: () => Navigator.pop(context),
               ),
             ],
@@ -4589,7 +4590,7 @@ class NewDmSheetState extends State<NewDmSheet> {
                 hintStyle: TextStyle(
                     color: colors.subtext.withValues(alpha: 0.7), fontSize: 12),
                 icon:
-                    Icon(Icons.search_rounded, color: colors.subtext, size: 18),
+                    AdaptiveIcon(Icons.search_rounded, color: colors.subtext, size: 18),
               ),
               onChanged: _onSearchChanged,
             ),
@@ -4654,7 +4655,7 @@ class NewDmSheetState extends State<NewDmSheet> {
                                     height: 16,
                                     child: CircularProgressIndicator(
                                         strokeWidth: 2))
-                                : Icon(Icons.arrow_forward_ios_rounded,
+                                : AdaptiveIcon(Icons.arrow_forward_ios_rounded,
                                     size: 14, color: colors.subtext),
                             onTap: _isStarting ? null : () => _startChat(u),
                           );

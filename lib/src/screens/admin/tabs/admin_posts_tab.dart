@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../models/post/comment_model.dart';
 import '../../../models/post/post_model.dart';
 import '../../../services/api/api_service.dart';
@@ -207,7 +208,7 @@ class _PostsTabState extends State<AdminPostsTab>
                 style: const TextStyle(color: _sub, fontSize: 11)),
             const SizedBox(height: 16),
             ListTile(
-              leading: const Icon(Icons.person_outline_rounded,
+              leading: const AdaptiveIcon(Icons.person_outline_rounded,
                   color: Color(0xFF007AFF)),
               title: const Text('Ver perfil completo',
                   style: TextStyle(color: _text, fontWeight: FontWeight.w600)),
@@ -219,7 +220,7 @@ class _PostsTabState extends State<AdminPostsTab>
             ),
             ListTile(
               leading:
-                  const Icon(Icons.timer_outlined, color: Colors.orange),
+                  const AdaptiveIcon(Icons.timer_outlined, color: Colors.orange),
               title: const Text('Banear por 1 hora',
                   style: TextStyle(color: _text, fontWeight: FontWeight.w600)),
               onTap: () async {
@@ -236,7 +237,7 @@ class _PostsTabState extends State<AdminPostsTab>
               },
             ),
             ListTile(
-              leading: const Icon(Icons.warning_amber_rounded,
+              leading: const AdaptiveIcon(Icons.warning_amber_rounded,
                   color: Colors.redAccent),
               title: const Text('Banear por 24 horas',
                   style: TextStyle(color: _text, fontWeight: FontWeight.w600)),
@@ -254,7 +255,7 @@ class _PostsTabState extends State<AdminPostsTab>
               },
             ),
             ListTile(
-              leading: const Icon(Icons.block_rounded, color: Colors.red),
+              leading: const AdaptiveIcon(Icons.block_rounded, color: Colors.red),
               title: const Text('Ban permanente',
                   style: TextStyle(
                       color: Colors.red, fontWeight: FontWeight.w700)),
@@ -301,7 +302,7 @@ class _PostsTabState extends State<AdminPostsTab>
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           title: const Row(
             children: [
-              Icon(Icons.delete_forever_rounded,
+              AdaptiveIcon(Icons.delete_forever_rounded,
                   color: Colors.redAccent, size: 22),
               SizedBox(width: 8),
               Text('Eliminar Publicación',
@@ -331,7 +332,7 @@ class _PostsTabState extends State<AdminPostsTab>
                     value: selectedReason,
                     isExpanded: true,
                     dropdownColor: _surface,
-                    icon: const Icon(Icons.arrow_drop_down,
+                    icon: const AdaptiveIcon(Icons.arrow_drop_down,
                         color: AppTheme.primaryColor),
                     items: reasons
                         .map((r) => DropdownMenuItem(
@@ -468,7 +469,7 @@ class _PostsTabState extends State<AdminPostsTab>
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.copy_rounded,
+                    icon: const AdaptiveIcon(Icons.copy_rounded,
                         color: AppTheme.primaryColor, size: 18),
                     tooltip: 'Copiar ID del Post',
                     onPressed: () {
@@ -550,7 +551,7 @@ class _PostsTabState extends State<AdminPostsTab>
                         _showCommentsModal(postId,
                             cleanedContent.isNotEmpty ? cleanedContent : '@$authorUsername');
                       },
-                      icon: const Icon(Icons.chat_bubble_outline_rounded,
+                      icon: const AdaptiveIcon(Icons.chat_bubble_outline_rounded,
                           size: 16),
                       label: const Text('Comentarios'),
                       style: OutlinedButton.styleFrom(
@@ -569,7 +570,7 @@ class _PostsTabState extends State<AdminPostsTab>
                           Navigator.pop(ctx);
                           _showAuthorOptionsModal(authorId, authorUsername);
                         },
-                        icon: const Icon(Icons.person_rounded, size: 16),
+                        icon: const AdaptiveIcon(Icons.person_rounded, size: 16),
                         label: const Text('Autor'),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: const Color(0xFF007AFF),
@@ -588,7 +589,7 @@ class _PostsTabState extends State<AdminPostsTab>
                         _showDeleteWithReason(
                             postId, authorUsername, rawContent);
                       },
-                      icon: const Icon(Icons.delete_outline_rounded, size: 16),
+                      icon: const AdaptiveIcon(Icons.delete_outline_rounded, size: 16),
                       label: const Text('Eliminar'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.red,
@@ -625,7 +626,7 @@ class _PostsTabState extends State<AdminPostsTab>
     return Column(
       children: [
         Row(children: [
-          Icon(icon, color: color, size: 14),
+          AdaptiveIcon(icon, color: color, size: 14),
           const SizedBox(width: 4),
           Text(value,
               style: TextStyle(
@@ -702,10 +703,10 @@ class _PostsTabState extends State<AdminPostsTab>
             decoration: InputDecoration(
               hintText: 'Buscar por contenido, @usuario o ID...',
               hintStyle: const TextStyle(color: _sub, fontSize: 13),
-              prefixIcon: const Icon(Icons.search, color: _sub, size: 20),
+              prefixIcon: const AdaptiveIcon(Icons.search, color: _sub, size: 20),
               suffixIcon: _searchCtrl.text.isNotEmpty
                   ? IconButton(
-                      icon: const Icon(Icons.clear, color: _sub, size: 18),
+                      icon: const AdaptiveIcon(Icons.clear, color: _sub, size: 18),
                       onPressed: () {
                         _searchCtrl.clear();
                         setState(() {});
@@ -776,7 +777,7 @@ class _PostsTabState extends State<AdminPostsTab>
                   onTap: _load,
                   child: const Row(
                     children: [
-                      Icon(Icons.refresh_rounded, color: _sub, size: 14),
+                      AdaptiveIcon(Icons.refresh_rounded, color: _sub, size: 14),
                       SizedBox(width: 4),
                       Text('Actualizar',
                           style: TextStyle(color: _sub, fontSize: 12)),
@@ -800,7 +801,7 @@ class _PostsTabState extends State<AdminPostsTab>
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.inbox_rounded,
+                              AdaptiveIcon(Icons.inbox_rounded,
                                   color: _sub.withValues(alpha: 0.5),
                                   size: 48),
                               const SizedBox(height: 12),
@@ -872,7 +873,7 @@ class _PostsTabState extends State<AdminPostsTab>
         ),
         child: Column(
           children: [
-            Icon(icon, color: color, size: 16),
+            AdaptiveIcon(icon, color: color, size: 16),
             const SizedBox(height: 4),
             Text(value,
                 style: TextStyle(
@@ -1107,7 +1108,7 @@ class _PostCard extends StatelessWidget {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.poll_rounded,
+                      AdaptiveIcon(Icons.poll_rounded,
                           size: 14, color: Color(0xFF8B5CF6)),
                       SizedBox(width: 6),
                       Text('Esta publicación contiene una encuesta',
@@ -1129,7 +1130,7 @@ class _PostCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.favorite_rounded,
+                  const AdaptiveIcon(Icons.favorite_rounded,
                       size: 13, color: Colors.redAccent),
                   const SizedBox(width: 4),
                   Text('$likes',
@@ -1138,7 +1139,7 @@ class _PostCard extends StatelessWidget {
                           fontSize: 12,
                           fontWeight: FontWeight.w600)),
                   const SizedBox(width: 14),
-                  const Icon(Icons.chat_bubble_rounded,
+                  const AdaptiveIcon(Icons.chat_bubble_rounded,
                       size: 13, color: Colors.blueAccent),
                   const SizedBox(width: 4),
                   Text('$comments',
@@ -1178,7 +1179,7 @@ class _PostCard extends StatelessWidget {
       IconData icon, Color color, String tooltip, VoidCallback onPressed) {
     return IconButton(
       onPressed: onPressed,
-      icon: Icon(icon, color: color, size: 18),
+      icon: AdaptiveIcon(icon, color: color, size: 18),
       tooltip: tooltip,
       padding: EdgeInsets.zero,
       constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
@@ -1295,7 +1296,7 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
           const SizedBox(height: 16),
           Row(
             children: [
-              const Icon(Icons.chat_bubble_rounded,
+              const AdaptiveIcon(Icons.chat_bubble_rounded,
                   color: AppTheme.primaryColor, size: 20),
               const SizedBox(width: 8),
               Expanded(
@@ -1306,7 +1307,7 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
                         fontSize: 16)),
               ),
               IconButton(
-                icon: const Icon(Icons.refresh_rounded, color: _sub, size: 18),
+                icon: const AdaptiveIcon(Icons.refresh_rounded, color: _sub, size: 18),
                 onPressed: _loadComments,
               ),
             ],
@@ -1372,7 +1373,7 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
                                   ),
                                 ),
                                 IconButton(
-                                  icon: const Icon(
+                                  icon: const AdaptiveIcon(
                                       Icons.delete_outline_rounded,
                                       color: Colors.redAccent,
                                       size: 18),

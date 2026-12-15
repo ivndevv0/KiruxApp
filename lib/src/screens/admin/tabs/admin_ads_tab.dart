@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../services/api/api_service.dart';
 import '../../../theme/app_theme.dart';
 
@@ -95,7 +96,7 @@ class _AdminAdsTabState extends State<AdminAdsTab> with AutomaticKeepAliveClient
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openCreateAdDialog,
         backgroundColor: const Color(0xFF007AFF),
-        icon: const Icon(Icons.add_rounded, color: Colors.white),
+        icon: const AdaptiveIcon(Icons.add_rounded, color: Colors.white),
         label: const Text('Nuevo Anuncio', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
       body: _isLoading
@@ -108,7 +109,7 @@ class _AdminAdsTabState extends State<AdminAdsTab> with AutomaticKeepAliveClient
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.campaign_outlined, size: 64, color: Colors.white.withValues(alpha: 0.2)),
+                          AdaptiveIcon(Icons.campaign_outlined, size: 64, color: Colors.white.withValues(alpha: 0.2)),
                           const SizedBox(height: 12),
                           const Text('No hay anuncios configurados', style: TextStyle(color: _sub)),
                         ],
@@ -169,7 +170,7 @@ class _AdminAdsTabState extends State<AdminAdsTab> with AutomaticKeepAliveClient
                                     onChanged: (_) => _toggle(id, isActive),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.delete_outline_rounded, color: Colors.red, size: 20),
+                                    icon: const AdaptiveIcon(Icons.delete_outline_rounded, color: Colors.red, size: 20),
                                     onPressed: () => _delete(id),
                                   ),
                                 ],

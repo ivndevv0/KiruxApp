@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/api/api_service.dart';
@@ -317,10 +318,10 @@ class _SearchScreenState extends State<SearchScreen>
                 fontSize: 13.5,
               ),
               prefixIcon:
-                  Icon(Icons.search_rounded, color: colors.primary, size: 20),
+                  AdaptiveIcon(Icons.search_rounded, color: colors.primary, size: 20),
               suffixIcon: _controller.text.isNotEmpty
                   ? IconButton(
-                      icon: Icon(Icons.clear_rounded,
+                      icon: AdaptiveIcon(Icons.clear_rounded,
                           color: colors.subtext, size: 18),
                       onPressed: () {
                         _controller.clear();
@@ -538,7 +539,7 @@ class _SearchScreenState extends State<SearchScreen>
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ActionChip(
-                    avatar: Icon(Icons.tag_rounded,
+                    avatar: AdaptiveIcon(Icons.tag_rounded,
                         size: 16, color: colors.primary),
                     label: Text('#$tag ($count)'),
                     backgroundColor: colors.card,
@@ -694,7 +695,7 @@ class _SearchScreenState extends State<SearchScreen>
               color: colors.primary.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(Icons.tag_rounded, color: colors.primary, size: 22),
+            child: AdaptiveIcon(Icons.tag_rounded, color: colors.primary, size: 22),
           ),
           title: Text(
             '#$tag',
@@ -708,7 +709,7 @@ class _SearchScreenState extends State<SearchScreen>
             '$count ${count == 1 ? 'publicación' : 'publicaciones'}',
             style: TextStyle(color: colors.subtext, fontSize: 13),
           ),
-          trailing: Icon(Icons.arrow_forward_ios_rounded,
+          trailing: AdaptiveIcon(Icons.arrow_forward_ios_rounded,
               size: 14, color: colors.subtext.withValues(alpha: 0.6)),
           onTap: () => _selectHashtag(tag),
         );
@@ -753,7 +754,7 @@ class _SearchScreenState extends State<SearchScreen>
                   imageUrl: c.iconUrl,
                   fit: BoxFit.cover,
                   errorWidget: (_, __, ___) =>
-                      Icon(Icons.groups_rounded, color: colors.primary),
+                      AdaptiveIcon(Icons.groups_rounded, color: colors.primary),
                 ),
               )
             : Center(
@@ -817,7 +818,7 @@ class _SearchScreenState extends State<SearchScreen>
                 color: colors.cardElevated,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.search_off_rounded,
+              child: AdaptiveIcon(Icons.search_off_rounded,
                   size: 52, color: colors.subtext.withValues(alpha: 0.5)),
             ),
             const SizedBox(height: 16),
@@ -849,7 +850,7 @@ class _SearchScreenState extends State<SearchScreen>
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.history_rounded,
+                      AdaptiveIcon(Icons.history_rounded,
                           size: 18, color: colors.subtext),
                       const SizedBox(width: 8),
                       Text(
@@ -884,7 +885,7 @@ class _SearchScreenState extends State<SearchScreen>
                   return Container(
                     margin: const EdgeInsets.only(right: 8),
                     child: InputChip(
-                      avatar: Icon(Icons.search_rounded,
+                      avatar: AdaptiveIcon(Icons.search_rounded,
                           size: 14, color: colors.subtext),
                       label: Text(term),
                       labelStyle: TextStyle(
@@ -894,7 +895,7 @@ class _SearchScreenState extends State<SearchScreen>
                       backgroundColor: colors.cardElevated,
                       side: BorderSide(
                           color: colors.border.withValues(alpha: 0.5)),
-                      deleteIcon: Icon(Icons.close_rounded,
+                      deleteIcon: AdaptiveIcon(Icons.close_rounded,
                           size: 14, color: colors.subtext),
                       onDeleted: () => _removeRecentSearch(term),
                       onPressed: () => _selectRecent(term),
@@ -920,7 +921,7 @@ class _SearchScreenState extends State<SearchScreen>
                             : 'Hashtags populares'));
                 return Row(
                   children: [
-                    Icon(Icons.tag_rounded, size: 16, color: colors.primary),
+                    AdaptiveIcon(Icons.tag_rounded, size: 16, color: colors.primary),
                     const SizedBox(width: 6),
                     Text(
                       headerText,
@@ -987,7 +988,7 @@ class _SearchScreenState extends State<SearchScreen>
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.groups_rounded,
+                      AdaptiveIcon(Icons.groups_rounded,
                           size: 18, color: colors.primary),
                       const SizedBox(width: 6),
                       Text(
@@ -1064,7 +1065,7 @@ class _SearchScreenState extends State<SearchScreen>
                                         child: CachedNetworkImage(
                                           imageUrl: comm.iconUrl,
                                           fit: BoxFit.cover,
-                                          errorWidget: (_, __, ___) => Icon(
+                                          errorWidget: (_, __, ___) => AdaptiveIcon(
                                               Icons.groups_rounded,
                                               size: 18,
                                               color: colors.primary),
@@ -1135,7 +1136,7 @@ class _SearchScreenState extends State<SearchScreen>
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             child: Row(
               children: [
-                Icon(Icons.person_add_outlined,
+                AdaptiveIcon(Icons.person_add_outlined,
                     size: 20, color: colors.primary),
                 const SizedBox(width: 8),
                 Text(
@@ -1222,7 +1223,7 @@ class _SearchScreenState extends State<SearchScreen>
                   color: colors.primary.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.tag_rounded, size: 12, color: colors.primary),
+                child: AdaptiveIcon(Icons.tag_rounded, size: 12, color: colors.primary),
               ),
               const SizedBox(width: 6),
             ],
@@ -1368,7 +1369,7 @@ class _SearchScreenState extends State<SearchScreen>
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Container(
                   color: colors.inputBg,
-                  child: Icon(Icons.image_outlined,
+                  child: AdaptiveIcon(Icons.image_outlined,
                       color: colors.subtext, size: 24),
                 ),
               ),
@@ -1472,7 +1473,7 @@ class _UserTileState extends State<_UserTile> {
                       ),
                       if (widget.user.isVerified) ...[
                         const SizedBox(width: 4),
-                        const Icon(Icons.verified,
+                        const AdaptiveIcon(Icons.verified,
                             size: 16, color: Color(0xFF007AFF)),
                       ],
                       if (role != StaffRole.none) ...[

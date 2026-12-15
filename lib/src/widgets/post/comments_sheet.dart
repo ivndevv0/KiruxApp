@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../models/post/comment_model.dart';
@@ -399,7 +400,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                       ),
                     ),
                     IconButton(
-                      icon: Icon(Icons.close_rounded, color: colors.subtext),
+                      icon: AdaptiveIcon(Icons.close_rounded, color: colors.subtext),
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],
@@ -430,7 +431,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                           .withValues(alpha: 0.12),
                                       shape: BoxShape.circle,
                                     ),
-                                    child: Icon(
+                                    child: AdaptiveIcon(
                                       Icons.chat_bubble_outline_rounded,
                                       size: 34,
                                       color: colors.primary,
@@ -535,7 +536,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                   color: colors.inputBg,
                   child: Row(
                     children: [
-                      Icon(Icons.reply_rounded,
+                      AdaptiveIcon(Icons.reply_rounded,
                           size: 16, color: colors.primary),
                       const SizedBox(width: 8),
                       Expanded(
@@ -550,7 +551,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                       ),
                       GestureDetector(
                         onTap: _cancelReply,
-                        child: Icon(Icons.close_rounded,
+                        child: AdaptiveIcon(Icons.close_rounded,
                             size: 16, color: colors.subtext),
                       ),
                     ],
@@ -605,7 +606,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                 imageUrl: url,
                                 fit: BoxFit.contain,
                                 errorWidget: (_, __, ___) =>
-                                    const Icon(Icons.broken_image_rounded),
+                                    const AdaptiveIcon(Icons.broken_image_rounded),
                               ),
                             ),
                           );
@@ -671,7 +672,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                 child: Row(
                   children: [
                     IconButton(
-                      icon: Icon(
+                      icon: AdaptiveIcon(
                           _showStickers
                               ? Icons.keyboard_rounded
                               : Icons.auto_awesome_rounded,
@@ -741,7 +742,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                     ),
                                   ],
                                 ),
-                                child: Icon(Icons.send_rounded,
+                                child: AdaptiveIcon(Icons.send_rounded,
                                     color: colors.onPrimary, size: 20),
                               ),
                             ),
@@ -847,7 +848,7 @@ class _CommentTile extends StatelessWidget {
                   : null,
               child: (comment.avatarUrl.isEmpty || isAnonymous)
                   ? (isAnonymous
-                      ? const Icon(Icons.remove_red_eye_outlined,
+                      ? const AdaptiveIcon(Icons.remove_red_eye_outlined,
                           color: Color(0xFF777777), size: 14)
                       : Text(
                           comment.username.isNotEmpty
@@ -909,27 +910,27 @@ class _CommentTile extends StatelessWidget {
                       if (!isAnonymous) ...[
                         if (comment.isVerified) ...[
                           const SizedBox(width: 4),
-                          const Icon(Icons.verified,
+                          const AdaptiveIcon(Icons.verified,
                               size: 13, color: Color(0xFF007AFF)),
                         ],
                         if (comment.isMod) ...[
                           const SizedBox(width: 4),
-                          Icon(Icons.shield, size: 13, color: colors.primary),
+                          AdaptiveIcon(Icons.shield, size: 13, color: colors.primary),
                         ],
                         if (comment.isDev) ...[
                           const SizedBox(width: 4),
-                          const Icon(Icons.code,
+                          const AdaptiveIcon(Icons.code,
                               size: 13, color: Colors.purpleAccent),
                         ],
                         if (comment.isCeo) ...[
                           const SizedBox(width: 4),
-                          const Icon(Icons.star, size: 13, color: Colors.amber),
+                          const AdaptiveIcon(Icons.star, size: 13, color: Colors.amber),
                         ],
                         if (comment.isBetatester) ...[
                           const SizedBox(width: 4),
                           const Tooltip(
                             message: 'Betatester Oficial',
-                            child: Icon(Icons.science_rounded,
+                            child: AdaptiveIcon(Icons.science_rounded,
                                 size: 13, color: Color(0xFF06B6D4)),
                           ),
                         ],
@@ -986,7 +987,7 @@ class _CommentTile extends StatelessWidget {
                         padding: const EdgeInsets.only(top: 3),
                         child: Row(
                           children: [
-                            Icon(Icons.reply_rounded,
+                            AdaptiveIcon(Icons.reply_rounded,
                                 size: 12,
                                 color: colors.primary.withValues(alpha: 0.8)),
                             const SizedBox(width: 3),
@@ -1029,7 +1030,7 @@ class _CommentTile extends StatelessWidget {
                         height: 90,
                         fit: BoxFit.contain,
                         errorWidget: (_, __, ___) =>
-                            const Icon(Icons.broken_image_rounded),
+                            const AdaptiveIcon(Icons.broken_image_rounded),
                       ),
                     ),
                   ],
@@ -1051,7 +1052,7 @@ class _CommentTile extends StatelessWidget {
                                 duration: const Duration(milliseconds: 220),
                                 scale: comment.userHasLiked ? 1.2 : 1.0,
                                 curve: Curves.elasticOut,
-                                child: Icon(
+                                child: AdaptiveIcon(
                                   comment.userHasLiked
                                       ? Icons.favorite_rounded
                                       : Icons.favorite_border_rounded,
@@ -1094,7 +1095,7 @@ class _CommentTile extends StatelessWidget {
                         const Spacer(),
                         GestureDetector(
                           onTap: onDelete,
-                          child: Icon(Icons.delete_outline_rounded,
+                          child: AdaptiveIcon(Icons.delete_outline_rounded,
                               size: 16, color: colors.subtext),
                         ),
                       ],

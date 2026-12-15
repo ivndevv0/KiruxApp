@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import '../../services/auth/auth_service.dart';
@@ -241,13 +242,13 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: Icon(Icons.push_pin_rounded, color: colors.primary),
+              leading: AdaptiveIcon(Icons.push_pin_rounded, color: colors.primary),
               title: Text(conv.isPinned ? 'Desfijar chat' : 'Fijar arriba',
                   style: TextStyle(color: colors.text)),
               onTap: () => Navigator.pop(sheetContext, 'pin'),
             ),
             ListTile(
-              leading: Icon(
+              leading: AdaptiveIcon(
                   conv.isMuted
                       ? Icons.notifications_active_rounded
                       : Icons.notifications_off_rounded,
@@ -258,7 +259,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
               onTap: () => Navigator.pop(sheetContext, 'mute'),
             ),
             ListTile(
-              leading: Icon(Icons.archive_rounded, color: colors.primary),
+              leading: AdaptiveIcon(Icons.archive_rounded, color: colors.primary),
               title: Text(conv.isArchived ? 'Desarchivar' : 'Archivar chat',
                   style: TextStyle(color: colors.text)),
               onTap: () => Navigator.pop(sheetContext, 'archive'),
@@ -394,19 +395,19 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
                   ],
                   const Spacer(),
                   IconButton(
-                    icon: Icon(Icons.add_comment_rounded,
+                    icon: AdaptiveIcon(Icons.add_comment_rounded,
                         color: colors.primary, size: 22),
                     tooltip: 'Nuevo MD o grupo',
                     onPressed: () => _showCreateGroupSheet(context),
                   ),
                   IconButton(
-                    icon: Icon(Icons.shield_outlined,
+                    icon: AdaptiveIcon(Icons.shield_outlined,
                         color: colors.subtext, size: 22),
                     tooltip: 'Privacidad de grupos',
                     onPressed: _showGroupInvitePrivacy,
                   ),
                   IconButton(
-                    icon: Icon(Icons.palette_outlined,
+                    icon: AdaptiveIcon(Icons.palette_outlined,
                         color: colors.primary, size: 22),
                     tooltip: 'Creador de Stickers',
                     onPressed: () => Navigator.push(
@@ -422,11 +423,11 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: 'Buscar en chats y grupos...',
-                  prefixIcon: Icon(Icons.search_rounded,
+                  prefixIcon: AdaptiveIcon(Icons.search_rounded,
                       color: colors.subtext, size: 20),
                   suffixIcon: _searchFilterCtrl.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          icon: const AdaptiveIcon(Icons.clear_rounded, size: 18),
                           onPressed: () => setState(_searchFilterCtrl.clear),
                         )
                       : null,
@@ -485,7 +486,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
                                 shape: BoxShape.circle,
                                 border: Border.all(color: colors.border),
                               ),
-                              child: Icon(
+                              child: AdaptiveIcon(
                                 _searchFilterCtrl.text.trim().isNotEmpty
                                     ? Icons.search_off_rounded
                                     : _filter == 'groups'
@@ -539,7 +540,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
                                   _showCreateGroupSheet(context);
                                 }
                               },
-                              icon: const Icon(Icons.add_comment_rounded,
+                              icon: const AdaptiveIcon(Icons.add_comment_rounded,
                                   size: 16),
                               label: Text(
                                 _searchFilterCtrl.text.trim().isNotEmpty
@@ -660,7 +661,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
                                                   mainAxisSize:
                                                       MainAxisSize.min,
                                                   children: [
-                                                    Icon(Icons.groups_rounded,
+                                                    AdaptiveIcon(Icons.groups_rounded,
                                                         size: 10),
                                                     SizedBox(width: 3),
                                                     Text(
@@ -680,7 +681,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
                                               const SizedBox(width: 5),
                                               Tooltip(
                                                 message: 'Chat fijado',
-                                                child: Icon(
+                                                child: AdaptiveIcon(
                                                   Icons.push_pin_rounded,
                                                   size: 13,
                                                   color: colors.primary,
@@ -691,7 +692,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
                                               const SizedBox(width: 4),
                                               Tooltip(
                                                 message: 'Chat silenciado',
-                                                child: Icon(
+                                                child: AdaptiveIcon(
                                                   Icons
                                                       .notifications_off_rounded,
                                                   size: 13,
@@ -807,7 +808,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
                                         tooltip: 'Opciones del chat',
                                         padding: EdgeInsets.zero,
                                         iconSize: 18,
-                                        icon: Icon(Icons.more_horiz_rounded,
+                                        icon: AdaptiveIcon(Icons.more_horiz_rounded,
                                             color: colors.subtext),
                                         onSelected: (action) {
                                           if (action == 'pin') {
@@ -860,7 +861,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
           : colors.primary.withValues(alpha: 0.18),
       alignment: Alignment.center,
       child: conv.isGroup
-          ? Icon(Icons.groups_rounded, color: colors.primary, size: 24)
+          ? AdaptiveIcon(Icons.groups_rounded, color: colors.primary, size: 24)
           : Text(
               conv.otherUsername.isNotEmpty
                   ? conv.otherUsername[0].toUpperCase()
@@ -996,7 +997,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                AdaptiveIcon(
                   icon,
                   size: 15,
                   color: isSelected ? colors.onPrimary : colors.subtext,
@@ -1041,7 +1042,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
                 border: Border.all(color: colors.border.withValues(alpha: 0.6)),
               ),
               child:
-                  Icon(Icons.forum_outlined, size: 42, color: colors.primary),
+                  AdaptiveIcon(Icons.forum_outlined, size: 42, color: colors.primary),
             ),
             const SizedBox(height: 18),
             Text(
@@ -1059,7 +1060,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
             const SizedBox(height: 18),
             ElevatedButton.icon(
               onPressed: () => _showNewChatOptions(context),
-              icon: const Icon(Icons.add_comment_rounded, size: 16),
+              icon: const AdaptiveIcon(Icons.add_comment_rounded, size: 16),
               label: const Text('Iniciar Conversación o Grupo',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
               style: ElevatedButton.styleFrom(
@@ -1127,7 +1128,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
               backgroundColor: colors.primary,
               foregroundColor: colors.onPrimary,
               elevation: 4,
-              icon: const Icon(Icons.add_comment_rounded, size: 18),
+              icon: const AdaptiveIcon(Icons.add_comment_rounded, size: 18),
               label: const Text('Nuevo',
                   style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
             ),

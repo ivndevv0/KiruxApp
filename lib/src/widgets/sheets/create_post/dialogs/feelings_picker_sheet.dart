@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../../theme/app_theme.dart';
 import '../constants/create_post_constants.dart';
 
@@ -66,7 +67,7 @@ Future<String?> showCreatePostFeelingsPicker(
                 decoration: InputDecoration(
                   hintText: 'Buscar sentimiento o actividad...',
                   hintStyle: TextStyle(color: colors.subtext, fontSize: 13),
-                  prefixIcon: Icon(Icons.search_rounded, color: colors.subtext, size: 20),
+                  prefixIcon: AdaptiveIcon(Icons.search_rounded, color: colors.subtext, size: 20),
                   isDense: true,
                   filled: true,
                   fillColor: colors.inputBg,

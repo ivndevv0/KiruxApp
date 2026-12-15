@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../services/api/api_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -222,7 +223,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: colors.text),
+          icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: colors.text),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -289,7 +290,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           ),
           child: Center(
             child: isActive && _currentStep > step
-                ? const Icon(Icons.check, size: 16, color: Colors.white)
+                ? const AdaptiveIcon(Icons.check, size: 16, color: Colors.white)
                 : Text(
                     '$step',
                     style: TextStyle(
@@ -338,7 +339,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
             color: colors.primary.withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
-          child: Icon(Icons.mail_lock_rounded, color: colors.primary, size: 34),
+          child: AdaptiveIcon(Icons.mail_lock_rounded, color: colors.primary, size: 34),
         ),
         const SizedBox(height: 20),
         Text(
@@ -375,7 +376,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           decoration: InputDecoration(
             labelText: 'Usuario o correo',
             hintText: 'ejemplo@correo.com o tu_usuario',
-            prefixIcon: Icon(Icons.person_outline_rounded, color: colors.subtext),
+            prefixIcon: AdaptiveIcon(Icons.person_outline_rounded, color: colors.subtext),
             filled: true,
             fillColor: colors.inputBg,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
@@ -394,7 +395,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline_rounded, color: Colors.amber, size: 20),
+                const AdaptiveIcon(Icons.info_outline_rounded, color: Colors.amber, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -413,7 +414,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
             decoration: InputDecoration(
               labelText: 'Tu correo para recibir el código',
               hintText: 'tu_correo@ejemplo.com',
-              prefixIcon: Icon(Icons.mark_email_unread_outlined, color: colors.primary),
+              prefixIcon: AdaptiveIcon(Icons.mark_email_unread_outlined, color: colors.primary),
               filled: true,
               fillColor: colors.inputBg,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
@@ -454,7 +455,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
             color: const Color(0xFF6366F1).withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.mark_email_read_rounded, color: Color(0xFF6366F1), size: 34),
+          child: const AdaptiveIcon(Icons.mark_email_read_rounded, color: Color(0xFF6366F1), size: 34),
         ),
         const SizedBox(height: 20),
         Text(
@@ -558,7 +559,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
             color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.lock_reset_rounded, color: Color(0xFFF59E0B), size: 34),
+          child: const AdaptiveIcon(Icons.lock_reset_rounded, color: Color(0xFFF59E0B), size: 34),
         ),
         const SizedBox(height: 20),
         Text(
@@ -585,9 +586,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             labelText: 'Nueva contraseña',
-            prefixIcon: Icon(Icons.lock_outline_rounded, color: colors.subtext),
+            prefixIcon: AdaptiveIcon(Icons.lock_outline_rounded, color: colors.subtext),
             suffixIcon: IconButton(
-              icon: Icon(_obscurePass1 ? Icons.visibility_off : Icons.visibility, color: colors.subtext),
+              icon: AdaptiveIcon(_obscurePass1 ? Icons.visibility_off : Icons.visibility, color: colors.subtext),
               onPressed: () => setState(() => _obscurePass1 = !_obscurePass1),
             ),
             filled: true,
@@ -614,9 +615,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
           style: TextStyle(color: colors.text),
           decoration: InputDecoration(
             labelText: 'Confirmar nueva contraseña',
-            prefixIcon: Icon(Icons.lock_outline_rounded, color: colors.subtext),
+            prefixIcon: AdaptiveIcon(Icons.lock_outline_rounded, color: colors.subtext),
             suffixIcon: IconButton(
-              icon: Icon(_obscurePass2 ? Icons.visibility_off : Icons.visibility, color: colors.subtext),
+              icon: AdaptiveIcon(_obscurePass2 ? Icons.visibility_off : Icons.visibility, color: colors.subtext),
               onPressed: () => setState(() => _obscurePass2 = !_obscurePass2),
             ),
             filled: true,
@@ -658,7 +659,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
             color: Color(0xFF00C853),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.check_rounded, color: Colors.white, size: 44),
+          child: const AdaptiveIcon(Icons.check_rounded, color: Colors.white, size: 44),
         ),
         const SizedBox(height: 24),
         Text(
@@ -705,7 +706,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 18),
+          const AdaptiveIcon(Icons.error_outline_rounded, color: Colors.redAccent, size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

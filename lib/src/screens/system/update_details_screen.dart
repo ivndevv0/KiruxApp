@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../models/system/update_model.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
@@ -21,7 +22,7 @@ class UpdateDetailsScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textColor),
+          icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: textColor),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -45,7 +46,7 @@ class UpdateDetailsScreen extends StatelessWidget {
                         color: const Color(0xFF5865F2).withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: const AdaptiveIcon(
                         Icons.discord,
                         color: Color(0xFF5865F2),
                         size: 48,
@@ -145,7 +146,7 @@ class UpdateDetailsScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                icon: const Icon(Icons.open_in_new_rounded),
+                icon: const AdaptiveIcon(Icons.open_in_new_rounded),
                 label: const Text(
                   'Unirse al Discord Oficial',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),

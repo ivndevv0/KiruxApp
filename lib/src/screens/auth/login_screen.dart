@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/auth/auth_service.dart';
@@ -255,7 +256,7 @@ class _LoginScreenState extends State<LoginScreen>
                   ),
                   const SizedBox(height: 20),
                   Row(children: [
-                    Icon(
+                    AdaptiveIcon(
                         isForcedReset
                             ? Icons.security_rounded
                             : Icons.lock_reset_rounded,
@@ -301,7 +302,7 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
                     ),
                     child: Row(children: [
-                      Icon(
+                      AdaptiveIcon(
                           isForcedReset
                               ? Icons.warning_amber_rounded
                               : Icons.info_outline_rounded,
@@ -337,7 +338,7 @@ class _LoginScreenState extends State<LoginScreen>
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(children: [
-                        const Icon(Icons.error_outline_rounded,
+                        const AdaptiveIcon(Icons.error_outline_rounded,
                             color: Colors.red, size: 16),
                         const SizedBox(width: 8),
                         Expanded(
@@ -354,9 +355,9 @@ class _LoginScreenState extends State<LoginScreen>
                     decoration: InputDecoration(
                       labelText: 'Nueva contraseña',
                       prefixIcon:
-                          Icon(Icons.lock_outlined, color: colors.primary),
+                          AdaptiveIcon(Icons.lock_outlined, color: colors.primary),
                       suffixIcon: IconButton(
-                        icon: Icon(obscure1
+                        icon: AdaptiveIcon(obscure1
                             ? Icons.visibility_off_rounded
                             : Icons.visibility_rounded),
                         onPressed: () =>
@@ -377,9 +378,9 @@ class _LoginScreenState extends State<LoginScreen>
                     decoration: InputDecoration(
                       labelText: 'Confirmar contraseña',
                       prefixIcon:
-                          Icon(Icons.lock_outlined, color: colors.primary),
+                          AdaptiveIcon(Icons.lock_outlined, color: colors.primary),
                       suffixIcon: IconButton(
-                        icon: Icon(obscure2
+                        icon: AdaptiveIcon(obscure2
                             ? Icons.visibility_off_rounded
                             : Icons.visibility_rounded),
                         onPressed: () =>
@@ -535,7 +536,7 @@ class _LoginScreenState extends State<LoginScreen>
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.shield_rounded,
+                    child: const AdaptiveIcon(Icons.shield_rounded,
                         color: Color(0xFF00C853), size: 24),
                   ),
                   const SizedBox(width: 12),
@@ -687,7 +688,7 @@ class _LoginScreenState extends State<LoginScreen>
                   color: Colors.red.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.lock_clock_rounded,
+                child: const AdaptiveIcon(Icons.lock_clock_rounded,
                     color: Colors.redAccent, size: 28),
               ),
               const SizedBox(height: 16),
@@ -748,7 +749,7 @@ class _LoginScreenState extends State<LoginScreen>
               elevation: 0,
               leading: IconButton(
                 icon:
-                    Icon(Icons.arrow_back_ios_new_rounded, color: colors.text),
+                    AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: colors.text),
                 onPressed: () => Navigator.pop(context),
               ),
               title: Text(
@@ -851,7 +852,7 @@ class _LoginScreenState extends State<LoginScreen>
                                                   .withValues(alpha: 0.3)),
                                         ),
                                         child: Row(children: [
-                                          const Icon(
+                                          const AdaptiveIcon(
                                               Icons.error_outline_rounded,
                                               color: Colors.red,
                                               size: 18),
@@ -912,7 +913,7 @@ class _LoginScreenState extends State<LoginScreen>
                               tooltip: _obscurePassword
                                   ? 'Mostrar contraseña'
                                   : 'Ocultar contraseña',
-                              icon: Icon(
+                              icon: AdaptiveIcon(
                                   _obscurePassword
                                       ? Icons.visibility_off_rounded
                                       : Icons.visibility_rounded,
@@ -971,7 +972,7 @@ class _LoginScreenState extends State<LoginScreen>
                                                 fontSize: 16,
                                                 fontWeight: FontWeight.w700)),
                                         SizedBox(width: 8),
-                                        Icon(Icons.arrow_forward_rounded,
+                                        AdaptiveIcon(Icons.arrow_forward_rounded,
                                             size: 20),
                                       ],
                                     ),
@@ -1079,7 +1080,7 @@ class _InputField extends StatelessWidget {
         fillColor: colors.inputBg,
         hintText: hint,
         hintStyle: TextStyle(color: colors.subtext.withValues(alpha: 0.7)),
-        prefixIcon: Icon(icon, color: colors.subtext, size: 22),
+        prefixIcon: AdaptiveIcon(icon, color: colors.subtext, size: 22),
         suffixIcon: suffix,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

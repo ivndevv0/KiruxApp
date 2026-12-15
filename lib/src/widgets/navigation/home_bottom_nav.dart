@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../services/system/performance_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -32,19 +33,22 @@ class HomeBottomNav extends StatelessWidget {
     final isIOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
     final isWindows =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+    final isAndroid =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final isFlat = isWindows || isAndroid;
     final bottomInset =
         MediaQuery.viewPaddingOf(context).bottom.clamp(0.0, 34.0);
 
     return Padding(
-      padding: isWindows
+      padding: isFlat
           ? EdgeInsets.zero
           : EdgeInsets.fromLTRB(8, 0, 8, 2 + bottomInset),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(isWindows ? 0 : 40),
+        borderRadius: BorderRadius.circular(isFlat ? 0 : 40),
         child: Stack(
           children: [
             Positioned.fill(
-              child: isWindows
+              child: isFlat
                   ? ColoredBox(color: colors.surface)
                   : isIOS
                   ? UiKitView(
@@ -65,21 +69,20 @@ class HomeBottomNav extends StatelessWidget {
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                      borderRadius:
-                          BorderRadius.circular(isWindows ? 0 : 40),
-                      border: isWindows
-                          ? Border(
-                              top: BorderSide(
-                                color: colors.border.withValues(alpha: 0.7),
-                                width: 1,
-                              ),
-                            )
-                          : Border.all(
+                    borderRadius: BorderRadius.circular(isFlat ? 0 : 40),
+                    border: isFlat
+                        ? Border(
+                            top: BorderSide(
+                              color: colors.border.withValues(alpha: 0.7),
+                              width: 1,
+                            ),
+                          )
+                        : Border.all(
                       color: colors.isDark
                           ? Colors.white.withValues(alpha: 0.10)
                           : Colors.black.withValues(alpha: 0.08),
                       width: 1,
-                      ),
+                    ),
                   ),
                 ),
               ),
@@ -191,7 +194,7 @@ class _CreatePostNavButtonState extends State<_CreatePostNavButton>
               ),
             ],
           ),
-          child: Icon(Icons.add_rounded, color: colors.onPrimary, size: 26),
+          child: AdaptiveIcon(Icons.add_rounded, color: colors.onPrimary, size: 26),
         ),
       ),
     );
@@ -242,7 +245,7 @@ class _NavItem extends StatelessWidget {
                 scale: isActive ? 1.14 : 1.0,
                 duration: animDur,
                 curve: Curves.easeOutBack,
-                child: Icon(
+                child: AdaptiveIcon(
                   isActive ? activeIcon : icon,
                   color: isActive ? activeColor : inactiveColor,
                   size: 24,

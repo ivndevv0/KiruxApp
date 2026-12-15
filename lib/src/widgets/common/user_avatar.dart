@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
@@ -53,7 +54,7 @@ class UserAvatar extends StatelessWidget {
                   color: colors.border.withValues(alpha: 0.5), width: 1.5),
         ),
         child: Center(
-          child: Icon(
+          child: AdaptiveIcon(
             Icons.remove_red_eye_outlined,
             size: iconSize,
             color: const Color(0xFF94A3B8),
@@ -76,7 +77,7 @@ class UserAvatar extends StatelessWidget {
                 color: colors.primary.withValues(alpha: 0.25), width: 1.5),
       ),
       child: Center(
-        child: Icon(
+        child: AdaptiveIcon(
           Icons.person_rounded,
           size: iconSize,
           color: fg,

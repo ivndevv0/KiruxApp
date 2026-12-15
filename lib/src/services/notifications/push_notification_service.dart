@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:ui' show DartPluginRegistrant;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -900,7 +901,7 @@ class PushNotificationService {
                       color: const Color(0xFF00C853).withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.campaign_rounded,
+                    child: const AdaptiveIcon(Icons.campaign_rounded,
                         color: Color(0xFF00C853), size: 22),
                   ),
                   const SizedBox(width: 10),
@@ -948,7 +949,7 @@ class PushNotificationService {
               ),
               title: Row(
                 children: [
-                  const Icon(Icons.emoji_events_rounded,
+                  const AdaptiveIcon(Icons.emoji_events_rounded,
                       color: Color(0xFFFFB300), size: 26),
                   const SizedBox(width: 10),
                   Expanded(

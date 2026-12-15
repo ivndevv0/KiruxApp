@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/post/post_card_theme.dart';
@@ -1033,7 +1034,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                           ),
                         ),
                       ),
-                      _buildAuthorHeader(colors),
+                      _buildAuthorHeader(colors, canPublish: canPublish),
                       if (_draftSaved && !_isPosting)
                         Align(
                           alignment: Alignment.centerRight,
@@ -1082,7 +1083,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.groups_rounded,
+                              AdaptiveIcon(Icons.groups_rounded,
                                   size: 16, color: colors.primary),
                               const SizedBox(width: 6),
                               Flexible(
@@ -1195,7 +1196,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                                                   .withValues(alpha: 0.72),
                                               shape: BoxShape.circle,
                                             ),
-                                            child: const Icon(
+                                            child: const AdaptiveIcon(
                                                 Icons.close_rounded,
                                                 color: Colors.white,
                                                 size: 14),
@@ -1279,7 +1280,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                                               .withValues(alpha: 0.3),
                                           width: 1.2),
                                     ),
-                                    child: const Icon(Icons.close_rounded,
+                                    child: const AdaptiveIcon(Icons.close_rounded,
                                         color: Colors.white, size: 17),
                                   ),
                                 ),
@@ -1315,7 +1316,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                                         .withValues(alpha: 0.15),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(Icons.videocam_rounded,
+                                  child: const AdaptiveIcon(Icons.videocam_rounded,
                                       color: Color(0xFFEF4444), size: 24),
                                 ),
                                 const SizedBox(width: 12),
@@ -1353,7 +1354,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                                     });
                                   },
                                   icon:
-                                      const Icon(Icons.close_rounded, size: 20),
+                                      const AdaptiveIcon(Icons.close_rounded, size: 20),
                                   color: colors.subtext,
                                   tooltip: 'Quitar vídeo',
                                 ),
@@ -1394,7 +1395,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                                   child: Image.network(
                                     UrlHelper.fixMediaUrl(_selectedStickerUrl!),
                                     fit: BoxFit.contain,
-                                    errorBuilder: (_, __, ___) => const Icon(
+                                    errorBuilder: (_, __, ___) => const AdaptiveIcon(
                                         Icons.broken_image_rounded,
                                         size: 28),
                                   ),
@@ -1429,7 +1430,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                                     setState(() => _selectedStickerUrl = null);
                                   },
                                   icon:
-                                      const Icon(Icons.close_rounded, size: 20),
+                                      const AdaptiveIcon(Icons.close_rounded, size: 20),
                                   color: colors.subtext,
                                   tooltip: 'Quitar sticker',
                                 ),
@@ -1510,7 +1511,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                         children: [
                           ElevatedButton.icon(
                             onPressed: _showCreativeToolsDropdown,
-                            icon: Icon(Icons.auto_awesome_rounded,
+                            icon: AdaptiveIcon(Icons.auto_awesome_rounded,
                                 size: 16, color: colors.primary),
                             label: Text(
                               'Herramientas',
@@ -1539,86 +1540,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                             count: _controller.text.length,
                             maxChars: _maxChars,
                             colors: colors,
-                          ),
-                          const SizedBox(width: 14),
-                          AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(16),
-                              gradient:
-                                  canPublish ? colors.primaryGradient : null,
-                              color: canPublish
-                                  ? null
-                                  : colors.border.withValues(alpha: 0.4),
-                              boxShadow: canPublish
-                                  ? [
-                                      BoxShadow(
-                                        color: colors.primary
-                                            .withValues(alpha: 0.45),
-                                        blurRadius: 14,
-                                        offset: const Offset(0, 3),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            child: ElevatedButton(
-                              onPressed: canPublish ? _publish : null,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.transparent,
-                                shadowColor: Colors.transparent,
-                                disabledBackgroundColor: Colors.transparent,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 20, vertical: 11),
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16)),
-                              ),
-                              child: _isPosting
-                                  ? Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        SizedBox(
-                                          width: 16,
-                                          height: 16,
-                                          child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: colors.onPrimary),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          'Publicando...',
-                                          style: TextStyle(
-                                              color: colors.onPrimary,
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 13),
-                                        ),
-                                      ],
-                                    )
-                                  : Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.rocket_launch_rounded,
-                                          size: 16,
-                                          color: canPublish
-                                              ? colors.onPrimary
-                                              : colors.subtext
-                                                  .withValues(alpha: 0.6),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          'Publicar',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w900,
-                                            fontSize: 14,
-                                            color: canPublish
-                                                ? colors.onPrimary
-                                                : colors.subtext
-                                                    .withValues(alpha: 0.6),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                            ),
                           ),
                         ],
                       ),
@@ -1655,7 +1576,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            AdaptiveIcon(
               icon,
               size: 15,
               color: isSelected ? Colors.white : colors.subtext,
@@ -1675,13 +1596,26 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
     );
   }
 
-  Widget _buildAuthorHeader(AppColors colors) {
+  Widget _buildAuthorHeader(
+    AppColors colors, {
+    required bool canPublish,
+  }) {
     final avatarUrl = _currentUser?.avatarUrl;
     final hasAvatar = avatarUrl != null && avatarUrl.trim().isNotEmpty;
     final fixedAvatar = hasAvatar ? UrlHelper.fixMediaUrl(avatarUrl) : '';
 
     return Row(
       children: [
+        IconButton(
+          icon: AdaptiveIcon(Icons.close_rounded, color: colors.subtext, size: 20),
+          onPressed: _isPosting ? null : () => Navigator.pop(context),
+          tooltip: 'Cerrar',
+          style: IconButton.styleFrom(
+            minimumSize: const Size(34, 34),
+            padding: EdgeInsets.zero,
+          ),
+        ),
+        const SizedBox(width: 8),
         AnimatedContainer(
           duration: const Duration(milliseconds: 250),
           width: 42,
@@ -1706,7 +1640,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
             child: _isAnonymous
                 ? Container(
                     color: const Color(0xFF1E1B4B),
-                    child: const Icon(Icons.masks_rounded,
+                    child: const AdaptiveIcon(Icons.masks_rounded,
                         color: Colors.white, size: 22),
                   )
                 : (hasAvatar
@@ -1715,13 +1649,13 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Container(
                           color: colors.cardElevated,
-                          child: Icon(Icons.person_rounded,
+                          child: AdaptiveIcon(Icons.person_rounded,
                               color: colors.primary, size: 20),
                         ),
                       )
                     : Container(
                         color: colors.cardElevated,
-                        child: Icon(Icons.person_rounded,
+                        child: AdaptiveIcon(Icons.person_rounded,
                             color: colors.primary, size: 20),
                       )),
           ),
@@ -1764,17 +1698,31 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
             ],
           ),
         ),
-        const SizedBox(width: 6),
-        IconButton(
-          icon: Icon(Icons.close_rounded, color: colors.subtext, size: 20),
-          onPressed: () => Navigator.pop(context),
-          style: IconButton.styleFrom(
-            backgroundColor: colors.inputBg,
-            minimumSize: const Size(34, 34),
-            padding: EdgeInsets.zero,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        const SizedBox(width: 8),
+        FilledButton(
+          onPressed: canPublish ? _publish : null,
+          style: FilledButton.styleFrom(
+            backgroundColor: colors.primary,
+            foregroundColor: colors.onPrimary,
+            disabledBackgroundColor: colors.border.withValues(alpha: 0.55),
+            disabledForegroundColor: colors.subtext,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+            minimumSize: const Size(0, 36),
+            shape: const StadiumBorder(),
           ),
+          child: _isPosting
+              ? SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colors.onPrimary,
+                  ),
+                )
+              : const Text(
+                  'Publicar',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                ),
         ),
       ],
     );
@@ -1827,7 +1775,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.masks_rounded,
+                  const AdaptiveIcon(Icons.masks_rounded,
                       size: 14, color: Color(0xFFA5B4FC)),
                   const SizedBox(width: 5),
                   const Text('Modo Anónimo activo',
@@ -1841,7 +1789,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                       HapticFeedback.lightImpact();
                       setState(() => _isAnonymous = false);
                     },
-                    child: const Icon(Icons.close_rounded,
+                    child: const AdaptiveIcon(Icons.close_rounded,
                         size: 14, color: Color(0xFFA5B4FC)),
                   ),
                 ],
@@ -1861,7 +1809,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.videocam_rounded,
+                  const AdaptiveIcon(Icons.videocam_rounded,
                       size: 14, color: Color(0xFFFCA5A5)),
                   const SizedBox(width: 5),
                   Text(_videoName ?? 'Vídeo adjunto',
@@ -1878,7 +1826,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                         _videoName = null;
                       });
                     },
-                    child: const Icon(Icons.close_rounded,
+                    child: const AdaptiveIcon(Icons.close_rounded,
                         size: 14, color: Color(0xFFFCA5A5)),
                   ),
                 ],
@@ -1904,7 +1852,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                   const SizedBox(width: 6),
                   GestureDetector(
                     onTap: () => setState(() => _selectedFeeling = null),
-                    child: const Icon(Icons.close_rounded,
+                    child: const AdaptiveIcon(Icons.close_rounded,
                         size: 14, color: Colors.amber),
                   ),
                 ],
@@ -1924,7 +1872,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.location_on_rounded,
+                  const AdaptiveIcon(Icons.location_on_rounded,
                       size: 14, color: Color(0xFF38BDF8)),
                   const SizedBox(width: 4),
                   Text(_selectedLocation!,
@@ -1935,7 +1883,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                   const SizedBox(width: 6),
                   GestureDetector(
                     onTap: () => setState(() => _selectedLocation = null),
-                    child: const Icon(Icons.close_rounded,
+                    child: const AdaptiveIcon(Icons.close_rounded,
                         size: 14, color: Color(0xFF38BDF8)),
                   ),
                 ],
@@ -1955,7 +1903,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.music_note_rounded,
+                  const AdaptiveIcon(Icons.music_note_rounded,
                       size: 14, color: Color(0xFFEC4899)),
                   const SizedBox(width: 4),
                   Text(_selectedMusic!,
@@ -1966,7 +1914,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                   const SizedBox(width: 6),
                   GestureDetector(
                     onTap: () => setState(() => _selectedMusic = null),
-                    child: const Icon(Icons.close_rounded,
+                    child: const AdaptiveIcon(Icons.close_rounded,
                         size: 14, color: Color(0xFFEC4899)),
                   ),
                 ],
@@ -1986,7 +1934,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.sticky_note_2_rounded,
+                  const AdaptiveIcon(Icons.sticky_note_2_rounded,
                       size: 14, color: Color(0xFF10B981)),
                   const SizedBox(width: 4),
                   const Text('Sticker',
@@ -1997,7 +1945,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                   const SizedBox(width: 6),
                   GestureDetector(
                     onTap: () => setState(() => _selectedStickerUrl = null),
-                    child: const Icon(Icons.close_rounded,
+                    child: const AdaptiveIcon(Icons.close_rounded,
                         size: 14, color: Color(0xFF10B981)),
                   ),
                 ],
@@ -2148,7 +2096,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: isActive ? color : colors.subtext),
+            AdaptiveIcon(icon, size: 16, color: isActive ? color : colors.subtext),
             const SizedBox(width: 5),
             Text(
               label,
@@ -2184,7 +2132,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
           children: [
             Row(
               children: [
-                Icon(Icons.palette_rounded, size: 14, color: colors.primary),
+                AdaptiveIcon(Icons.palette_rounded, size: 14, color: colors.primary),
                 const SizedBox(width: 6),
                 Text(
                   'Elige un fondo festivo o gradiente:',
@@ -2242,7 +2190,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.block_rounded,
+                          AdaptiveIcon(Icons.block_rounded,
                               size: 18, color: colors.subtext),
                           const SizedBox(height: 2),
                           Text('Sin tema',
@@ -2274,7 +2222,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                       child: const Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.crop_original_rounded,
+                          AdaptiveIcon(Icons.crop_original_rounded,
                               size: 18, color: Colors.white),
                           SizedBox(height: 2),
                           Text('Mi Foto',
@@ -2393,7 +2341,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.photo_rounded, size: 12, color: Colors.white),
+                      AdaptiveIcon(Icons.photo_rounded, size: 12, color: Colors.white),
                       SizedBox(width: 5),
                       Text(
                         'Foto Personalizada',
@@ -2421,7 +2369,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                     ),
                     child: const Row(
                       children: [
-                        Icon(Icons.close_rounded,
+                        AdaptiveIcon(Icons.close_rounded,
                             size: 12, color: Colors.white70),
                         SizedBox(width: 4),
                         Text('Quitar',
@@ -2496,7 +2444,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                 right: -8,
                 child: Opacity(
                   opacity: 0.15,
-                  child: Icon(theme.iconCorner, size: 90, color: Colors.white),
+                  child: AdaptiveIcon(theme.iconCorner, size: 90, color: Colors.white),
                 ),
               ),
             Column(
@@ -2544,7 +2492,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                         ),
                         child: const Row(
                           children: [
-                            Icon(Icons.close_rounded,
+                            AdaptiveIcon(Icons.close_rounded,
                                 size: 12, color: Colors.white70),
                             SizedBox(width: 4),
                             Text('Quitar',
@@ -2704,7 +2652,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
             ..addAll(_hashtagSuggestions.map((tag) => Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: ActionChip(
-                    avatar: Icon(Icons.tag_rounded,
+                    avatar: AdaptiveIcon(Icons.tag_rounded,
                         size: 17, color: colors.primary),
                     label: Text(tag.startsWith('#') ? tag : '#$tag'),
                     backgroundColor: colors.inputBg,
@@ -2734,7 +2682,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
         children: [
           Row(
             children: [
-              Icon(Icons.poll_rounded, color: colors.primary, size: 18),
+              AdaptiveIcon(Icons.poll_rounded, color: colors.primary, size: 18),
               const SizedBox(width: 8),
               Text(
                 'Crear Encuesta Interactiva',
@@ -2751,7 +2699,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                   setState(() => _showPollCreator = false);
                 },
                 child:
-                    Icon(Icons.close_rounded, color: colors.subtext, size: 18),
+                    AdaptiveIcon(Icons.close_rounded, color: colors.subtext, size: 18),
               ),
             ],
           ),
@@ -2805,7 +2753,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                     const SizedBox(width: 6),
                     GestureDetector(
                       onTap: () => _removePollOption(i),
-                      child: Icon(Icons.remove_circle_outline_rounded,
+                      child: AdaptiveIcon(Icons.remove_circle_outline_rounded,
                           color: Colors.red.shade400, size: 20),
                     ),
                   ],
@@ -2819,7 +2767,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                 TextButton.icon(
                   onPressed: _addPollOption,
                   icon:
-                      Icon(Icons.add_rounded, size: 18, color: colors.primary),
+                      AdaptiveIcon(Icons.add_rounded, size: 18, color: colors.primary),
                   label: Text(
                     'Añadir opción (${_pollOptionControllers.length}/4)',
                     style: TextStyle(
@@ -2870,7 +2818,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
               CircleAvatar(
                 radius: 18,
                 backgroundColor: colors.primary.withValues(alpha: 0.2),
-                child: Icon(
+                child: AdaptiveIcon(
                   _isAnonymous
                       ? Icons.visibility_off_rounded
                       : Icons.person_rounded,
@@ -2917,7 +2865,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
             Row(
               children: [
                 if (_selectedLocation != null) ...[
-                  const Icon(Icons.location_on_rounded,
+                  const AdaptiveIcon(Icons.location_on_rounded,
                       size: 13, color: Color(0xFF38BDF8)),
                   const SizedBox(width: 3),
                   Text(
@@ -2930,7 +2878,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                   const SizedBox(width: 8),
                 ],
                 if (_selectedMusic != null) ...[
-                  const Icon(Icons.music_note_rounded,
+                  const AdaptiveIcon(Icons.music_note_rounded,
                       size: 13, color: Color(0xFFEC4899)),
                   const SizedBox(width: 3),
                   Text(
@@ -2986,7 +2934,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.photo_rounded,
+                          AdaptiveIcon(Icons.photo_rounded,
                               size: 12, color: Colors.white),
                           SizedBox(width: 4),
                           Text(
@@ -3053,7 +3001,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                       right: -6,
                       child: Opacity(
                         opacity: 0.15,
-                        child: Icon(_selectedCardTheme!.iconCorner,
+                        child: AdaptiveIcon(_selectedCardTheme!.iconCorner,
                             size: 75, color: Colors.white),
                       ),
                     ),
@@ -3170,7 +3118,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                         color: Color(0xFFEF4444),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.play_arrow_rounded,
+                      child: const AdaptiveIcon(Icons.play_arrow_rounded,
                           color: Colors.white, size: 28),
                     ),
                     const SizedBox(height: 8),

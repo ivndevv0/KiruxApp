@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../models/post/post_card_theme.dart';
 import '../../../../theme/app_theme.dart';
@@ -150,7 +151,7 @@ Future<void> showCreatePostCreativeToolsSheet(
                       ),
                     ),
                     IconButton(
-                      icon: Icon(Icons.close_rounded, color: colors.subtext),
+                      icon: AdaptiveIcon(Icons.close_rounded, color: colors.subtext),
                       onPressed: () => Navigator.pop(ctx),
                       style: IconButton.styleFrom(
                         backgroundColor: colors.inputBg,
@@ -175,7 +176,7 @@ Future<void> showCreatePostCreativeToolsSheet(
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.check_circle_outline_rounded, size: 14, color: colors.primary),
+                            AdaptiveIcon(Icons.check_circle_outline_rounded, size: 14, color: colors.primary),
                             const SizedBox(width: 6),
                             Text(
                               'Elementos activos:',
@@ -490,7 +491,7 @@ Widget _buildActiveChip({
             HapticFeedback.lightImpact();
             onDelete();
           },
-          child: Icon(Icons.close_rounded, size: 14, color: color),
+          child: AdaptiveIcon(Icons.close_rounded, size: 14, color: color),
         ),
       ],
     ),
@@ -613,7 +614,7 @@ Widget _buildFeaturedToolCard({
               ],
             ),
           ),
-          Icon(Icons.chevron_right_rounded, color: gradientColors.first),
+          AdaptiveIcon(Icons.chevron_right_rounded, color: gradientColors.first),
         ],
       ),
     ),
@@ -654,7 +655,7 @@ Widget _buildToolTile({
                   color: color.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, size: 16, color: color),
+                child: AdaptiveIcon(icon, size: 16, color: color),
               ),
               const Spacer(),
               if (isActive)

@@ -1,6 +1,6 @@
 # Kirux para iPhone
 
-Proyecto Flutter para generar Kirux en iPhone. El codigo Dart, pantallas, modelos, servicios, recursos, endpoints y version se han sincronizado con Kirux Android **0.5.17 (build 6299)**. La app usa el mismo backend de produccion y los mismos flujos; las adaptaciones de iOS son la firma, permisos, notificaciones y distribucion de actualizaciones.
+Proyecto Flutter para generar Kirux en iPhone. El codigo Dart, pantallas, modelos, servicios, recursos, endpoints y version se han sincronizado con Kirux Android **0.5.19 (build 6301)**. La app usa el mismo backend de produccion y los mismos flujos; las adaptaciones de iOS son la firma, permisos, notificaciones y distribucion de actualizaciones.
 
 La interfaz y la logica compartida estan en `lib/`; los recursos estan en `assets/`; el proyecto de Xcode esta en `ios/`. Requiere **iOS 15 o posterior**.
 
@@ -49,14 +49,14 @@ Sin esos pasos, la app puede abrirse y conectarse al API, pero las notificacione
 
 La app usa por defecto las URL de produccion:
 
-- API: `https://node1.flamehosting.es/kirux`
+- API: `https://backend.kirux.eu`
 - Descargas y animaciones: `https://updates.kirux.eu/kirux` y `https://updates.kirux.eu/api/media/animations`
 
 No hace falta un `.env` para compilar la app. Las credenciales de MySQL, JWT, SFTP y Firebase Admin pertenecen al backend y nunca deben copiarse al proyecto iOS. Para apuntar una compilacion a otro servidor, usa `--dart-define`:
 
 ```sh
 flutter build ipa --release \
-  --dart-define=API_BASE_URL=https://node1.flamehosting.es/kirux \
+  --dart-define=API_BASE_URL=https://backend.kirux.eu \
   --dart-define=UPDATE_DOWNLOAD_BASE_URL=https://updates.kirux.eu/kirux
 ```
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../services/api/api_service.dart';
 import '../../theme/app_theme.dart';
 
@@ -143,7 +144,7 @@ class _ReportSheetState extends State<ReportSheet> {
           SnackBar(
             content: const Row(
               children: [
-                Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                AdaptiveIcon(Icons.check_circle_rounded, color: Colors.white, size: 20),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -166,7 +167,7 @@ class _ReportSheetState extends State<ReportSheet> {
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.error_outline_rounded, color: Colors.white, size: 20),
+                const AdaptiveIcon(Icons.error_outline_rounded, color: Colors.white, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -244,7 +245,7 @@ class _ReportSheetState extends State<ReportSheet> {
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: Colors.red.withValues(alpha: 0.2)),
                     ),
-                    child: const Icon(Icons.flag_rounded, color: Colors.red, size: 24),
+                    child: const AdaptiveIcon(Icons.flag_rounded, color: Colors.red, size: 24),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -269,7 +270,7 @@ class _ReportSheetState extends State<ReportSheet> {
                     ),
                   ),
                   IconButton(
-                    icon: Icon(Icons.close_rounded, color: subColor),
+                    icon: AdaptiveIcon(Icons.close_rounded, color: subColor),
                     onPressed: () => Navigator.pop(context),
                     style: IconButton.styleFrom(
                       backgroundColor: colors.inputBg,
@@ -326,7 +327,7 @@ class _ReportSheetState extends State<ReportSheet> {
                                 color: color.withValues(alpha: isSelected ? 0.25 : 0.12),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: Icon(
+                              child: AdaptiveIcon(
                                 e.value['icon'] as IconData,
                                 color: color,
                                 size: 18,
@@ -344,7 +345,7 @@ class _ReportSheetState extends State<ReportSheet> {
                               ),
                             ),
                             if (isSelected)
-                              Icon(Icons.check_circle_rounded, color: color, size: 20),
+                              AdaptiveIcon(Icons.check_circle_rounded, color: color, size: 20),
                           ],
                         ),
                       ),
@@ -391,7 +392,7 @@ class _ReportSheetState extends State<ReportSheet> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (isSelected) ...[
-                                  Icon(Icons.check_rounded, color: color, size: 14),
+                                  AdaptiveIcon(Icons.check_rounded, color: color, size: 14),
                                   const SizedBox(width: 6),
                                 ],
                                 Text(
@@ -473,7 +474,7 @@ class _ReportSheetState extends State<ReportSheet> {
                             color: Colors.white,
                           ),
                         )
-                      : const Icon(Icons.send_rounded, size: 18),
+                      : const AdaptiveIcon(Icons.send_rounded, size: 18),
                   label: Text(
                     _sending ? 'Enviando reporte...' : 'Enviar reporte',
                     style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),

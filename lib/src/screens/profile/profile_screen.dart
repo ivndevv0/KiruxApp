@@ -23,6 +23,7 @@ import '../chat/chat_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../search/search_screen.dart';
 import 'package:flutter/gestures.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -270,7 +271,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   trailing:
                       ((option.value ?? const Color(0xFF00C853)).toARGB32() ==
                               _avatarRingColor.toARGB32())
-                          ? Icon(Icons.check_rounded, color: palette.primary)
+                          ? AdaptiveIcon(Icons.check_rounded, color: palette.primary)
                           : null,
                   onTap: () => Navigator.pop(
                     ctx,
@@ -447,6 +448,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return _displayedPostsCache;
     }
     final displayed = List<PostModel>.of(_posts);
+    if (_profileFilter == 'respuestas') {
+      displayed.removeWhere((post) => !post.isRepost);
+    } else {
+      displayed.removeWhere((post) => post.isRepost);
+    }
     if (_profileFilter == 'multimedia') {
       displayed.removeWhere(
         (post) =>
@@ -555,7 +561,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                AdaptiveIcon(
                   icon,
                   size: 16,
                   color: selected ? colors.text : colors.subtext,
@@ -748,7 +754,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SnackBar(
               content: Row(
                 children: [
-                  Icon(
+                  AdaptiveIcon(
                     Icons.check_circle_rounded,
                     color: Colors.white,
                     size: 18,
@@ -792,7 +798,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SnackBar(
             content: Row(
               children: [
-                Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+                AdaptiveIcon(Icons.check_circle_rounded, color: Colors.white, size: 18),
                 SizedBox(width: 8),
                 Text('Banner actualizado con \\u00c9xito'),
               ],
@@ -889,7 +895,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SnackBar(
               content: Row(
                 children: [
-                  Icon(
+                  AdaptiveIcon(
                     Icons.check_circle_rounded,
                     color: Colors.white,
                     size: 18,
@@ -1142,7 +1148,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Icon(
+                            : const AdaptiveIcon(
                                 Icons.photo_camera_rounded,
                                 color: Colors.white,
                                 size: 18,
@@ -1194,7 +1200,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         fit: BoxFit.cover,
                                         placeholder: (_, __) => Container(
                                           color: colors.surface,
-                                          child: Icon(
+                                          child: AdaptiveIcon(
                                             Icons.person,
                                             size: 40,
                                             color: subtextColor,
@@ -1202,7 +1208,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         ),
                                         errorWidget: (_, __, ___) => Container(
                                           color: colors.surface,
-                                          child: Icon(
+                                          child: AdaptiveIcon(
                                             Icons.person,
                                             size: 40,
                                             color: subtextColor,
@@ -1211,7 +1217,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       )
                                     : Container(
                                         color: colors.surface,
-                                        child: Icon(
+                                        child: AdaptiveIcon(
                                           Icons.person,
                                           size: 40,
                                           color: subtextColor,
@@ -1231,7 +1237,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     onTap: _showAvatarRingPicker,
                                     child: Padding(
                                       padding: const EdgeInsets.all(5),
-                                      child: Icon(
+                                      child: AdaptiveIcon(
                                         Icons.palette_outlined,
                                         size: 15,
                                         color: _avatarRingColor,
@@ -1263,7 +1269,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                             color: Colors.white,
                                           ),
                                         )
-                                      : const Icon(
+                                      : const AdaptiveIcon(
                                           Icons.photo_camera_rounded,
                                           color: Colors.white,
                                           size: 13,
@@ -1298,7 +1304,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                   if (user.isVerified) ...[
                                     const SizedBox(width: 6),
-                                    const Icon(
+                                    const AdaptiveIcon(
                                       Icons.verified_rounded,
                                       size: 20,
                                       color: Color(0xFF1D9BF0),
@@ -1438,7 +1444,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
+                          AdaptiveIcon(
                             Icons.link_rounded,
                             size: 17,
                             color: colors.primary,
@@ -1512,7 +1518,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           flex: 5,
                           child: FilledButton.icon(
                             onPressed: _editProfile,
-                            icon: const Icon(Icons.edit_rounded, size: 17),
+                            icon: const AdaptiveIcon(Icons.edit_rounded, size: 17),
                             label: const Text(
                               'Editar perfil',
                               maxLines: 1,
@@ -1545,7 +1551,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                               );
                             },
-                            icon: Icon(Icons.ios_share_rounded,
+                            icon: AdaptiveIcon(Icons.ios_share_rounded,
                                 size: 17, color: textColor),
                             label: Text(
                               'Compartir',
@@ -1589,7 +1595,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            child: Icon(
+                            child: AdaptiveIcon(
                               Icons.notifications_none_rounded,
                               size: 20,
                               color: textColor,
@@ -1627,7 +1633,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               : Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
+                                    AdaptiveIcon(
                                       _isFollowing
                                           ? Icons.check_rounded
                                           : Icons.person_add_alt_1_rounded,
@@ -1650,7 +1656,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Icon(
+                              : const AdaptiveIcon(
                                   Icons.chat_bubble_outline_rounded,
                                   size: 18,
                                 ),
@@ -1680,7 +1686,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        Icon(
+                        AdaptiveIcon(
                           _isBlocked
                               ? Icons.block_rounded
                               : Icons.lock_outline_rounded,
@@ -1766,7 +1772,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       padding: const EdgeInsets.fromLTRB(24, 34, 24, 38),
       child: Column(
         children: [
-          Icon(Icons.cloud_off_rounded, size: 40, color: colors.subtext),
+          AdaptiveIcon(Icons.cloud_off_rounded, size: 40, color: colors.subtext),
           const SizedBox(height: 12),
           Text(
             _postsLoadError ?? 'No se pudieron cargar las publicaciones.',
@@ -1785,7 +1791,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       color: colors.primary,
                     ),
                   )
-                : const Icon(Icons.refresh_rounded, size: 18),
+                : const AdaptiveIcon(Icons.refresh_rounded, size: 18),
             label: Text(_postsLoading ? 'Cargando…' : 'Reintentar'),
           ),
         ],
@@ -1827,7 +1833,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 widget.userId != null ||
                 widget.initialUsername != null)
             ? IconButton(
-                icon: Icon(
+                icon: AdaptiveIcon(
                   Icons.arrow_back_ios_new_rounded,
                   color: colors.text,
                 ),
@@ -1859,7 +1865,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         actions: [
           IconButton(
             tooltip: 'Buscar en Kirux',
-            icon: Icon(Icons.search_rounded, color: colors.text),
+            icon: AdaptiveIcon(Icons.search_rounded, color: colors.text),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const SearchScreen()),
@@ -1868,7 +1874,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (isOwn)
             IconButton(
               tooltip: 'Cambiar de cuenta',
-              icon: Icon(Icons.swap_horiz_rounded, color: colors.primary),
+              icon: AdaptiveIcon(Icons.swap_horiz_rounded, color: colors.primary),
               onPressed: () => AccountSwitcherSheet.show(context),
             ),
           if (isAdmin)
@@ -1882,7 +1888,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     color: colors.primary.withValues(alpha: 0.18),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
+                  child: AdaptiveIcon(
                     Icons.shield_rounded,
                     color: colors.primary,
                     size: 20,
@@ -1897,7 +1903,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (!isOwn && _user != null) ...[
             IconButton(
               tooltip: 'Compartir perfil',
-              icon: Icon(Icons.ios_share_rounded, color: colors.text),
+              icon: AdaptiveIcon(Icons.ios_share_rounded, color: colors.text),
               onPressed: () {
                 final user = _user!;
                 SharePlus.instance.share(
@@ -1910,7 +1916,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             IconButton(
               tooltip: _isBlocked ? 'Desbloquear usuario' : 'Bloquear usuario',
-              icon: Icon(
+              icon: AdaptiveIcon(
                 _isBlocked ? Icons.lock_open_rounded : Icons.block_rounded,
                 color: _isBlocked ? Colors.green : colors.error,
               ),
@@ -1928,7 +1934,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
+                        AdaptiveIcon(
                           Icons.person_off_rounded,
                           size: 56,
                           color: subtextColor,
@@ -1951,7 +1957,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         const SizedBox(height: 20),
                         ElevatedButton.icon(
                           onPressed: _load,
-                          icon: const Icon(Icons.refresh_rounded),
+                          icon: const AdaptiveIcon(Icons.refresh_rounded),
                           label: const Text('Reintentar'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: colors.primary,
@@ -2077,7 +2083,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                   child: Column(
                                     children: [
-                                      Icon(
+                                      AdaptiveIcon(
                                         _profileFilter == 'multimedia'
                                             ? Icons.photo_library_outlined
                                             : Icons.forum_outlined,
@@ -2190,7 +2196,7 @@ class _ProfileBadgeChip extends StatelessWidget {
       message: label,
       child: Padding(
         padding: const EdgeInsets.all(5),
-        child: Icon(
+        child: AdaptiveIcon(
           icon,
           size: 19,
           color: colors.isDark ? color : colors.primaryDark,
@@ -2219,7 +2225,7 @@ class _ProfileStatItem extends StatelessWidget {
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 18, color: colors.primary),
+        AdaptiveIcon(icon, size: 18, color: colors.primary),
         const SizedBox(height: 4),
         Text(
           '$count',
@@ -2311,7 +2317,7 @@ class _FollowListScreenState extends State<_FollowListScreen> {
           IconButton(
             tooltip: 'Actualizar lista',
             onPressed: _refresh,
-            icon: Icon(Icons.refresh_rounded, color: colors.primary),
+            icon: AdaptiveIcon(Icons.refresh_rounded, color: colors.primary),
           ),
         ],
       ),
@@ -2330,7 +2336,7 @@ class _FollowListScreenState extends State<_FollowListScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    AdaptiveIcon(
                       Icons.cloud_off_rounded,
                       size: 40,
                       color: colors.subtext,
@@ -2346,7 +2352,7 @@ class _FollowListScreenState extends State<_FollowListScreen> {
                     const SizedBox(height: 8),
                     FilledButton.icon(
                       onPressed: _refresh,
-                      icon: const Icon(Icons.refresh_rounded),
+                      icon: const AdaptiveIcon(Icons.refresh_rounded),
                       label: const Text('Reintentar'),
                     ),
                   ],
@@ -2364,7 +2370,7 @@ class _FollowListScreenState extends State<_FollowListScreen> {
                 children: [
                   const SizedBox(height: 150),
                   Center(
-                    child: Icon(
+                    child: AdaptiveIcon(
                       Icons.people_outline_rounded,
                       size: 42,
                       color: colors.subtext,
@@ -2401,7 +2407,7 @@ class _FollowListScreenState extends State<_FollowListScreen> {
                         ? CachedNetworkImageProvider(user.avatarUrl)
                         : null,
                     child: user.avatarUrl.isEmpty
-                        ? Icon(Icons.person, color: colors.subtext)
+                        ? AdaptiveIcon(Icons.person, color: colors.subtext)
                         : null,
                   ),
                   title: Text(
@@ -2415,7 +2421,7 @@ class _FollowListScreenState extends State<_FollowListScreen> {
                     '@${user.username}',
                     style: TextStyle(color: colors.subtext),
                   ),
-                  trailing: Icon(
+                  trailing: AdaptiveIcon(
                     Icons.chevron_right_rounded,
                     color: colors.subtext,
                   ),

@@ -22,7 +22,6 @@ import 'src/services/system/app_refresh_service.dart';
 import 'src/services/offline/bluetooth_offline_service.dart';
 import 'src/services/system/accessibility_preferences.dart';
 import 'src/theme/app_theme.dart';
-import 'src/widgets/common/managed_animation_image.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -174,7 +173,7 @@ class _KiruxAppState extends State<KiruxApp> with WidgetsBindingObserver {
       theme: themeProvider.currentThemeData,
       darkTheme: themeProvider.currentThemeData,
       themeMode: themeProvider.themeMode,
-      home: const SplashScreen(),
+      home: const StartupGate(),
       themeAnimationDuration: routeDur,
       navigatorKey: PushNotificationService.navigatorKey,
       scrollBehavior: const MaterialScrollBehavior().copyWith(
@@ -313,49 +312,21 @@ class _KiruxAppState extends State<KiruxApp> with WidgetsBindingObserver {
   }
 }
 
-class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+class StartupGate extends StatefulWidget {
+  const StartupGate({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  State<StartupGate> createState() => _StartupGateState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _fade;
-  late final Animation<double> _scale;
-  late final Animation<double> _glow;
-
+class _StartupGateState extends State<StartupGate> {
   @override
   void initState() {
     super.initState();
-    final dur = PerformanceService.instance.animNormal;
-    _ctrl = AnimationController(
-        vsync: this,
-        duration: dur == Duration.zero
-            ? const Duration(milliseconds: 1)
-            : const Duration(milliseconds: 1400));
-    _fade = CurvedAnimation(
-        parent: _ctrl, curve: const Interval(0.0, 0.6, curve: Curves.easeIn));
-    _scale = CurvedAnimation(
-        parent: _ctrl,
-        curve: const Interval(0.0, 0.7, curve: Curves.easeOutBack));
-    _glow = CurvedAnimation(
-        parent: _ctrl,
-        curve: const Interval(0.2, 1.0, curve: Curves.easeInOut));
-    _ctrl.forward();
-    _checkAuth();
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
+    unawaited(_checkAuth());
   }
 
   Future<void> _checkAuth() async {
-    await Future.delayed(const Duration(milliseconds: 1200));
     if (!mounted) return;
 
     try {
@@ -406,70 +377,8 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    final useHalloweenSplash = SeasonalService.isEnabled &&
-        SeasonalService.getCurrentEvent().type == SeasonalThemeType.halloween;
-    return Scaffold(
-      backgroundColor: const Color(0xFF0A0D14),
-      body: FadeTransition(
-        opacity: _fade,
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ScaleTransition(
-                scale: _scale,
-                child: AnimatedBuilder(
-                  animation: _glow,
-                  builder: (context, child) {
-                    final glow = _glow.value;
-                    return Container(
-                      width: 232,
-                      height: 232,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(116),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF00C853)
-                                .withValues(alpha: 0.35 * glow),
-                            blurRadius: 44 * glow,
-                            spreadRadius: 3 * glow,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: child,
-                    );
-                  },
-                  child: ManagedAnimationImage(
-                    mediaKey:
-                        useHalloweenSplash ? 'splash_halloween' : 'splash',
-                    fallbackAsset: useHalloweenSplash
-                        ? 'assets/images/kirux-halloween-loop.gif'
-                        : 'assets/images/kirux-original-loop.gif',
-                    width: 220,
-                    height: 220,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              FadeTransition(
-                opacity: _glow,
-                child: const Text(
-                  'KIRUX',
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.white,
-                    letterSpacing: 8,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return const Scaffold(
+      body: Center(child: CircularProgressIndicator()),
     );
   }
 }

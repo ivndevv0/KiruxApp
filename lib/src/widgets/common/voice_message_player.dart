@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:video_player/video_player.dart';
 
 class VoiceMessagePlayer extends StatefulWidget {
@@ -133,7 +134,7 @@ class _VoiceMessagePlayerState extends State<VoiceMessagePlayer> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                       ),
                     )
-                  : Icon(
+                  : AdaptiveIcon(
                       _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                       color: widget.isMine ? Colors.white : widget.primaryColor,
                       size: 24,
@@ -169,7 +170,7 @@ class _VoiceMessagePlayerState extends State<VoiceMessagePlayer> {
                         color: widget.textColor.withValues(alpha: 0.8),
                       ),
                     ),
-                    Icon(
+                    AdaptiveIcon(
                       Icons.mic_rounded,
                       size: 13,
                       color: widget.textColor.withValues(alpha: 0.6),

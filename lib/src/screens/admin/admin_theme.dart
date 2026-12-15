@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 
 const adminBg = Color(0xFF000000);
 const adminSurface = Color(0xFF16181C);
@@ -25,7 +26,7 @@ class AdminSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(children: [
-        Icon(icon, color: color, size: 18),
+        AdaptiveIcon(icon, color: color, size: 18),
         const SizedBox(width: 8),
         Expanded(
           child: Text(title,

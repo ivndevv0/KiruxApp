@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../theme/app_theme.dart';
 
 class ProfileMediaCropperDialog extends StatefulWidget {
@@ -114,7 +115,7 @@ class _ProfileMediaCropperDialogState extends State<ProfileMediaCropperDialog> {
           children: [
             Row(
               children: [
-                Icon(
+                AdaptiveIcon(
                   isAvatar
                       ? Icons.account_circle_outlined
                       : Icons.panorama_outlined,
@@ -135,7 +136,7 @@ class _ProfileMediaCropperDialogState extends State<ProfileMediaCropperDialog> {
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.close_rounded),
+                  icon: const AdaptiveIcon(Icons.close_rounded),
                   color: colors.subtext,
                   onPressed: () => Navigator.pop(context, null),
                   tooltip: 'Cancelar',
@@ -198,7 +199,7 @@ class _ProfileMediaCropperDialogState extends State<ProfileMediaCropperDialog> {
 
             Row(
               children: [
-                Icon(Icons.zoom_out_rounded, size: 20, color: colors.subtext),
+                AdaptiveIcon(Icons.zoom_out_rounded, size: 20, color: colors.subtext),
                 Expanded(
                   child: Slider(
                     value: _scale.clamp(0.5, 4.0),
@@ -215,9 +216,9 @@ class _ProfileMediaCropperDialogState extends State<ProfileMediaCropperDialog> {
                     },
                   ),
                 ),
-                Icon(Icons.zoom_in_rounded, size: 20, color: colors.subtext),
+                AdaptiveIcon(Icons.zoom_in_rounded, size: 20, color: colors.subtext),
                 IconButton(
-                  icon: const Icon(Icons.refresh_rounded, size: 20),
+                  icon: const AdaptiveIcon(Icons.refresh_rounded, size: 20),
                   color: colors.subtext,
                   tooltip: 'Restablecer zoom',
                   onPressed: _resetZoom,

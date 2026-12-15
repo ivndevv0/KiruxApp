@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../models/system/update_model.dart';
 import '../../services/system/update_service.dart';
 import '../../theme/app_theme.dart';
@@ -98,7 +99,7 @@ class _LegacyUpdateDialog extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.system_update_rounded, size: 42, color: colors.primary),
+            AdaptiveIcon(Icons.system_update_rounded, size: 42, color: colors.primary),
             const SizedBox(height: 12),
             Text(
               'Versión ${update.version} (Build ${update.versionCode}) lista para instalar.',
@@ -148,7 +149,7 @@ class _LegacyUpdateDialog extends StatelessWidget {
           ),
         TextButton.icon(
           onPressed: () => UrlHelper.launchDiscord(),
-          icon: const Icon(Icons.discord, size: 16),
+          icon: const AdaptiveIcon(Icons.discord, size: 16),
           label: const Text('Discord'),
           style: TextButton.styleFrom(foregroundColor: const Color(0xFF5865F2)),
         ),
@@ -157,7 +158,7 @@ class _LegacyUpdateDialog extends StatelessWidget {
             Navigator.of(context).pop();
             UpdateService.showVersionBottomSheet(context);
           },
-          icon: const Icon(Icons.download_rounded, size: 18),
+          icon: const AdaptiveIcon(Icons.download_rounded, size: 18),
           label: const Text('Descargar e instalar'),
         ),
       ],

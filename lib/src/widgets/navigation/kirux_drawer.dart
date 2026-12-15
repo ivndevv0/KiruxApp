@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show PlatformViewHitTestBehavior;
 import 'package:flutter/services.dart';
+import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/user/user_model.dart';
@@ -18,6 +19,7 @@ import '../../screens/system/legal_screen.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/theme/theme_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/url_helper.dart';
 import '../common/user_avatar.dart';
 
 class KiruxDrawer extends StatelessWidget {
@@ -158,7 +160,7 @@ class KiruxDrawer extends StatelessWidget {
                                       ),
                                       if (isVerified) ...[
                                         const SizedBox(width: 4),
-                                        const Icon(
+                                        const AdaptiveIcon(
                                           Icons.verified_rounded,
                                           color: Color(0xFF3897F0),
                                           size: 16,
@@ -252,6 +254,24 @@ class KiruxDrawer extends StatelessWidget {
                           onTap: () {
                             Navigator.pop(context);
                             onProfileTap();
+                          },
+                        ),
+                        _DrawerItem(
+                          icon: Icons.verified_rounded,
+                          label: 'Verificaciones',
+                          onTap: () async {
+                            Navigator.pop(context);
+                            final opened =
+                                await UrlHelper.openUrl('https://kirux.eu/login');
+                            if (!opened && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'No se pudo abrir la página de verificaciones.',
+                                  ),
+                                ),
+                              );
+                            }
                           },
                         ),
                         _DrawerItem(
@@ -390,7 +410,7 @@ class KiruxDrawer extends StatelessWidget {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                AdaptiveIcon(
                                   colors.isDark
                                       ? Icons.light_mode_outlined
                                       : Icons.light_mode_rounded,
@@ -400,7 +420,7 @@ class KiruxDrawer extends StatelessWidget {
                                       : colors.primary,
                                 ),
                                 const SizedBox(width: 8),
-                                Icon(
+                                AdaptiveIcon(
                                   colors.isDark
                                       ? Icons.dark_mode_rounded
                                       : Icons.dark_mode_outlined,
@@ -415,7 +435,7 @@ class KiruxDrawer extends StatelessWidget {
                         ),
                         IconButton(
                           tooltip: 'Cerrar sesión',
-                          icon: Icon(
+                          icon: AdaptiveIcon(
                             Icons.logout_rounded,
                             color: colors.subtext,
                             size: 22,
@@ -501,7 +521,7 @@ class _DrawerAdminCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(
+              AdaptiveIcon(
                 Icons.verified_user_outlined,
                 color: colors.primary,
                 size: 20,
@@ -565,7 +585,7 @@ class _DrawerItem extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           child: Row(
             children: [
-              Icon(icon, color: colors.subtext, size: 21),
+              AdaptiveIcon(icon, color: colors.subtext, size: 21),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
