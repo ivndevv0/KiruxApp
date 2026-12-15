@@ -439,11 +439,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
             padding: const EdgeInsets.all(2),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: catStyle.gradient,
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: catStyle.color,
             ),
             child: CircleAvatar(
               radius: 20,

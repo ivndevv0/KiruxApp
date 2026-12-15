@@ -36,6 +36,7 @@ class CreatePostBottomSheet extends StatefulWidget {
   final VoidCallback? onPosted;
   final UserModel? currentUser;
   final bool initialIsAnonymous;
+  final bool fullScreen;
   final String? communityId;
   final String? communityName;
   const CreatePostBottomSheet({
@@ -43,6 +44,7 @@ class CreatePostBottomSheet extends StatefulWidget {
     this.onPosted,
     this.currentUser,
     this.initialIsAnonymous = false,
+    this.fullScreen = false,
     this.communityId,
     this.communityName,
   });
@@ -992,7 +994,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                         .length >=
                     2));
 
-    return Stack(
+    final composer = Stack(
       children: [
         FadeTransition(
           opacity: _fadeAnim,
@@ -1000,42 +1002,82 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
             position: _slideAnim,
             child: Padding(
               padding: EdgeInsets.only(
-                  bottom: MediaQuery.of(context).viewInsets.bottom),
+                bottom: widget.fullScreen
+                    ? 0
+                    : MediaQuery.viewInsetsOf(context).bottom,
+              ),
               child: Container(
                 constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(context).size.height * 0.92,
+                  maxHeight: MediaQuery.sizeOf(context).height *
+                      (widget.fullScreen ? 1 : 0.92),
                 ),
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  widget.fullScreen ? 12 : 10,
+                  20,
+                  20,
+                ),
                 decoration: BoxDecoration(
                   color: surfaceColor,
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(28)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.25),
-                      blurRadius: 32,
-                      offset: const Offset(0, -6),
-                    ),
-                  ],
+                  borderRadius: widget.fullScreen
+                      ? BorderRadius.zero
+                      : const BorderRadius.vertical(
+                          top: Radius.circular(28),
+                        ),
+                  boxShadow: widget.fullScreen
+                      ? const []
+                      : [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.25),
+                            blurRadius: 32,
+                            offset: const Offset(0, -6),
+                          ),
+                        ],
                 ),
                 child: SingleChildScrollView(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Center(
-                        child: Container(
-                          width: 36,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: 12),
-                          decoration: BoxDecoration(
-                            color: colors.border,
-                            borderRadius: BorderRadius.circular(2),
+                      if (widget.fullScreen) ...[
+                        Row(
+                          children: [
+                            Text(
+                              'Nueva publicación',
+                              style: TextStyle(
+                                color: textColor,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 20,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            const Spacer(),
+                            if (_draftSaved && !_isPosting)
+                              Text(
+                                'Borrador guardado',
+                                style: TextStyle(
+                                  color: colors.subtext,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                      ] else
+                        Center(
+                          child: Container(
+                            width: 36,
+                            height: 4,
+                            margin: const EdgeInsets.only(bottom: 12),
+                            decoration: BoxDecoration(
+                              color: colors.border,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
-                      ),
                       _buildAuthorHeader(colors, canPublish: canPublish),
-                      if (_draftSaved && !_isPosting)
+                      if (_draftSaved && !_isPosting && !widget.fullScreen)
                         Align(
                           alignment: Alignment.centerRight,
                           child: Padding(
@@ -1552,6 +1594,16 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
         ),
       ],
     );
+
+    if (widget.fullScreen) {
+      return Scaffold(
+        backgroundColor: surfaceColor,
+        resizeToAvoidBottomInset: true,
+        body: SafeArea(child: composer),
+      );
+    }
+
+    return composer;
   }
 
   Widget _buildTabItem({

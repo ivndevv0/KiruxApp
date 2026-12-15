@@ -70,6 +70,9 @@ jobs:
       - name: Restore dependencies
         run: flutter pub get
 
+      - name: Run focused Flutter tests
+        run: flutter test test/adaptive_icon_test.dart
+
       - name: Generate app launcher icons
         run: dart run flutter_launcher_icons
 

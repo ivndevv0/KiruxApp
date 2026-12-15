@@ -149,6 +149,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
                     accentColor: badge.rarityColor,
                     size: 48,
                     showTooltip: false,
+                    simple: true,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -229,6 +230,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
                       iconData: badge.icon,
                       accentColor: badge.rarityColor,
                       size: 18,
+                      simple: true,
                     ),
                   ),
                 ],
@@ -329,7 +331,8 @@ class _BadgesScreenState extends State<BadgesScreen> {
                       iconText: badge.iconEmoji,
                       iconData: badge.icon,
                       accentColor: badge.rarityColor,
-                      size: 16),
+                      size: 16,
+                      simple: true),
                   title: Text(badge.name,
                       maxLines: 1, overflow: TextOverflow.ellipsis),
                   trailing: const AdaptiveIcon(Icons.drag_handle_rounded),
@@ -601,7 +604,8 @@ class _FeaturedStrip extends StatelessWidget {
                               iconText: badge.iconEmoji,
                               iconData: badge.icon,
                               accentColor: badge.rarityColor,
-                              size: 15));
+                              size: 15,
+                              simple: true));
                     })
               ])),
           if (ids.length > 1)
@@ -659,29 +663,12 @@ class _BadgeCard extends StatelessWidget {
       container: true,
       label:
           '${badge.name}, ${badge.rarityLabel}, ${badge.owned ? 'conseguida' : 'bloqueada'}',
-      child: Container(
+      child: LiquidGlassSurface(
+        borderRadius: 22,
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              badge.rarityColor.withValues(alpha: badge.owned ? .20 : .07),
-              colors.card,
-            ],
-          ),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-              color:
-                  badge.rarityColor.withValues(alpha: badge.owned ? .55 : .22)),
-          boxShadow: [
-            if (badge.owned)
-              BoxShadow(
-                  color: badge.rarityColor.withValues(alpha: .14),
-                  blurRadius: 20,
-                  spreadRadius: 2)
-          ],
-        ),
+        tintColor: colors.card.withValues(alpha: .7),
+        borderColor:
+            badge.rarityColor.withValues(alpha: badge.owned ? .38 : .16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -695,7 +682,8 @@ class _BadgeCard extends StatelessWidget {
                       iconText: badge.iconEmoji,
                       iconData: badge.icon,
                       accentColor: badge.rarityColor,
-                      size: 32)),
+                      size: 32,
+                      simple: true)),
               const SizedBox(width: 13),
               Expanded(
                   child: Column(

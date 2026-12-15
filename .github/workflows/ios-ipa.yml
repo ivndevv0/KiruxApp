@@ -4,6 +4,12 @@ on:
   push:
     branches: [codex/kirux-ios]
   workflow_dispatch:
+    inputs:
+      deploy_to_vps:
+        description: Deploy the IPA to the VPS after building
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -58,6 +64,7 @@ jobs:
           if-no-files-found: error
 
       - name: Deploy IPA to the VPS releases directory
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_to_vps }}
         env:
           VPS_HOST: 51.161.13.230
           VPS_PORT: "20089"

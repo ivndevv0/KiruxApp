@@ -176,6 +176,9 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
     final count = saved.length;
 
     return Container(
+      constraints: BoxConstraints(
+        minHeight: MediaQuery.sizeOf(context).height * 0.56,
+      ),
       decoration: BoxDecoration(
         color: colors.cardElevated,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),

@@ -343,75 +343,133 @@ class _AdminScreenState extends State<AdminScreen>
             },
           ),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(112),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            SizedBox(
-              height: 42,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: _availableGroups(role).map((group) {
-                  final selected = _selectedGroup == group.id;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 7),
-                    child: ChoiceChip(
-                      label: Text(group.label),
-                      selected: selected,
-                      onSelected: (_) => _selectGroup(group.id, role),
-                      selectedColor: role.color,
-                      backgroundColor: _bg,
-                      side: BorderSide(
-                          color: selected ? role.color : Colors.white12),
-                      labelStyle: TextStyle(
-                        color: selected ? Colors.white : _sub,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-            Container(
-              margin: const EdgeInsets.fromLTRB(12, 1, 12, 6),
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: _bg,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-              ),
-              child: TabBar(
-                controller: _tabCtrl,
-                labelColor: Colors.white,
-                unselectedLabelColor: _sub,
-                indicator: BoxDecoration(
-                  color: role.color,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                indicatorSize: TabBarIndicatorSize.tab,
-                dividerColor: Colors.transparent,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                labelStyle:
-                    const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                unselectedLabelStyle:
-                    const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-                tabs: _visibleTabs
-                    .map(
-                        (t) => Tab(icon: AdaptiveIcon(t.icon, size: 15), text: t.label))
-                    .toList(),
-              ),
-            ),
-          ]),
-        ),
       ),
-      body: TabBarView(
-        controller: _tabCtrl,
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: _buildViewsForRole(role),
+      body: Column(
+        children: [
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: _surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: role.color.withValues(alpha: 0.28)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: role.color.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: AdaptiveIcon(
+                    Icons.admin_panel_settings_rounded,
+                    color: role.color,
+                    size: 23,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Centro de control',
+                        style: TextStyle(
+                          color: _text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '@${_myProfile!.username} · ${role.label}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: _sub, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Actualizar panel',
+                  onPressed: _checkAccess,
+                  icon: const AdaptiveIcon(Icons.refresh_rounded, color: _sub),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 42,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: _availableGroups(role).map((group) {
+                final selected = _selectedGroup == group.id;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(group.label),
+                    selected: selected,
+                    onSelected: (_) => _selectGroup(group.id, role),
+                    selectedColor: role.color,
+                    backgroundColor: _surface,
+                    side: BorderSide(
+                      color: selected ? role.color : adminBorder,
+                    ),
+                    labelStyle: TextStyle(
+                      color: selected ? Colors.white : _sub,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: _surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: adminBorder),
+            ),
+            child: TabBar(
+              controller: _tabCtrl,
+              labelColor: Colors.white,
+              unselectedLabelColor: _sub,
+              indicator: BoxDecoration(
+                color: role.color,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              indicatorSize: TabBarIndicatorSize.tab,
+              dividerColor: Colors.transparent,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              labelStyle:
+                  const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+              unselectedLabelStyle:
+                  const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+              tabs: _visibleTabs
+                  .map((tab) => Tab(
+                        icon: AdaptiveIcon(tab.icon, size: 16),
+                        text: tab.label,
+                      ))
+                  .toList(),
+            ),
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabCtrl,
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: _buildViewsForRole(role),
+            ),
+          ),
+        ],
       ),
     );
   }

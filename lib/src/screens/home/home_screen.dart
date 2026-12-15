@@ -924,15 +924,14 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _showCreatePost() async {
-    final posted = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.5),
-      builder: (_) => CreatePostBottomSheet(
-        currentUser: _currentUser,
-        initialIsAnonymous: _currentMode == 'anonimos',
-        onPosted: () => _loadFeed(refresh: true),
+    final posted = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CreatePostBottomSheet(
+          fullScreen: true,
+          currentUser: _currentUser,
+          initialIsAnonymous: _currentMode == 'anonimos',
+          onPosted: () => _loadFeed(refresh: true),
+        ),
       ),
     );
 

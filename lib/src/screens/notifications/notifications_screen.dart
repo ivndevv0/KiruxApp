@@ -13,6 +13,7 @@ import '../chat/dms_screen.dart';
 import '../system/maintenance_screen.dart';
 import '../../services/system/app_refresh_service.dart';
 import '../../widgets/common/liquid_glass.dart';
+import '../../widgets/common/user_avatar.dart';
 
 class NotificationBadge extends StatefulWidget {
   final Widget child;
@@ -658,25 +659,12 @@ class _NotifTile extends StatelessWidget {
                     child: AdaptiveIcon(_icon, color: color, size: 24),
                   )
                 else
-                  CircleAvatar(
+                  UserAvatar(
+                    imageUrl: notif.actorAvatarUrl,
+                    username: notif.actorUsername,
                     radius: 24,
                     backgroundColor: colors.primary.withValues(alpha: 0.15),
-                    backgroundImage: notif.actorAvatarUrl.isNotEmpty
-                        ? NetworkImage(notif.actorAvatarUrl)
-                        : null,
-                    onBackgroundImageError: (_, __) {},
-                    child: notif.actorAvatarUrl.isEmpty
-                        ? Text(
-                            notif.actorUsername.isNotEmpty
-                                ? notif.actorUsername[0].toUpperCase()
-                                : 'K',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: colors.primary,
-                              fontSize: 18,
-                            ),
-                          )
-                        : null,
+                    iconColor: colors.primary,
                   ),
                 if (!isSys)
                   Positioned(

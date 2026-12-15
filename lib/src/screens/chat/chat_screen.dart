@@ -4085,7 +4085,7 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
 
     return Container(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.88,
+        maxHeight: MediaQuery.of(context).size.height * 0.96,
       ),
       padding: EdgeInsets.fromLTRB(18, 12, 18, 18 + bottomInset),
       decoration: BoxDecoration(

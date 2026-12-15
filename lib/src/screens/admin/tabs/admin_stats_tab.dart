@@ -84,14 +84,7 @@ class AdminStatsTab extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                role.color.withValues(alpha: 0.2),
-                _surface,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+            color: _surface,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: role.color.withValues(alpha: 0.3)),
           ),
@@ -105,15 +98,16 @@ class AdminStatsTab extends StatelessWidget {
                 border: Border.all(color: role.color.withValues(alpha: 0.4)),
               ),
               child: Center(
-                child: Text(
+                child: AdaptiveIcon(
                   role == StaffRole.owner
-                      ? '👑'
+                      ? Icons.workspace_premium_rounded
                       : role == StaffRole.dev
-                          ? '💻'
+                          ? Icons.code_rounded
                           : role == StaffRole.admin
-                              ? '⚡'
-                              : '🛡️',
-                  style: const TextStyle(fontSize: 24),
+                              ? Icons.bolt_rounded
+                              : Icons.shield_rounded,
+                  color: role.color,
+                  size: 24,
                 ),
               ),
             ),

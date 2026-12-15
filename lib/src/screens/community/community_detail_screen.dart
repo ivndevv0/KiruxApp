@@ -1540,53 +1540,13 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                       Image.network(
                         bannerUrl,
                         fit: BoxFit.cover,
-                        loadingBuilder: (context, child, progress) =>
-                            progress == null
-                                ? child
-                                : Container(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: catStyle.gradient,
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                      ),
-                                    ),
-                                  ),
-                        errorBuilder: (_, __, ___) => Container(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: catStyle.gradient,
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                          ),
+                        errorBuilder: (_, __, ___) =>
+                            CommunityBannerPlaceholder(
+                          category: _comm.category,
                         ),
                       )
                     else
-                      Container(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: catStyle.gradient,
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                        ),
-                      ),
-
-                    Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Colors.black.withValues(alpha: 0.6),
-                            Colors.transparent,
-                            colors.bg,
-                          ],
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0.0, 0.5, 1.0],
-                        ),
-                      ),
-                    ),
+                      CommunityBannerPlaceholder(category: _comm.category),
                   ],
                 ),
               ),
@@ -1606,16 +1566,8 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                           height: 76,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(20),
-                            gradient: LinearGradient(colors: catStyle.gradient),
+                            color: catStyle.color,
                             border: Border.all(color: colors.bg, width: 3.5),
-                            boxShadow: [
-                              BoxShadow(
-                                color: catStyle.gradient.first
-                                    .withValues(alpha: 0.4),
-                                blurRadius: 16,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(17),
@@ -1756,24 +1708,24 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                               horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color:
-                                catStyle.gradient.first.withValues(alpha: 0.15),
+                                catStyle.color.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(8),
                             border: Border.all(
-                                color: catStyle.gradient.first
+                                color: catStyle.color
                                     .withValues(alpha: 0.3)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               AdaptiveIcon(catStyle.icon,
-                                  size: 12, color: catStyle.gradient.first),
+                                  size: 12, color: catStyle.color),
                               const SizedBox(width: 4),
                               Text(
                                 catStyle.label,
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: catStyle.gradient.first,
+                                  color: catStyle.color,
                                 ),
                               ),
                             ],
@@ -1903,13 +1855,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                     indicator: BoxDecoration(
                       color: colors.primary,
                       borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: colors.primary.withValues(alpha: 0.35),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
                     ),
                     indicatorSize: TabBarIndicatorSize.tab,
                     dividerColor: Colors.transparent,

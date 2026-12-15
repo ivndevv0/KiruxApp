@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 
-const adminBg = Color(0xFF000000);
-const adminSurface = Color(0xFF16181C);
-const adminBorder = Color(0xFF2F3336);
+const adminBg = Color(0xFF080B09);
+const adminSurface = Color(0xFF111816);
+const adminBorder = Color(0xFF26332D);
 const adminText = Color(0xFFF1F5F9);
 const adminSub = Color(0xFF9CA5AD);
 
 BoxDecoration adminCardDeco({Color? border, Color? color}) => BoxDecoration(
       color: color ?? adminSurface,
-      borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: border ?? adminBorder),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: border ?? adminBorder.withValues(alpha: 0.8)),
     );
 
 class AdminSectionHeader extends StatelessWidget {

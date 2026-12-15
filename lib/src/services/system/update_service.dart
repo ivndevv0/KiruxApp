@@ -95,12 +95,69 @@ class UpdateService {
     final int currentBuild = appInfo['build'] as int;
 
     if (Platform.isIOS) {
+      final response = await http
+          .get(Uri.parse(updatesServerUrl))
+          .timeout(const Duration(seconds: 10));
+      if (response.statusCode != 200) {
+        throw UpdateCheckException(
+            'El servidor de actualizaciones respondió ${response.statusCode}.');
+      }
+
+      final manifest = Map<String, dynamic>.from(
+        jsonDecode(response.body) as Map,
+      );
+      final rawIos = manifest['ios'];
+      final ios = rawIos is Map
+          ? Map<String, dynamic>.from(rawIos)
+          : const <String, dynamic>{};
+      final remoteVersion = (ios['version'] ?? ios['iosVersion'])?.toString();
+      final rawBuild = ios['versionCode'] ??
+          ios['version_code'] ??
+          ios['buildNumber'] ??
+          ios['build_number'];
+      final remoteBuild = rawBuild is int
+          ? rawBuild
+          : int.tryParse(rawBuild?.toString() ?? '') ?? 0;
+
+      if (remoteVersion != null && remoteVersion.trim().isNotEmpty) {
+        final updateAvailable = UpdateModel.isNewerVersion(
+          currentVersion: currentVersion,
+          currentBuild: currentBuild,
+          remoteVersion: remoteVersion,
+          remoteBuild: remoteBuild,
+        );
+        if (updateAvailable) {
+          return UpdateModel.available(
+            currentVersion: currentVersion,
+            currentBuild: currentBuild,
+            version: remoteVersion,
+            versionCode: remoteBuild,
+            title: ios['title']?.toString() ?? 'Kirux para iOS $remoteVersion',
+            changelog: ios['changelog'] is List
+                ? (ios['changelog'] as List)
+                    .map((item) => item.toString())
+                    .toList()
+                : const ['Hay una versión nueva para iOS.'],
+            mandatory: ios['mandatory'] == true,
+            apkUrl: (ios['ipaUrl'] ?? ios['ipa_url'])?.toString(),
+          );
+        }
+        return UpdateModel.upToDate(
+          currentVersion: currentVersion,
+          currentBuild: currentBuild,
+          title: 'iOS está actualizado',
+          changelog: const [
+            'No hay una versión iOS más reciente publicada en el servidor.',
+          ],
+        );
+      }
+
       return UpdateModel.upToDate(
         currentVersion: currentVersion,
         currentBuild: currentBuild,
-        title: 'Actualizaciones de iOS',
+        title: 'Consulta de iOS disponible',
         changelog: const [
-          'Consulta kirux.eu para obtener la versión más reciente para iPhone.',
+          'El servidor responde, pero no publica metadatos de versión para iOS. Abre la página de actualizaciones para comprobar la IPA más reciente.',
         ],
       );
     }
@@ -730,7 +787,12 @@ class UpdateService {
 
   static Future<void> showVersionBottomSheet(BuildContext context) async {
     if (Platform.isIOS) {
-      await UrlHelper.openUrl('https://kirux.eu');
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => const _IosUpdateGuidanceSheet(),
+      );
       return;
     }
 
@@ -745,6 +807,144 @@ class UpdateService {
   static void disposeRealtime() {
     _updatePollTimer?.cancel();
     _updatePollTimer = null;
+  }
+}
+
+class _IosUpdateGuidanceSheet extends StatefulWidget {
+  const _IosUpdateGuidanceSheet();
+
+  @override
+  State<_IosUpdateGuidanceSheet> createState() =>
+      _IosUpdateGuidanceSheetState();
+}
+
+class _IosUpdateGuidanceSheetState extends State<_IosUpdateGuidanceSheet> {
+  UpdateModel? _update;
+  String? _error;
+  bool _checking = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _check();
+  }
+
+  Future<void> _check() async {
+    setState(() {
+      _checking = true;
+      _error = null;
+    });
+    try {
+      final update = await UpdateService.checkForUpdate();
+      if (mounted) setState(() => _update = update);
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        decoration: BoxDecoration(
+          color: colors.cardElevated,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: Border.all(color: colors.border),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.border,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                AdaptiveIcon(
+                  Icons.system_update_rounded,
+                  color: colors.primary,
+                  size: 24,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Actualizaciones de iOS',
+                    style: TextStyle(
+                      color: colors.text,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Cerrar',
+                  onPressed: () => Navigator.pop(context),
+                  icon: AdaptiveIcon(Icons.close_rounded, color: colors.subtext),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (_checking)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(18),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (_error != null)
+              Text(
+                'No se pudo comprobar la versión: $_error',
+                style: TextStyle(color: colors.error, height: 1.4),
+              )
+            else ...[
+              Text(
+                _update?.updateAvailable == true
+                    ? 'Hay una versión nueva: ${_update!.version}'
+                    : (_update?.title ?? 'Consulta completada'),
+                style: TextStyle(
+                  color: colors.text,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (_update?.changelog.isNotEmpty == true) ...[
+                const SizedBox(height: 6),
+                Text(
+                  _update!.changelog.join('\n'),
+                  style: TextStyle(color: colors.subtext, height: 1.4),
+                ),
+              ],
+            ],
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: _checking
+                  ? null
+                  : () => UrlHelper.openUrl('https://kirux.eu/updates.html'),
+              icon: const AdaptiveIcon(Icons.open_in_new_rounded, size: 18),
+              label: const Text('Ver y descargar la IPA'),
+            ),
+            if (!_checking && _error != null)
+              TextButton.icon(
+                onPressed: _check,
+                icon: const AdaptiveIcon(Icons.refresh_rounded, size: 17),
+                label: const Text('Volver a comprobar'),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

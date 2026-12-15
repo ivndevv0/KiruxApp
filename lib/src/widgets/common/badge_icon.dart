@@ -13,6 +13,7 @@ class BadgeIcon extends StatelessWidget {
     this.accentColor,
     this.size = 16,
     this.showTooltip = true,
+    this.simple = false,
   });
 
   final String? badgeId;
@@ -23,6 +24,7 @@ class BadgeIcon extends StatelessWidget {
   final Color? accentColor;
   final double size;
   final bool showTooltip;
+  final bool simple;
 
   static const List<Map<String, Object>> _badgeRules = [
     {
@@ -149,19 +151,28 @@ class BadgeIcon extends StatelessWidget {
       padding: EdgeInsets.all(size * .14),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [color.withValues(alpha: .40), color.withValues(alpha: .12)],
-        ),
+        color: simple ? color.withValues(alpha: .12) : null,
+        gradient: simple
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  color.withValues(alpha: .40),
+                  color.withValues(alpha: .12),
+                ],
+              ),
         border: Border.all(color: color, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-              color: color.withValues(alpha: .32),
-              blurRadius: size * .75,
-              spreadRadius: size * .06,
-              offset: const Offset(0, 2))
-        ],
+        boxShadow: simple
+            ? const []
+            : [
+                BoxShadow(
+                  color: color.withValues(alpha: .32),
+                  blurRadius: size * .75,
+                  spreadRadius: size * .06,
+                  offset: const Offset(0, 2),
+                ),
+              ],
       ),
       child: ClipOval(
         child: Stack(
@@ -176,21 +187,22 @@ class BadgeIcon extends StatelessWidget {
               )
             else
               _fallback(icon, color),
-            IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.white.withValues(alpha: .28),
-                      Colors.transparent,
-                    ],
-                    stops: const [0, .58],
+            if (!simple)
+              IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: .28),
+                        Colors.transparent,
+                      ],
+                      stops: const [0, .58],
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         ),
       ),

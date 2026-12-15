@@ -15,6 +15,8 @@ class CommunityCategoryStyle {
     required this.gradient,
   });
 
+  Color get color => gradient.first;
+
   static const List<CommunityCategoryStyle> all = [
     CommunityCategoryStyle(
       id: 'all',
@@ -164,6 +166,7 @@ class CommunityAvatarWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final catStyle = CommunityCategoryStyle.of(category);
+    final accent = catStyle.color;
     final fixedUrl = (avatarUrl != null && avatarUrl!.trim().isNotEmpty)
         ? UrlHelper.fixMediaUrl(avatarUrl)
         : '';
@@ -173,21 +176,10 @@ class CommunityAvatarWidget extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
-        gradient: LinearGradient(
-          colors: catStyle.gradient,
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: accent,
         border: showBorder
-            ? Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1.5)
+            ? Border.all(color: Colors.white.withValues(alpha: 0.25), width: 1)
             : null,
-        boxShadow: [
-          BoxShadow(
-            color: catStyle.gradient.first.withValues(alpha: 0.35),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(borderRadius),
@@ -208,6 +200,37 @@ class CommunityAvatarWidget extends StatelessWidget {
         catStyle.icon,
         color: Colors.white,
         size: size * 0.5,
+      ),
+    );
+  }
+}
+
+class CommunityBannerPlaceholder extends StatelessWidget {
+  final String category;
+
+  const CommunityBannerPlaceholder({super.key, required this.category});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = CommunityCategoryStyle.of(category);
+    return ColoredBox(
+      color: style.color,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AdaptiveIcon(style.icon, color: Colors.white, size: 28),
+            const SizedBox(height: 6),
+            const Text(
+              'Sin banner configurado',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
