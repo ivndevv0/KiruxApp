@@ -4170,6 +4170,7 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
                     fontSize: 13),
               ),
               onChanged: (_) => setState(() {}),
+            ),
           ],
           if (_selectedUsers.isNotEmpty) ...[
             const SizedBox(height: 10),
