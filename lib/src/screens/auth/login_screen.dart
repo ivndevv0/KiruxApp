@@ -847,7 +847,6 @@ class _LoginScreenState extends State<LoginScreen>
                                         ),
                                       ),
                                     ),
-                                  ),
                           ),
                           _InputField(
                             controller: _emailCtrl,

@@ -249,7 +249,7 @@ Future<void> showUpdateDialog(
     barrierDismissible: canDismiss,
     barrierLabel: canDismiss ? 'Cerrar aviso de actualización' : null,
     barrierColor: Colors.black,
-    transitionDuration: _updateIntroTransitionDuration,
+    transitionDuration: const Duration(milliseconds: 400),
     pageBuilder: (_, __, ___) => UpdateDialog(
       update: update,
       showLater: showLater,

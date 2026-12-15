@@ -486,6 +486,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
           ),
         ),
       ),
+    ),
     );
   }
 }
