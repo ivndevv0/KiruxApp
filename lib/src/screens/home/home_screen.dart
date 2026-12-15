@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
@@ -38,27 +37,6 @@ import '../../utils/url_helper.dart';
 export '../../widgets/post/post_card.dart';
 export '../../widgets/post/comments_sheet.dart';
 
-class _CustomFeed {
-  final String label;
-  final String filter;
-
-  const _CustomFeed({required this.label, required this.filter});
-
-  Map<String, String> toJson() => {'label': label, 'filter': filter};
-
-  static _CustomFeed? fromJson(dynamic value) {
-    if (value is! Map) return null;
-    final label = value['label']?.toString().trim() ?? '';
-    final filter = value['filter']?.toString().trim() ?? '';
-    if (label.isEmpty ||
-        (!RegExp(r'^user:[0-9a-fA-F-]{36}$').hasMatch(filter) &&
-            filter != 'likes')) {
-      return null;
-    }
-    return _CustomFeed(label: label, filter: filter);
-  }
-}
-
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -79,7 +57,6 @@ class _HomeScreenState extends State<HomeScreen>
   bool _featureTourCheckStarted = false;
   static const String _featureTourSeenKey = 'kirux_feature_tour_seen_v1';
   static const int _feedPageSize = 20;
-  static const String _customFeedsKey = 'kirux_custom_feeds_v1';
   String? _feedBefore;
   String? _feedBeforePostId;
   int? _feedBeforeScore;
@@ -95,14 +72,12 @@ class _HomeScreenState extends State<HomeScreen>
   final TextEditingController _repostController = TextEditingController();
   bool _dismissedEmailNotice = false;
   List<Map<String, dynamic>> _activeAds = [];
-  List<_CustomFeed> _customFeeds = [];
   Timer? _maintenanceTimer;
 
   @override
   void initState() {
     super.initState();
     _modeTabCtrl = TabController(length: 2, vsync: this);
-    unawaited(_loadCustomFeeds());
     _feedScrollCtrl.addListener(_onFeedScroll);
     _modeTabCtrl.addListener(() async {
       if (!_modeTabCtrl.indexIsChanging) {
@@ -1005,162 +980,6 @@ class _HomeScreenState extends State<HomeScreen>
     unawaited(_loadFeed(refresh: true));
   }
 
-  Future<void> _loadCustomFeeds() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_customFeedsKey);
-      if (raw == null || raw.isEmpty) return;
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) {
-        throw const FormatException('La lista de feeds guardados no es válida');
-      }
-      final feeds = decoded
-          .map(_CustomFeed.fromJson)
-          .whereType<_CustomFeed>()
-          .toList(growable: false);
-      if (mounted) setState(() => _customFeeds = feeds);
-    } catch (error) {
-      debugPrint('Custom feeds could not be loaded: $error');
-    }
-  }
-
-  Future<void> _persistCustomFeeds() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(
-        _customFeedsKey,
-        jsonEncode(_customFeeds.map((feed) => feed.toJson()).toList()),
-      );
-    } catch (error) {
-      debugPrint('Custom feeds could not be saved: $error');
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo guardar el feed en este dispositivo.')),
-      );
-    }
-  }
-
-  Future<void> _showCustomFeedCreator() async {
-    final usernameController = TextEditingController();
-    var type = 'likes';
-    final draft = await showDialog<Map<String, String>>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Añadir feed'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              RadioListTile<String>(
-                value: 'likes',
-                groupValue: type,
-                title: const Text('Publicaciones que me gustan'),
-                contentPadding: EdgeInsets.zero,
-                onChanged: (value) => setDialogState(() => type = value!),
-              ),
-              RadioListTile<String>(
-                value: 'user',
-                groupValue: type,
-                title: const Text('Publicaciones de una cuenta'),
-                contentPadding: EdgeInsets.zero,
-                onChanged: (value) => setDialogState(() => type = value!),
-              ),
-              if (type == 'user')
-                TextField(
-                  controller: usernameController,
-                  autofocus: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Nombre de usuario',
-                    prefixText: '@',
-                  ),
-                  onChanged: (_) => setDialogState(() {}),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: type == 'user' &&
-                      usernameController.text.trim().isEmpty
-                  ? null
-                  : () => Navigator.pop(dialogContext, {
-                        'type': type,
-                        'username': usernameController.text.trim(),
-                      }),
-              child: const Text('Añadir'),
-            ),
-          ],
-        ),
-      ),
-    );
-    final username = usernameController.text.trim().replaceFirst('@', '');
-    usernameController.dispose();
-    if (draft == null || !mounted) return;
-
-    late final _CustomFeed feed;
-    if (draft['type'] == 'user') {
-      try {
-        final user = await ApiService.getProfileByUsername(username);
-        if (!mounted) return;
-        if (user == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No se encontró esa cuenta.')),
-          );
-          return;
-        }
-        feed = _CustomFeed(label: '@${user.username}', filter: 'user:${user.id}');
-      } catch (error) {
-        debugPrint('Custom feed user lookup failed: $error');
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No se pudo buscar esa cuenta.')),
-          );
-        }
-        return;
-      }
-    } else {
-      feed = const _CustomFeed(label: 'Me gustan', filter: 'likes');
-    }
-
-    final existing = _customFeeds.where((item) => item.filter == feed.filter);
-    if (existing.isEmpty) {
-      setState(() => _customFeeds = [..._customFeeds, feed]);
-      await _persistCustomFeeds();
-    }
-    await _selectFeedPill(mode: 'publico', filter: feed.filter);
-  }
-
-  Future<void> _removeCustomFeed(_CustomFeed feed) async {
-    final remove = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Quitar feed'),
-        content: Text('¿Quieres quitar «${feed.label}» de la barra?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Quitar'),
-          ),
-        ],
-      ),
-    );
-    if (remove != true || !mounted) return;
-    setState(() {
-      _customFeeds.removeWhere((item) => item.filter == feed.filter);
-    });
-    await _persistCustomFeeds();
-    if (_currentFilter == feed.filter) {
-      await _selectFeedPill(mode: 'publico', filter: 'algoritmo');
-    }
-  }
-
   Widget _buildFeedPill({
     required AppColors colors,
     required String label,
@@ -1377,38 +1196,6 @@ class _HomeScreenState extends State<HomeScreen>
                             onTap: () => _selectFeedPill(
                               mode: 'publico',
                               filter: 'populares',
-                            ),
-                          ),
-                          ..._customFeeds.map(
-                            (feed) => GestureDetector(
-                              onLongPress: () => _removeCustomFeed(feed),
-                              child: _buildFeedPill(
-                                colors: colors,
-                                label: feed.label,
-                                isSelected: _currentMode == 'publico' &&
-                                    _currentFilter == feed.filter,
-                                onTap: () => _selectFeedPill(
-                                  mode: 'publico',
-                                  filter: feed.filter,
-                                ),
-                              ),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(left: 2),
-                            child: IconButton(
-                              tooltip: 'Añadir feed',
-                              onPressed: _showCustomFeedCreator,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints.tightFor(
-                                width: 34,
-                                height: 34,
-                              ),
-                              icon: AdaptiveIcon(
-                                Icons.add_rounded,
-                                size: 21,
-                                color: colors.primary,
-                              ),
                             ),
                           ),
                         ],

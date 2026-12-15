@@ -22,6 +22,8 @@ import 'apk_verifier.dart';
 
 class UpdateService {
   static String get _updatesBaseUrl => AppConfig.backendUrl;
+  static String get _staticManifestBaseUrl =>
+      '${AppConfig.updateDownloadBaseUrl}/releases';
 
   static String get updatesServerUrl => '$_updatesBaseUrl/api/updates/latest';
   static String get defaultApkUrl =>
@@ -186,11 +188,11 @@ class UpdateService {
 
     final stableEndpoints = [
       '${AppConfig.backendUrl}/api/updates/latest',
-      '$_updatesBaseUrl/latest.json',
+      '$_staticManifestBaseUrl/latest.json',
     ];
     final betaEndpoints = [
       '${AppConfig.backendUrl}/api/updates/beta',
-      '$_updatesBaseUrl/beta.json',
+      '$_staticManifestBaseUrl/beta.json',
     ];
     final endpoints =
         isBetaTester ? [...betaEndpoints, ...stableEndpoints] : stableEndpoints;
@@ -337,9 +339,6 @@ class UpdateService {
           currentVersion: currentVersion,
           currentBuild: currentBuild,
           changelog: parsed.changelog,
-          apkUrl: parsed.apkUrl,
-          fileSize: parsed.fileSize,
-          sha256: parsed.sha256,
           targetRoles: parsed.targetRoles,
         );
       }
@@ -375,40 +374,30 @@ class UpdateService {
       );
     }
 
-    List<String> serverChangelog = const [
-      'Tienes la versión más reciente instalada.'
-    ];
-    String? serverApk = defaultApkUrl;
-    int sFileSize = 0;
-    String? sSha;
-    List<String> sRoles = const ['all'];
-    if (bestUpdatePayload['changelog'] is List) {
-      serverChangelog = (bestUpdatePayload['changelog'] as List)
-          .map((e) => e.toString())
-          .toList();
-    }
+    final publishedRelease = UpdateModel.fromJson(
+      bestUpdatePayload,
+      currentVersion: currentVersion,
+      currentBuild: currentBuild,
+    );
     final rawServerApk =
         bestUpdatePayload['apk_url'] ?? bestUpdatePayload['apkUrl'];
-    serverApk = rawServerApk == null ? defaultApkUrl : rawServerApk.toString();
-    sFileSize = bestUpdatePayload['fileSize'] is int
-        ? bestUpdatePayload['fileSize'] as int
-        : 0;
-    final rawSha = bestUpdatePayload['sha256'];
-    sSha = rawSha is String ? rawSha : null;
-    final rRoles =
-        bestUpdatePayload['target_roles'] ?? bestUpdatePayload['targetRoles'];
-    if (rRoles is List) {
-      sRoles = rRoles.map((e) => e.toString()).toList();
-    }
+    final serverApk = rawServerApk?.toString() ??
+        publishedRelease.apkUrl ??
+        defaultApkUrl;
 
     return UpdateModel.upToDate(
       currentVersion: currentVersion,
       currentBuild: currentBuild,
-      changelog: serverChangelog,
+      publishedVersion:
+          bestVersionStr.isNotEmpty ? bestVersionStr : currentVersion,
+      publishedBuild: bestVersionCode > 0 ? bestVersionCode : currentBuild,
+      changelog: publishedRelease.changelog,
       apkUrl: serverApk,
-      fileSize: sFileSize,
-      sha256: sSha,
-      targetRoles: sRoles,
+      apkName: publishedRelease.apkName,
+      fileSize: publishedRelease.fileSize,
+      sha256: publishedRelease.sha256,
+      publishedAt: publishedRelease.publishedAt,
+      targetRoles: publishedRelease.targetRoles,
     );
   }
 

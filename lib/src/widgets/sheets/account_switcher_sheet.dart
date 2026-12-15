@@ -14,6 +14,7 @@ class AccountSwitcherSheet extends StatefulWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const AccountSwitcherSheet(),
     );
@@ -178,26 +179,22 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
     return Container(
       constraints: BoxConstraints(
         minHeight: MediaQuery.sizeOf(context).height * 0.56,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.9,
       ),
       decoration: BoxDecoration(
         color: colors.cardElevated,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
         border: Border.all(color: colors.border.withValues(alpha: 0.5), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.4),
-            blurRadius: 24,
-            offset: const Offset(0, -4),
-          ),
-        ],
       ),
       child: SafeArea(
         top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+        child: SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
               Center(
                 child: Container(
                   width: 44,
@@ -299,7 +296,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           decoration: BoxDecoration(
                             color: isActive
-                                ? colors.primary.withValues(alpha: 0.1)
+                                ? colors.card
                                 : colors.inputBg,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
@@ -315,22 +312,20 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                                 children: [
                                   CircleAvatar(
                                     radius: 22,
-                                    backgroundColor:
-                                        colors.primary.withValues(alpha: 0.2),
+                                    backgroundColor: colors.inputBg,
                                     child: ClipOval(
                                       child: Stack(
                                         fit: StackFit.expand,
                                         children: [
                                           ColoredBox(
-                                            color: colors.primary
-                                                .withValues(alpha: 0.2),
+                                            color: colors.inputBg,
                                             child: Center(
                                               child: Text(
                                                 avatarInitial,
                                                 style: TextStyle(
                                                   fontWeight: FontWeight.w800,
                                                   fontSize: 16,
-                                                  color: colors.primary,
+                                                  color: colors.subtext,
                                                 ),
                                               ),
                                             ),
@@ -354,7 +349,7 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                                         width: 14,
                                         height: 14,
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF00C853),
+                                          color: colors.primary,
                                           shape: BoxShape.circle,
                                           border: Border.all(color: colors.cardElevated, width: 2),
                                         ),
@@ -386,13 +381,13 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFF00C853).withValues(alpha: 0.18),
+                                              color: colors.primary.withValues(alpha: 0.12),
                                               borderRadius: BorderRadius.circular(6),
                                             ),
-                                            child: const Text(
+                                            child: Text(
                                               'Activa',
                                               style: TextStyle(
-                                                color: Color(0xFF00C853),
+                                                color: colors.primary,
                                                 fontSize: 10,
                                                 fontWeight: FontWeight.w800,
                                               ),
@@ -411,7 +406,8 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
 

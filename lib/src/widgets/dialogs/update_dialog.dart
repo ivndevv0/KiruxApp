@@ -1,17 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../models/system/update_model.dart';
 import '../../services/system/update_service.dart';
 import '../../theme/app_theme.dart';
-import '../../utils/url_helper.dart';
-import '../common/managed_animation_image.dart';
-
-const _updateIntroDuration = Duration(seconds: 5);
-const _updateIntroTransitionDuration = Duration(milliseconds: 220);
-const _updateIntroAsset = 'assets/images/kirux-update-intro.gif';
 
 class UpdateDialog extends StatefulWidget {
   final UpdateModel update;
@@ -28,44 +20,115 @@ class UpdateDialog extends StatefulWidget {
 }
 
 class _UpdateDialogState extends State<UpdateDialog> {
-  Timer? _introTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    _introTimer = Timer(
-      _updateIntroDuration + _updateIntroTransitionDuration,
-      _continueToUpdater,
-    );
-  }
-
-  void _continueToUpdater() {
-    if (!mounted) return;
-    Navigator.of(context).pop(true);
-  }
-
-  @override
-  void dispose() {
-    _introTimer?.cancel();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
     final canDismiss = widget.showLater && !widget.update.mandatory;
+    final isIOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
     return PopScope(
       canPop: canDismiss,
-      child: Material(
-        color: const Color(0xFF07140E),
-        child: SizedBox.expand(
-          child: ManagedAnimationImage(
-            mediaKey: 'update_intro',
-            fallbackAsset: _updateIntroAsset,
-            fit: BoxFit.cover,
-            alignment: Alignment.center,
-            filterQuality: FilterQuality.medium,
-            semanticLabel: 'Kirux está preparando una actualización',
+      child: Scaffold(
+        backgroundColor: colors.bg,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: colors.card,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: AdaptiveIcon(
+                          Icons.system_update_alt_rounded,
+                          size: 36,
+                          color: colors.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        isIOS ? 'Actualización de Kirux' : 'Nueva APK disponible',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: colors.text,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Versión ${widget.update.version} · Build ${widget.update.versionCode}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: colors.subtext,
+                          fontSize: 14,
+                        ),
+                      ),
+                      if (widget.update.changelog.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        Text(
+                          'Novedades',
+                          style: TextStyle(
+                            color: colors.text,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        ...widget.update.changelog.take(4).map(
+                              (item) => Padding(
+                                padding: const EdgeInsets.only(bottom: 5),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('• ',
+                                        style: TextStyle(color: colors.primary)),
+                                    Expanded(
+                                      child: Text(
+                                        item,
+                                        style: TextStyle(
+                                          color: colors.subtext,
+                                          height: 1.35,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                      ],
+                      const SizedBox(height: 18),
+                      FilledButton.icon(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        icon: const AdaptiveIcon(Icons.download_rounded),
+                        label: const Text('Descargar e instalar'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: colors.primary,
+                          foregroundColor: colors.onPrimary,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                        ),
+                      ),
+                      if (canDismiss) ...[
+                        const SizedBox(height: 6),
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          child: const Text('Más tarde'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -147,12 +210,6 @@ class _LegacyUpdateDialog extends StatelessWidget {
             },
             child: const Text('Más tarde'),
           ),
-        TextButton.icon(
-          onPressed: () => UrlHelper.launchDiscord(),
-          icon: const AdaptiveIcon(Icons.discord, size: 16),
-          label: const Text('Discord'),
-          style: TextButton.styleFrom(foregroundColor: const Color(0xFF5865F2)),
-        ),
         FilledButton.icon(
           onPressed: () {
             Navigator.of(context).pop();

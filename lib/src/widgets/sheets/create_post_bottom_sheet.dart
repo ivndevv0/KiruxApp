@@ -1674,24 +1674,13 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
           height: 42,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: _isAnonymous
-                ? const LinearGradient(
-                    colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)])
-                : colors.primaryGradient,
-            boxShadow: [
-              BoxShadow(
-                color: (_isAnonymous ? const Color(0xFF6366F1) : colors.primary)
-                    .withValues(alpha: 0.35),
-                blurRadius: 10,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            color: Colors.black,
           ),
           padding: const EdgeInsets.all(2),
           child: ClipOval(
             child: _isAnonymous
                 ? Container(
-                    color: const Color(0xFF1E1B4B),
+                    color: Colors.black,
                     child: const AdaptiveIcon(Icons.masks_rounded,
                         color: Colors.white, size: 22),
                   )
@@ -1700,15 +1689,15 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                         fixedAvatar,
                         fit: BoxFit.cover,
                         errorBuilder: (_, __, ___) => Container(
-                          color: colors.cardElevated,
+                          color: Colors.black,
                           child: AdaptiveIcon(Icons.person_rounded,
-                              color: colors.primary, size: 20),
+                              color: Colors.white, size: 20),
                         ),
                       )
                     : Container(
-                        color: colors.cardElevated,
+                        color: Colors.black,
                         child: AdaptiveIcon(Icons.person_rounded,
-                            color: colors.primary, size: 20),
+                            color: Colors.white, size: 20),
                       )),
           ),
         ),
@@ -2260,27 +2249,25 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                       width: 64,
                       margin: const EdgeInsets.only(right: 8),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF3B82F6), Color(0xFF8B5CF6)],
-                        ),
+                        color: colors.inputBg,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: _customCardImageBytes != null
-                              ? Colors.white
-                              : Colors.transparent,
+                              ? colors.primary
+                              : colors.border,
                           width: _customCardImageBytes != null ? 2.5 : 1,
                         ),
                       ),
-                      child: const Column(
+                      child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           AdaptiveIcon(Icons.crop_original_rounded,
-                              size: 18, color: Colors.white),
-                          SizedBox(height: 2),
+                              size: 18, color: colors.subtext),
+                          const SizedBox(height: 2),
                           Text('Mi Foto',
                               style: TextStyle(
                                   fontSize: 9,
-                                  color: Colors.white,
+                                  color: colors.subtext,
                                   fontWeight: FontWeight.w700)),
                         ],
                       ),

@@ -77,7 +77,7 @@ jobs:
         run: flutter pub get
 
       - name: Run focused Flutter tests
-        run: flutter test test/adaptive_icon_test.dart
+        run: flutter test test/adaptive_icon_test.dart test/update_service_mirrors_test.dart
 
       - name: Generate app launcher icons
         run: dart run flutter_launcher_icons
@@ -106,16 +106,64 @@ jobs:
           "$apksigner" verify --print-certs "$apk"
           unzip -tq "$apk"
 
-      - name: Prepare development-signed artifact
+      - name: Prepare debug-signed APK and release manifest
+        shell: bash
         run: |
-          mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk dist/Kirux-Android-debug-signed.apk
+          set -euo pipefail
 
-      - name: Upload APK
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/Kirux-Android.apk
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          from hashlib import sha256
+          import json
+          import re
+          from pathlib import Path
+
+          pubspec = Path("pubspec.yaml").read_text(encoding="utf-8")
+          match = re.search(r"^version:\s*([^\s#]+)", pubspec, re.MULTILINE)
+          if match is None:
+              raise SystemExit("Could not read the app version from pubspec.yaml")
+
+          version, separator, build = match.group(1).partition("+")
+          if not separator or not build.isdigit():
+              raise SystemExit("pubspec.yaml version must include a numeric build number")
+
+          apk = Path("dist/Kirux-Android.apk")
+          digest = sha256()
+          with apk.open("rb") as stream:
+              for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                  digest.update(chunk)
+          manifest = {
+              "publishedAt": datetime.now(timezone.utc).isoformat(),
+              "android": {
+                  "version": version,
+                  "versionCode": int(build),
+                  "title": f"Kirux v{version}",
+                  "changelog": [
+                      "Interfaz de acceso, tienda, chat y publicación simplificada.",
+                      "La pantalla de actualizaciones muestra la versión y descarga disponibles.",
+                      "Correcciones visuales y mejoras en la presentación de errores.",
+                  ],
+                  "mandatory": False,
+                  "apkUrl": "https://updates.kirux.eu/kirux/releases/Kirux-Android.apk",
+                  "apkName": "Kirux-Android.apk",
+                  "fileSize": apk.stat().st_size,
+                  "sha256": digest.hexdigest(),
+                  "targetRoles": ["all"],
+              },
+          }
+          Path("dist/latest.json").write_text(
+              json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Upload APK and release manifest
         uses: actions/upload-artifact@v4
         with:
-          name: Kirux-Android-debug-signed
-          path: dist/Kirux-Android-debug-signed.apk
+          name: Kirux-Android-debug-signed-release
+          path: dist/
           if-no-files-found: error
           retention-days: 14
 
@@ -152,9 +200,12 @@ jobs:
           )
           remote="$VPS_USER@$VPS_HOST"
           release_dir="/opt/kirux-backend/releases"
-          temporary_file="$release_dir/.Kirux-Android.apk.tmp"
+          temporary_apk="$release_dir/.Kirux-Android.apk.tmp"
+          temporary_manifest="$release_dir/.latest.json.tmp"
           release_file="$release_dir/Kirux-Android.apk"
-          apk_file="dist/Kirux-Android-debug-signed.apk"
+          manifest_file="$release_dir/latest.json"
+          apk_file="dist/Kirux-Android.apk"
+          manifest="dist/latest.json"
 
           ssh "${ssh_args[@]}" "$remote" \
             "test -d '$release_dir' && test -w '$release_dir'"
@@ -162,9 +213,14 @@ jobs:
             -o BatchMode=yes \
             -o StrictHostKeyChecking=yes \
             -o "UserKnownHostsFile=$known_hosts_file" \
-            "$apk_file" "$remote:$temporary_file"
+            "$apk_file" "$remote:$temporary_apk"
+          scp -i "$key_file" -P "$VPS_PORT" \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$known_hosts_file" \
+            "$manifest" "$remote:$temporary_manifest"
           ssh "${ssh_args[@]}" "$remote" \
-            "test -s '$temporary_file' && mv -f '$temporary_file' '$release_file'"
+            "test -s '$temporary_apk' && test -s '$temporary_manifest' && mv -f '$temporary_apk' '$release_file' && mv -f '$temporary_manifest' '$manifest_file'"
 
           local_sha="$(sha256sum "$apk_file" | awk '{print $1}')"
           remote_sha="$(ssh "${ssh_args[@]}" "$remote" \
@@ -174,6 +230,16 @@ jobs:
             echo "::error::The deployed APK checksum does not match the build artifact"
             exit 1
           fi
+          local_manifest_sha="$(sha256sum "$manifest" | awk '{print $1}')"
+          remote_manifest_sha="$(ssh "${ssh_args[@]}" "$remote" \
+            "sha256sum '$manifest_file'")"
+          remote_manifest_sha="${remote_manifest_sha%% *}"
+          if [[ "$local_manifest_sha" != "$remote_manifest_sha" ]]; then
+            echo "::error::The deployed manifest checksum does not match the build artifact"
+            exit 1
+          fi
 
           curl --location --fail --silent --show-error --head --retry 5 --retry-delay 3 \
             "https://updates.kirux.eu/kirux/releases/Kirux-Android.apk"
+          curl --location --fail --silent --show-error --head --retry 5 --retry-delay 3 \
+            "https://updates.kirux.eu/kirux/releases/latest.json"

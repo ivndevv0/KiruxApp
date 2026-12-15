@@ -529,12 +529,6 @@ class _LoginScreenState extends State<LoginScreen>
                     decoration: BoxDecoration(
                       color: const Color(0xFF00C853).withValues(alpha: 0.15),
                       shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF00C853).withValues(alpha: 0.2),
-                          blurRadius: 8,
-                        ),
-                      ],
                     ),
                     child: const AdaptiveIcon(Icons.shield_rounded,
                         color: Color(0xFF00C853), size: 24),
@@ -765,64 +759,49 @@ class _LoginScreenState extends State<LoginScreen>
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => FocusScope.of(context).unfocus(),
-        child: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: BoxDecoration(
-            color: colors.bg,
-            gradient: LinearGradient(
-              colors: [colors.bg, colors.surface],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-          ),
+        child: ColoredBox(
+          color: colors.bg,
           child: SafeArea(
             child: FadeTransition(
               opacity: _fadeAnim,
               child: Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  child: Form(
-                    key: _formKey,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    child: AutofillGroup(
-                      child: Column(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 20),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: Form(
+                      key: _formKey,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      child: AutofillGroup(
+                        child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Semantics(
                             label: 'Kirux',
-                            child: Container(
-                              width: 80,
-                              height: 80,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(24),
-                                boxShadow: colors.glowShadow,
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(24),
-                                child: Image.asset(
-                                  'assets/images/favicon.png',
-                                  width: 80,
-                                  height: 80,
-                                  fit: BoxFit.cover,
-                                ),
+                            child: ClipOval(
+                              child: Image.asset(
+                                'assets/images/favicon.png',
+                                width: 62,
+                                height: 62,
+                                fit: BoxFit.cover,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 12),
                           Text('KIRUX',
                               style: TextStyle(
-                                  fontSize: 36,
+                                  fontSize: 30,
                                   fontWeight: FontWeight.w900,
                                   color: colors.text,
-                                  letterSpacing: 10)),
+                                  letterSpacing: 7)),
                           const SizedBox(height: 6),
                           Text('¡Bienvenido a kirux!',
                               style: TextStyle(
                                   color: colors.subtext,
-                                  fontSize: 15,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 40),
+                          const SizedBox(height: 28),
                           AnimatedSize(
                             duration: const Duration(milliseconds: 250),
                             alignment: Alignment.topCenter,
@@ -865,6 +844,7 @@ class _LoginScreenState extends State<LoginScreen>
                                                       fontWeight:
                                                           FontWeight.w500))),
                                         ]),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -892,7 +872,7 @@ class _LoginScreenState extends State<LoginScreen>
                               return null;
                             },
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 10),
                           _InputField(
                             controller: _passwordCtrl,
                             focusNode: _passwordFocus,
@@ -944,7 +924,7 @@ class _LoginScreenState extends State<LoginScreen>
                           const SizedBox(height: 14),
                           SizedBox(
                             width: double.infinity,
-                            height: 52,
+                            height: 44,
                             child: ElevatedButton(
                               onPressed: _isLoading ? null : _login,
                               style: ElevatedButton.styleFrom(
@@ -954,7 +934,7 @@ class _LoginScreenState extends State<LoginScreen>
                                     colors.primary.withValues(alpha: 0.4),
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16)),
+                                    borderRadius: BorderRadius.circular(12)),
                               ),
                               child: _isLoading
                                   ? const SizedBox(
@@ -978,7 +958,7 @@ class _LoginScreenState extends State<LoginScreen>
                                     ),
                             ),
                           ),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 14),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -1012,7 +992,7 @@ class _LoginScreenState extends State<LoginScreen>
                               ),
                             ],
                           ),
-                          const SizedBox(height: 40),
+                          const SizedBox(height: 24),
                         ],
                       ),
                     ),
@@ -1083,29 +1063,29 @@ class _InputField extends StatelessWidget {
         prefixIcon: AdaptiveIcon(icon, color: colors.subtext, size: 22),
         suffixIcon: suffix,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         errorStyle: const TextStyle(
             color: Color(0xFFFF6B6B),
             fontSize: 12,
             fontWeight: FontWeight.w600),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: colors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: colors.primary),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: Color(0xFFFF6B6B)),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: Color(0xFFFF6B6B), width: 1.5),
         ),
       ),

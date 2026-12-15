@@ -145,6 +145,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => CreateGroupSheet(
         colors: colors,
@@ -708,13 +709,7 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
                                                         horizontal: 6,
                                                         vertical: 2),
                                                 decoration: BoxDecoration(
-                                                  gradient:
-                                                      const LinearGradient(
-                                                    colors: [
-                                                      Color(0xFFFF5722),
-                                                      Color(0xFFFF9800)
-                                                    ],
-                                                  ),
+                                                  color: const Color(0xFFE87520),
                                                   borderRadius:
                                                       BorderRadius.circular(10),
                                                 ),
@@ -984,15 +979,6 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
                     ? colors.primary
                     : colors.border.withValues(alpha: 0.6),
               ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: colors.primary.withValues(alpha: 0.24),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
-                  : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -1030,15 +1016,8 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
               width: 88,
               height: 88,
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  colors: [
-                    colors.primary.withValues(alpha: 0.15),
-                    colors.primary.withValues(alpha: 0.1)
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: colors.card,
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: colors.border.withValues(alpha: 0.6)),
               ),
               child:

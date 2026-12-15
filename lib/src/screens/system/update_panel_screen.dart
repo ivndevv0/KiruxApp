@@ -194,9 +194,8 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: cardColor,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: borderColor),
-                boxShadow: colors.cardShadow,
               ),
               child: Row(
                 children: [
@@ -205,13 +204,6 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
                     height: 48,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: colors.primary.withValues(alpha: 0.25),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(14),
@@ -252,19 +244,16 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF00C853).withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                          color:
-                              const Color(0xFF00C853).withValues(alpha: 0.3)),
+                      color: colors.inputBg,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: colors.border),
                     ),
-                    child: const Text(
-                      'ACTIVA',
+                    child: Text(
+                      'INSTALADA',
                       style: TextStyle(
-                        color: Color(0xFF00C853),
-                        fontWeight: FontWeight.w800,
-                        fontSize: 11,
-                        letterSpacing: 0.8,
+                        color: subColor,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 10,
                       ),
                     ),
                   ),
@@ -273,89 +262,6 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
             ),
             const SizedBox(height: 20),
             _buildUpdateStatusCard(colors),
-            const SizedBox(height: 20),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                    color: const Color(0xFF5865F2).withValues(alpha: 0.25)),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF5865F2).withValues(alpha: 0.06),
-                    blurRadius: 20,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Color(0xFF5865F2), Color(0xFF4752C4)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const AdaptiveIcon(Icons.discord,
-                            color: Colors.white, size: 20),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Comunidad y Noticias',
-                              style: TextStyle(
-                                  color: textColor,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15),
-                            ),
-                            Text(
-                              'Entérate de anuncios y eventos en Discord',
-                              style: TextStyle(color: subColor, fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 44,
-                    child: ElevatedButton.icon(
-                      onPressed: () async {
-                        await UrlHelper.launchDiscord();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF5865F2),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
-                      ),
-                      icon: const AdaptiveIcon(Icons.open_in_new_rounded, size: 17),
-                      label: const Text(
-                        'Unirse al Discord Oficial',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 13),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),
@@ -366,6 +272,8 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
     final cardColor = colors.card;
     final textColor = colors.text;
     final subColor = colors.subtext;
+    final publishedApkUrl =
+        UpdateService.normalizeApkUrl(_updateInfo?.apkUrl);
 
     if (_checking) {
       return Container(
@@ -373,9 +281,8 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
         padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
         decoration: BoxDecoration(
           color: cardColor,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: colors.border),
-          boxShadow: colors.cardShadow,
         ),
         child: Column(
           children: [
@@ -409,13 +316,13 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: cardColor,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Colors.orange.withValues(alpha: 0.4)),
-          boxShadow: colors.cardShadow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: colors.border),
         ),
         child: Column(
           children: [
-            const AdaptiveIcon(Icons.cloud_off_rounded, color: Colors.orange, size: 38),
+            AdaptiveIcon(Icons.cloud_off_rounded,
+                color: colors.subtext, size: 32),
             const SizedBox(height: 12),
             Text(
               'No se pudo comprobar',
@@ -452,17 +359,9 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
         width: double.infinity,
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: colors.primary.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-              color: colors.primary.withValues(alpha: 0.35), width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: colors.primary.withValues(alpha: 0.12),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          color: cardColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: colors.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -470,41 +369,26 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
-                    gradient: colors.primaryGradient,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.primary.withValues(alpha: 0.35),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
+                    color: colors.inputBg,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: AdaptiveIcon(Icons.rocket_launch_rounded,
-                      color: colors.onPrimary, size: 22),
+                      color: colors.primary, size: 22),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          '¡NUEVA ACTUALIZACIÓN!',
-                          style: TextStyle(
-                            color: colors.primary,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 11,
-                            letterSpacing: 0.6,
-                          ),
+                      Text(
+                        'Actualización disponible',
+                        style: TextStyle(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -512,8 +396,8 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
                         'Kirux v${info.version} (Build ${info.versionCode})',
                         style: TextStyle(
                             color: textColor,
-                            fontWeight: FontWeight.w900,
-                            fontSize: 17),
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16),
                       ),
                     ],
                   ),
@@ -535,9 +419,8 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: colors.inputBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border:
-                      Border.all(color: colors.border.withValues(alpha: 0.5)),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: colors.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -598,38 +481,61 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: cardColor,
-        borderRadius: BorderRadius.circular(24),
-        border:
-            Border.all(color: const Color(0xFF00C853).withValues(alpha: 0.3)),
-        boxShadow: colors.cardShadow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            padding: const EdgeInsets.all(14),
+            width: 42,
+            height: 42,
             decoration: BoxDecoration(
-              color: const Color(0xFF00C853).withValues(alpha: 0.15),
-              shape: BoxShape.circle,
+              color: colors.inputBg,
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: const AdaptiveIcon(
+            child: AdaptiveIcon(
               Icons.verified_rounded,
-              color: Color(0xFF00C853),
-              size: 38,
+              color: colors.primary,
+              size: 24,
             ),
           ),
           const SizedBox(height: 14),
           Text(
-            '¡Kirux está actualizado!',
+            'Kirux está actualizado',
             style: TextStyle(
-                color: textColor, fontWeight: FontWeight.w900, fontSize: 18),
+                color: textColor, fontWeight: FontWeight.w800, fontSize: 17),
           ),
           const SizedBox(height: 6),
           Text(
             'Tienes la versión más reciente instalada (v$_currentVersion Build $_currentBuild). Todo está al día.',
-            textAlign: TextAlign.center,
+            textAlign: TextAlign.start,
             style: TextStyle(color: subColor, fontSize: 13, height: 1.4),
           ),
+          if (publishedApkUrl != null &&
+              _updateInfo != null &&
+              _updateInfo!.versionCode > 0) ...[
+            const SizedBox(height: 14),
+            Text(
+              'APK publicada: v${_updateInfo!.version} (build ${_updateInfo!.versionCode}).',
+              textAlign: TextAlign.start,
+              style: TextStyle(
+                color: textColor,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: () => UrlHelper.openUrl(publishedApkUrl),
+              icon: const AdaptiveIcon(Icons.download_rounded, size: 18),
+              label: Text('Descargar APK v${_updateInfo!.version}'),
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
           OutlinedButton.icon(
             onPressed: _checking ? null : _checkForUpdates,

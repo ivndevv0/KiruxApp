@@ -1360,18 +1360,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             borderRadius: BorderRadius.circular(18),
                             border: Border.all(
                               color: isSelected
-                                  ? const Color(0xFF00E676)
+                                  ? parentColors.primary
                                   : parentColors.border,
-                              width: isSelected ? 2.5 : 1,
+                              width: isSelected ? 1.5 : 1,
                             ),
-                            boxShadow: isSelected
-                                ? [
-                                    BoxShadow(
-                                        color: const Color(0xFF00E676)
-                                            .withValues(alpha: 0.3),
-                                        blurRadius: 12)
-                                  ]
-                                : null,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1380,7 +1372,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                 height: 26,
                                 decoration: BoxDecoration(
                                   color: t.appBarBg,
-                                  gradient: t.appBarGradient,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 padding:
@@ -1391,8 +1382,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                         radius: 5, backgroundColor: t.primary),
                                     const Spacer(),
                                     if (isSelected)
-                                      const AdaptiveIcon(Icons.check_circle_rounded,
-                                          color: Color(0xFF00E676), size: 14),
+                                      AdaptiveIcon(Icons.check_circle_rounded,
+                                          color: parentColors.primary, size: 14),
                                   ],
                                 ),
                               ),
@@ -1421,7 +1412,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                       horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
                                     color: t.bubbleMine,
-                                    gradient: t.bubbleMineGradient,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text('¡Genial!',
@@ -1439,7 +1429,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                   color: isSelected
-                                      ? const Color(0xFF00E676)
+                                      ? parentColors.primary
                                       : Colors.white,
                                 ),
                               ),
@@ -1738,10 +1728,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       appBar: AppBar(
         toolbarHeight: 60,
         centerTitle: false,
-        flexibleSpace: theme.appBarGradient != null
-            ? Container(
-                decoration: BoxDecoration(gradient: theme.appBarGradient))
-            : null,
         backgroundColor: theme.appBarBg,
         elevation: 1,
         shadowColor: Colors.black26,
@@ -1838,12 +1824,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          Color(0xFFFF5722),
-                                          Color(0xFFFF9800)
-                                        ],
-                                      ),
+                                      color: const Color(0xFFE87520),
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     child: Row(
@@ -3011,9 +2992,6 @@ class _MessageBubble extends StatelessWidget {
                         color: isPureSticker
                             ? Colors.transparent
                             : (isMine ? theme.bubbleMine : theme.bubbleOther),
-                        gradient: isPureSticker
-                            ? null
-                            : (isMine ? theme.bubbleMineGradient : null),
                         borderRadius: borderRadius,
                         boxShadow: isPureSticker
                             ? null
@@ -4085,12 +4063,12 @@ class CreateGroupSheetState extends State<CreateGroupSheet> {
 
     return Container(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.96,
+        maxHeight: MediaQuery.sizeOf(context).height * 0.9,
       ),
       padding: EdgeInsets.fromLTRB(18, 12, 18, 18 + bottomInset),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         border: Border.all(color: colors.border.withValues(alpha: 0.3)),
       ),
       child: Column(
@@ -4551,7 +4529,7 @@ class NewDmSheetState extends State<NewDmSheet> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  gradient: colors.primaryGradient,
+                  color: colors.primary,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: AdaptiveIcon(Icons.person_add_alt_1_rounded,

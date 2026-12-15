@@ -19,7 +19,7 @@ class _FeatureTourScreenState extends State<FeatureTourScreen> {
       icon: Icons.dynamic_feed_rounded,
       title: 'Tu feed',
       description:
-          'Descubre publicaciones, fotos, vídeos y encuestas. Cambia entre Para ti, Siguiendo, Recientes y Populares.',
+          'Descubre publicaciones, fotos, vídeos y encuestas. Cambia entre Para ti, Siguiendo, Anónimos y Populares.',
       detail: 'Inicio',
     ),
     _FeatureTourStep(
@@ -77,116 +77,88 @@ class _FeatureTourScreenState extends State<FeatureTourScreen> {
     final isLast = _page == _steps.length - 1;
     return Scaffold(
       backgroundColor: colors.bg,
-      body: Stack(
-        children: [
-          Positioned(
-            top: -90,
-            right: -85,
-            child: _glow(colors.primary.withValues(alpha: 0.18), 270),
-          ),
-          Positioned(
-            bottom: 35,
-            left: -120,
-            child: _glow(colors.primary.withValues(alpha: 0.1), 260),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
-              child: Column(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          child: Column(
+            children: [
+              Row(
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: colors.primary,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.primary.withValues(alpha: 0.28),
-                              blurRadius: 16,
-                            ),
-                          ],
-                        ),
-                        child: AdaptiveIcon(Icons.auto_awesome_rounded,
-                            color: colors.onPrimary, size: 21),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text('Tu primer recorrido por Kirux',
-                            style: TextStyle(
-                                color: colors.text,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800)),
-                      ),
-                      TextButton(
-                        onPressed: _finish,
-                        child: Text('Omitir',
-                            style: TextStyle(
-                                color: colors.subtext,
-                                fontWeight: FontWeight.w700)),
-                      ),
-                    ],
+                  ClipOval(
+                    child: Image.asset(
+                      'assets/images/favicon.png',
+                      width: 32,
+                      height: 32,
+                      fit: BoxFit.cover,
+                    ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(width: 10),
                   Expanded(
-                    child: PageView.builder(
-                      controller: _pageController,
-                      itemCount: _steps.length,
-                      onPageChanged: (value) => setState(() => _page = value),
-                      itemBuilder: (context, index) =>
-                          _buildStep(colors, _steps[index], index),
-                    ),
+                    child: Text('Tu primer recorrido por Kirux',
+                        style: TextStyle(
+                            color: colors.text,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700)),
                   ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: List.generate(
-                      _steps.length,
-                      (index) => Expanded(
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          height: 5,
-                          margin: EdgeInsets.only(
-                              right: index == _steps.length - 1 ? 0 : 7),
-                          decoration: BoxDecoration(
-                            color:
-                                index <= _page ? colors.primary : colors.border,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                      ),
-                    ),
+                  TextButton(
+                    onPressed: _finish,
+                    child: Text('Omitir',
+                        style: TextStyle(
+                            color: colors.subtext,
+                            fontWeight: FontWeight.w600)),
                   ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 54,
-                    child: FilledButton.icon(
-                      onPressed: _next,
-                      icon: AdaptiveIcon(isLast
-                          ? Icons.check_rounded
-                          : Icons.arrow_forward_rounded),
-                      label:
-                          Text(isLast ? 'Empezar a usar Kirux' : 'Siguiente'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: colors.primary,
-                        foregroundColor: colors.onPrimary,
-                        textStyle: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w800),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text('Paso ${_page + 1} de ${_steps.length}',
-                      style: TextStyle(color: colors.subtext, fontSize: 12)),
                 ],
               ),
-            ),
+              const SizedBox(height: 10),
+              Expanded(
+                child: PageView.builder(
+                  controller: _pageController,
+                  itemCount: _steps.length,
+                  onPageChanged: (value) => setState(() => _page = value),
+                  itemBuilder: (context, index) =>
+                      _buildStep(colors, _steps[index], index),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: List.generate(
+                  _steps.length,
+                  (index) => Expanded(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      height: 3,
+                      margin: EdgeInsets.only(
+                          right: index == _steps.length - 1 ? 0 : 6),
+                      color: index <= _page ? colors.primary : colors.border,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: FilledButton.icon(
+                  onPressed: _next,
+                  icon: AdaptiveIcon(
+                      isLast ? Icons.check_rounded : Icons.arrow_forward_rounded),
+                  label: Text(isLast ? 'Empezar a usar Kirux' : 'Siguiente'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    textStyle: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w700),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text('Paso ${_page + 1} de ${_steps.length}',
+                  style: TextStyle(color: colors.subtext, fontSize: 12)),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -198,102 +170,63 @@ class _FeatureTourScreenState extends State<FeatureTourScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const SizedBox(height: 14),
           Container(
-            width: 178,
-            height: 178,
+            width: 76,
+            height: 76,
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [
-                  colors.primary.withValues(alpha: 0.26),
-                  colors.primary.withValues(alpha: 0.04),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              border: Border.all(
-                  color: colors.primary.withValues(alpha: 0.32), width: 1.5),
-              boxShadow: [
-                BoxShadow(
-                  color: colors.primary.withValues(alpha: 0.12),
-                  blurRadius: 32,
-                  spreadRadius: 3,
-                ),
-              ],
+              color: colors.card,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: colors.border),
             ),
-            child: Center(
-              child: Container(
-                width: 112,
-                height: 112,
-                decoration: BoxDecoration(
+            child: AdaptiveIcon(step.icon, size: 34, color: colors.primary),
+          ),
+          const SizedBox(height: 22),
+          Text(step.detail.toUpperCase(),
+              textAlign: TextAlign.center,
+              style: TextStyle(
                   color: colors.primary,
-                  borderRadius: BorderRadius.circular(34),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.primary.withValues(alpha: 0.34),
-                      blurRadius: 26,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: AdaptiveIcon(step.icon, size: 58, color: colors.onPrimary),
-              ),
-            ),
-          ),
-          const SizedBox(height: 28),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.13),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(step.detail.toUpperCase(),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 11,
-                    letterSpacing: 0.8)),
-          ),
-          const SizedBox(height: 14),
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                  letterSpacing: 0.6)),
+          const SizedBox(height: 10),
           Text(step.title,
               textAlign: TextAlign.center,
               style: TextStyle(
                   color: colors.text,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.5)),
-          const SizedBox(height: 10),
+                  fontSize: 27,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3)),
+          const SizedBox(height: 8),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 390),
             child: Text(step.description,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     color: colors.subtext,
-                    fontSize: 16,
-                    height: 1.55,
-                    fontWeight: FontWeight.w500)),
+                    fontSize: 14,
+                    height: 1.45,
+                    fontWeight: FontWeight.w400)),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 18),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: colors.card,
               border: Border.all(color: colors.border),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AdaptiveIcon(Icons.touch_app_rounded, color: colors.primary, size: 18),
+                AdaptiveIcon(Icons.touch_app_rounded,
+                    color: colors.primary, size: 17),
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(_quickHint(index),
                       style: TextStyle(
                           color: colors.text,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600)),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500)),
                 ),
               ],
             ),
@@ -318,14 +251,6 @@ class _FeatureTourScreenState extends State<FeatureTourScreen> {
     }
   }
 
-  Widget _glow(Color color, double size) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: [BoxShadow(color: color, blurRadius: size / 2)],
-        ),
-      );
 }
 
 class _FeatureTourStep {

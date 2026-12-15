@@ -231,9 +231,10 @@ class _CommentsSheetState extends State<CommentsSheet> {
       await _load(showSpinner: false);
     } catch (e) {
       if (mounted) {
+        final message = e.toString().replaceFirst('Exception: ', '');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error enviando comentario: $e'),
+            content: Text('Error enviando comentario: $message'),
             behavior: SnackBarBehavior.floating,
             backgroundColor: AppTheme.errorColor,
           ),

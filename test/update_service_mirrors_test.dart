@@ -108,6 +108,49 @@ void main() {
     );
   });
 
+  test('conserva la versión publicada aunque ya esté instalada', () {
+    final update = UpdateModel.upToDate(
+      currentVersion: '0.5.19',
+      currentBuild: 6301,
+      publishedVersion: '0.5.19',
+      publishedBuild: 6301,
+      apkUrl: 'https://updates.kirux.eu/releases/Kirux-Android.apk',
+    );
+
+    expect(update.updateAvailable, isFalse);
+    expect(update.version, '0.5.19');
+    expect(update.versionCode, 6301);
+    expect(update.apkUrl, 'https://updates.kirux.eu/releases/Kirux-Android.apk');
+  });
+
+  test('lee versión y checksum del manifiesto estático publicado', () {
+    final checksum = List.filled(64, 'a').join();
+    final update = UpdateModel.fromJson(
+      {
+        'publishedAt': '2026-12-15T12:00:00Z',
+        'android': {
+          'version': '0.5.19',
+          'versionCode': 6302,
+          'apkUrl':
+              'https://updates.kirux.eu/kirux/releases/Kirux-Android.apk',
+          'apkName': 'Kirux-Android.apk',
+          'fileSize': 12345,
+          'sha256': checksum,
+          'changelog': ['Interfaz simplificada.'],
+        },
+      },
+      currentVersion: '0.5.19',
+      currentBuild: 6301,
+    );
+
+    expect(update.updateAvailable, isTrue);
+    expect(update.versionCode, 6302);
+    expect(update.apkUrl,
+        'https://updates.kirux.eu/kirux/releases/Kirux-Android.apk');
+    expect(update.fileSize, 12345);
+    expect(update.sha256, checksum);
+  });
+
   test('rechaza URLs HTTP aunque vengan del manifiesto', () {
     expect(
       UpdateService.normalizeApkUrl('http://evil.example/app.apk'),

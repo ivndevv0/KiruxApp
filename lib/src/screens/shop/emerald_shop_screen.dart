@@ -3,6 +3,7 @@ import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 
 import '../../services/api/emeralds_api.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/url_helper.dart';
 import 'kirux_news_screen.dart';
 
 class EmeraldShopScreen extends StatefulWidget {
@@ -199,11 +200,6 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
     return Color(int.parse(text.substring(1), radix: 16) | 0xFF000000);
   }
 
-  void _showAdRewardStatus() => _message(
-        'Las recompensas por anuncios están desactivadas hasta que el backend '
-        'valide la notificación firmada del proveedor.',
-      );
-
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
@@ -308,21 +304,17 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
         margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [colors.primary.withValues(alpha: 0.22), colors.card],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          border: Border.all(color: colors.primary.withValues(alpha: 0.48)),
-          borderRadius: BorderRadius.circular(22),
+          color: colors.card,
+          border: Border.all(color: colors.border),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Row(children: [
           Container(
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(17),
+              color: colors.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: AdaptiveIcon(Icons.diamond_rounded, color: colors.primary, size: 29),
           ),
@@ -339,17 +331,6 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                       fontSize: 21,
                       fontWeight: FontWeight.w900)),
             ]),
-          ),
-          OutlinedButton(
-            onPressed: _showAdRewardStatus,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: colors.primary,
-              side: BorderSide(color: colors.primary.withValues(alpha: 0.65)),
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
-            ),
-            child: const Text('Anuncios',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
           ),
         ]),
       );
@@ -501,6 +482,17 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
   Widget _catalogItem(Map<String, dynamic> item, AppColors colors) {
     final id = item['id']?.toString() ?? '';
     final category = item['category']?.toString() ?? '';
+    final metadata = _map(item['metadata']);
+    final rawImageUrl = (item['imageUrl'] ??
+            item['image_url'] ??
+            item['image'] ??
+            metadata['imageUrl'] ??
+            metadata['image_url'])
+        ?.toString()
+        .trim() ??
+        '';
+    final imageUrl =
+        rawImageUrl.isEmpty ? '' : UrlHelper.fixMediaUrl(rawImageUrl);
     final owned = _ownedIds.contains(id);
     final isSubscription = category == 'subscription';
     final busy = _busyItem == id;
@@ -518,7 +510,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
         break;
       case 'effect':
       case 'efecto':
-        icon = Icons.auto_awesome_rounded;
+        icon = Icons.bolt_rounded;
         break;
       case 'font':
       case 'fuente':
@@ -539,61 +531,35 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
       clipBehavior: Clip.antiAlias,
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [colors.cardElevated, colors.card],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.3)),
+        color: colors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
             flex: 5,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          colors.primary.withValues(alpha: 0.24),
-                          colors.surface.withValues(alpha: 0.86),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+            child: Container(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.border),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: imageUrl.isEmpty
+                  ? Center(
+                      child: AdaptiveIcon(icon,
+                          color: colors.subtext, size: 34),
+                    )
+                  : Image.network(
+                      imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Center(
+                        child: AdaptiveIcon(icon,
+                            color: colors.subtext, size: 34),
                       ),
-                      borderRadius: BorderRadius.circular(15),
                     ),
-                  ),
-                ),
-                Positioned(
-                  right: 12,
-                  top: 10,
-                  child: AdaptiveIcon(Icons.auto_awesome_rounded,
-                      size: 15, color: colors.primary.withValues(alpha: 0.72)),
-                ),
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: colors.card.withValues(alpha: 0.8),
-                    borderRadius: BorderRadius.circular(19),
-                    border: Border.all(
-                        color: colors.primary.withValues(alpha: 0.55)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.primary.withValues(alpha: 0.13),
-                        blurRadius: 18,
-                      ),
-                    ],
-                  ),
-                  child: AdaptiveIcon(icon, color: colors.primary, size: 30),
-                ),
-              ],
             ),
           ),
           const SizedBox(height: 9),
@@ -758,6 +724,8 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
         frameMeta['colors'] is List ? (frameMeta['colors'] as List) : const [];
     final frameColor = _hexColor(
         frameColors.isNotEmpty ? frameColors.first : null, colors.primary);
+    final previewTextColor =
+        previewA.computeLuminance() > 0.55 ? Colors.black : Colors.white;
     final fontFamily = _map(font?['metadata'])['fontFamily']?.toString();
     final stickers = _maps(_draft['stickers']);
     return [
@@ -785,11 +753,13 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
               child: Stack(children: [
                 Positioned.fill(
                     child: DecoratedBox(
-                        decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                                colors: [previewA, previewB],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight)))),
+                        decoration: BoxDecoration(color: previewA))),
+                Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: 6,
+                    child: ColoredBox(color: previewB)),
                 Positioned(
                     left: 18,
                     bottom: 17,
@@ -799,14 +769,11 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                           height: 66,
                           decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              border: Border.all(color: frameColor, width: 4),
-                              boxShadow: [
-                                BoxShadow(
-                                    color: frameColor.withValues(alpha: .45),
-                                    blurRadius: 15)
-                              ]),
-                          child: const CircleAvatar(
-                              child: AdaptiveIcon(Icons.person_rounded, size: 34))),
+                              border: Border.all(color: frameColor, width: 3)),
+                          child: CircleAvatar(
+                              backgroundColor: colors.surface,
+                              child: AdaptiveIcon(Icons.person_rounded,
+                                  color: colors.subtext, size: 34))),
                       const SizedBox(width: 12),
                       Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -814,13 +781,13 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                             Text('Tu nombre',
                                 style: TextStyle(
                                     fontFamily: fontFamily,
-                                    color: Colors.white,
+                                    color: previewTextColor,
                                     fontSize: 19,
                                     fontWeight: FontWeight.w900)),
                             Text('Tu descripción',
                                 style: TextStyle(
                                     fontFamily: fontFamily,
-                                    color: Colors.white.withValues(alpha: .82),
+                                    color: previewTextColor.withValues(alpha: .75),
                                     fontSize: 13)),
                           ]),
                     ])),
@@ -828,9 +795,8 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                   Positioned(
                       right: 16,
                       top: 14,
-                      child: AdaptiveIcon(Icons.auto_awesome_rounded,
-                          size: 29,
-                          color: colors.onPrimary.withValues(alpha: .95))),
+                      child: AdaptiveIcon(Icons.bolt_rounded,
+                          size: 24, color: previewTextColor)),
                 for (final sticker in stickers)
                   Positioned(
                     left: ((sticker['x'] as num?)?.toDouble() ?? .5) *
@@ -848,9 +814,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                                 3.1415926535 /
                                 180),
                         child: Text(_stickerEmoji(sticker['itemId']),
-                            style: const TextStyle(fontSize: 30, shadows: [
-                              Shadow(color: Colors.black45, blurRadius: 8)
-                            ])),
+                            style: const TextStyle(fontSize: 30)),
                       ),
                     ),
                   ),
@@ -861,11 +825,12 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: .38),
-                            borderRadius: BorderRadius.circular(99)),
-                        child: const Text('Arrastra tus pegatinas',
+                            color: colors.card,
+                            border: Border.all(color: colors.border),
+                            borderRadius: BorderRadius.circular(10)),
+                        child: Text('Arrastra tus pegatinas',
                             style: TextStyle(
-                                color: Colors.white,
+                                color: colors.text,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800)))),
               ]),
@@ -917,7 +882,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
     final item = _findItem(id);
     return _map(item?['metadata'])['emoji']?.toString() ??
         item?['icon']?.toString() ??
-        '✨';
+        '•';
   }
 
   Widget _slotPicker(
@@ -948,7 +913,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
             ...items.map((item) {
               final selected = _draft[field] == item['id'];
               return ChoiceChip(
-                avatar: Text(item['icon']?.toString() ?? '✦',
+                avatar: Text(item['icon']?.toString() ?? '•',
                     style: const TextStyle(fontSize: 14)),
                 label: Text(item['name']?.toString() ?? ''),
                 selected: selected,
@@ -989,7 +954,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                 final selected = _maps(_draft['stickers'])
                     .any((s) => s['itemId'] == item['id']);
                 return FilterChip(
-                  avatar: Text(item['icon']?.toString() ?? '✨'),
+                  avatar: Text(item['icon']?.toString() ?? '•'),
                   label: Text(item['name']?.toString() ?? ''),
                   selected: selected,
                   onSelected: (_) => _toggleSticker(item),
