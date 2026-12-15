@@ -15,6 +15,7 @@ import 'tabs/admin_badges_tab.dart';
 import 'tabs/admin_logs_tab.dart';
 import 'tabs/admin_config_tab.dart';
 import 'tabs/admin_anonymous_tab.dart';
+import 'admin_theme.dart';
 
 const _bg = Color(0xFF050706);
 const _surface = Color(0xFF0D1411);
