@@ -409,7 +409,6 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                                     ],
                                   ),
                                 ),
-                              ),
 
                               if (isSwitching) ...[
                                 SizedBox(
