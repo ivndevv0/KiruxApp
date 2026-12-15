@@ -1,8 +1,6 @@
 name: Kirux Windows Installer
 
 on:
-  push:
-    branches: [codex/kirux-ios]
   workflow_dispatch:
 
 permissions:
