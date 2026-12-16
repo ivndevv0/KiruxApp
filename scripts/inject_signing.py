@@ -11,9 +11,9 @@ text = path.read_text()
 
 if "signingConfigs {" not in text:
     ka = props.get("keyAlias", "kirux")
-    kp = props.get("keyPassword", "")
+    kp = props.get("keyPassword", "kiruxPass123")
     sf = props.get("storeFile", "../keystore.jks")
-    sp = props.get("storePassword", "")
+    sp = props.get("storePassword", "kiruxPass123")
     injection = (
         "android {\n"
         "    signingConfigs {\n"

@@ -78,7 +78,7 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/keystore.jks
-          { echo "storePassword=kiruxStorePass123"; echo "keyPassword=kiruxKeyPass123"; echo "keyAlias=kirux"; echo "storeFile=../keystore.jks"; } > android/key.properties
+          { echo "storePassword=kiruxPass123"; echo "keyPassword=kiruxPass123"; echo "keyAlias=kirux"; echo "storeFile=../keystore.jks"; } > android/key.properties
 
       - name: Inject release signing
         run: python3 scripts/inject_signing.py
