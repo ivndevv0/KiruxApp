@@ -22,6 +22,7 @@ import '../../screens/profile/profile_screen.dart';
 import '../../screens/search/search_screen.dart';
 import '../../screens/community/community_detail_screen.dart';
 import '../../screens/home/post_thread_screen.dart';
+import '../../screens/chat/krix_chat_screen.dart';
 import '../../models/community/community_model.dart';
 import '../common/image_viewer.dart';
 import '../sheets/report_sheet.dart';
@@ -1441,6 +1442,25 @@ class _PostCardState extends State<PostCard>
                             label: AppTheme.formatCount(post.viewCount),
                             tooltip: 'Visualizaciones',
                             onTap: () {},
+                          ),
+                          _ActionBtn(
+                            icon: Icons.smart_toy_outlined,
+                            activeIcon: Icons.smart_toy_rounded,
+                            color: subColor,
+                            activeColor: colors.primary,
+                            label: '',
+                            tooltip: 'Explicar con Krix',
+                            onTap: () {
+                              final postText = post.content ?? '';
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => KrixChatScreen(
+                                    initialPrompt:
+                                        'Explica este post de Kirux: $postText',
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                           _ActionBtn(
                             icon: Icons.share_outlined,

@@ -16,6 +16,7 @@ import '../../screens/shop/emerald_shop_screen.dart';
 import '../../screens/suggestions/suggestions_screen.dart';
 import '../../screens/system/help_center_screen.dart';
 import '../../screens/system/legal_screen.dart';
+import '../../screens/chat/krix_chat_screen.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/theme/theme_provider.dart';
 import '../../theme/app_theme.dart';
@@ -297,6 +298,20 @@ class KiruxDrawer extends StatelessWidget {
                               context,
                               MaterialPageRoute(
                                 builder: (_) => const SuggestionsScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        _DrawerItem(
+                          icon: Icons.smart_toy_outlined,
+                          label: 'Krix (IA de Kirux)',
+                          badgeText: 'Nuevo',
+                          onTap: () {
+                            Navigator.pop(context);
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const KrixChatScreen(),
                               ),
                             );
                           },
