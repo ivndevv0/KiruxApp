@@ -169,4 +169,3 @@ class _Msg {
   final bool isUser;
   _Msg({required this.text, required this.isUser});
 }
-PY

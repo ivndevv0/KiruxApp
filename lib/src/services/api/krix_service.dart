@@ -20,4 +20,3 @@ class KrixService {
     return (data['reply'] ?? '').toString();
   }
 }
-PY

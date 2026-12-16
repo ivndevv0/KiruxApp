@@ -1312,6 +1312,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ),
                         ),
                       ),
+                      ),
                     ],
                   ),
                   if (isOwn ||
