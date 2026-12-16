@@ -188,73 +188,6 @@ class _BadgesScreenState extends State<BadgesScreen> {
   }
 
   Future<void> _equip(BadgeModel badge) async {
-    final colors = AppColors.of(context);
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Vista previa del perfil'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Así se verá «${badge.name}» junto a tu nombre:',
-                textAlign: TextAlign.center),
-            const SizedBox(height: 18),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: colors.cardElevated,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: colors.border),
-              ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                      backgroundColor: colors.primary.withValues(alpha: .18),
-                      child: AdaptiveIcon(Icons.person_rounded, color: colors.primary)),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                      child: Text('Tu perfil',
-                          style: TextStyle(fontWeight: FontWeight.w800))),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: .65, end: 1),
-                    duration: const Duration(milliseconds: 380),
-                    curve: Curves.easeOutBack,
-                    builder: (_, scale, child) =>
-                        Transform.scale(scale: scale, child: child),
-                    child: BadgeIcon(
-                      badgeId: badge.id,
-                      badgeName: badge.name,
-                      iconUrl: badge.iconUrl,
-                      iconText: badge.iconEmoji,
-                      iconData: badge.icon,
-                      accentColor: badge.rarityColor,
-                      size: 18,
-                      simple: true,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(badge.rarityLabel,
-                style: TextStyle(
-                    color: badge.rarityColor,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: .6)),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancelar')),
-          FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Equipar')),
-        ],
-      ),
-    );
-    if (accepted != true) return;
     final success = await ApiService.equipBadge(badge.id);
     if (!mounted) return;
     if (!success) {
@@ -787,10 +720,9 @@ class _BadgeCard extends StatelessWidget {
                     icon: AdaptiveIcon(
                         equipped
                             ? Icons.check_circle_rounded
-                            : Icons.visibility_rounded,
+                            : Icons.add_circle_outline_rounded,
                         size: 16),
-                    label:
-                        Text(equipped ? 'Quitar' : 'Vista previa y equipar')),
+                    label: Text(equipped ? 'Quitar' : 'Equipar')),
                 OutlinedButton.icon(
                     onPressed: onToggleFeatured,
                     style: OutlinedButton.styleFrom(

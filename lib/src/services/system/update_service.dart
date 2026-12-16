@@ -836,16 +836,18 @@ class _IosUpdateGuidanceSheetState extends State<_IosUpdateGuidanceSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        decoration: BoxDecoration(
-          color: colors.cardElevated,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border.all(color: colors.border),
-        ),
-        child: Column(
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      decoration: BoxDecoration(
+        color: colors.cardElevated,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border.all(color: colors.border),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 20),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -931,6 +933,7 @@ class _IosUpdateGuidanceSheetState extends State<_IosUpdateGuidanceSheet> {
                 label: const Text('Volver a comprobar'),
               ),
           ],
+        ),
         ),
       ),
     );

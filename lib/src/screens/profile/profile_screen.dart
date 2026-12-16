@@ -1445,7 +1445,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                   if (visibleBadges.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    _buildFeaturedBadgeCard(visibleBadges.first, colors),
+                    _buildProfileBadges(visibleBadges, colors),
                   ],
                   const SizedBox(height: 18),
                   Row(
@@ -1695,95 +1695,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildFeaturedBadgeCard(BadgeModel badge, AppColors colors) {
-    final awardedAt = badge.awardedAt ?? badge.claimedAt;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(
-            colors.primary.withValues(alpha: .04), colors.card),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.primary.withValues(alpha: .35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: badge.rarityColor.withValues(alpha: .10),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                      color: badge.rarityColor.withValues(alpha: .5)),
-                ),
-                child: BadgeIcon(
-                  badgeId: badge.id,
-                  badgeName: badge.name,
-                  iconUrl: badge.iconUrl,
-                  iconData: badge.icon,
-                  accentColor: badge.rarityColor,
-                  size: 26,
-                  simple: true,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(badge.name,
-                        style: TextStyle(
-                            color: colors.text,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 6),
-                    Wrap(spacing: 6, runSpacing: 6, children: [
-                      _profileBadgeTag(badge.rarityLabel, badge.rarityColor),
-                      _profileBadgeTag('CONSEGUIDA', colors.primary),
-                    ]),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (badge.description?.trim().isNotEmpty == true) ...[
-            const SizedBox(height: 12),
-            Text(badge.description!,
-                style: TextStyle(
-                    color: colors.subtext, fontSize: 12, height: 1.4)),
-          ],
-          if (awardedAt != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Obtenida el ${MaterialLocalizations.of(context).formatMediumDate(awardedAt.toLocal())}',
-              style: TextStyle(
-                  color: colors.subtext.withValues(alpha: .85), fontSize: 11),
-            ),
-          ],
-        ],
-      ),
+  Widget _buildProfileBadges(List<BadgeModel> badges, AppColors colors) {
+    final visible = badges.take(3).toList();
+    if (visible.length == 1) {
+      return _ProfileBadgeInfoCard(
+        key: ValueKey('badge-${visible.first.id}'),
+        badge: visible.first,
+        colors: colors,
+      );
+    }
+    return _ProfileBadgesDropdown(
+      key: ValueKey('badges-${visible.map((b) => b.id).join('-')}'),
+      badges: visible,
+      colors: colors,
     );
   }
-
-  Widget _profileBadgeTag(String label, Color color) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: .10),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withValues(alpha: .45)),
-        ),
-        child: Text(label,
-            style: TextStyle(
-                color: color,
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                letterSpacing: .6)),
-      );
 
   Widget _buildProfilePostsSkeleton(AppColors colors) {
     Widget block(double width, double height, {double radius = 9}) => Container(
@@ -2244,6 +2170,204 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           ],
                         ),
                 ),
+    );
+  }
+}
+
+class _ProfileBadgesDropdown extends StatefulWidget {
+  const _ProfileBadgesDropdown({super.key, required this.badges, required this.colors});
+
+  final List<BadgeModel> badges;
+  final AppColors colors;
+
+  @override
+  State<_ProfileBadgesDropdown> createState() => _ProfileBadgesDropdownState();
+}
+
+class _ProfileBadgesDropdownState extends State<_ProfileBadgesDropdown> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final badges = widget.badges;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+              child: Row(
+                children: [
+                  for (final badge in badges) ...[
+                    BadgeIcon(
+                      badgeId: badge.id,
+                      badgeName: badge.name,
+                      iconUrl: badge.iconUrl,
+                      iconText: badge.iconEmoji,
+                      iconData: badge.icon,
+                      accentColor: badge.rarityColor,
+                      size: 17,
+                      simple: true,
+                      showTooltip: false,
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      '${badges.length} insignias equipadas',
+                      style: TextStyle(
+                        color: colors.text,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  AdaptiveIcon(
+                    _expanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    size: 21,
+                    color: colors.subtext,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_expanded) ...[
+            Divider(height: 1, color: colors.border),
+            for (var i = 0; i < badges.length; i++) ...[
+              if (i > 0) Divider(height: 1, color: colors.border),
+              _ProfileBadgeInfoCard(
+                badge: badges[i],
+                colors: colors,
+                nested: true,
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfileBadgeInfoCard extends StatelessWidget {
+  const _ProfileBadgeInfoCard({
+    super.key,
+    required this.badge,
+    required this.colors,
+    this.nested = false,
+  });
+
+  final BadgeModel badge;
+  final AppColors colors;
+  final bool nested;
+
+  @override
+  Widget build(BuildContext context) {
+    final awardedAt = badge.awardedAt ?? badge.claimedAt;
+    final content = Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: colors.border),
+                ),
+                child: BadgeIcon(
+                  badgeId: badge.id,
+                  badgeName: badge.name,
+                  iconUrl: badge.iconUrl,
+                  iconText: badge.iconEmoji,
+                  iconData: badge.icon,
+                  accentColor: badge.rarityColor,
+                  size: 23,
+                  simple: true,
+                  showTooltip: false,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(badge.name,
+                        style: TextStyle(
+                            color: colors.text,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 3),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: badge.rarityLabel,
+                            style: TextStyle(
+                              color: badge.rarityColor,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: .5,
+                            ),
+                          ),
+                          TextSpan(
+                            text: ' \u00b7 Conseguida',
+                            style: TextStyle(
+                              color: colors.subtext,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (badge.description?.trim().isNotEmpty == true) ...[
+            const SizedBox(height: 10),
+            Text(badge.description!,
+                style: TextStyle(
+                    color: colors.subtext, fontSize: 12, height: 1.4)),
+          ],
+          if (awardedAt != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Obtenida el ${MaterialLocalizations.of(context).formatMediumDate(awardedAt.toLocal())}',
+              style: TextStyle(
+                  color: colors.subtext.withValues(alpha: .85), fontSize: 11),
+            ),
+          ],
+        ],
+      ),
+    );
+    if (nested) return content;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.border),
+      ),
+      child: content,
     );
   }
 }

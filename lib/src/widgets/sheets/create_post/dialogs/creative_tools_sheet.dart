@@ -70,390 +70,407 @@ Future<void> showCreatePostCreativeToolsSheet(
           constraints: BoxConstraints(
             maxHeight: MediaQuery.of(context).size.height * 0.85,
           ),
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
           decoration: BoxDecoration(
             color: colors.cardElevated,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.35),
-                blurRadius: 36,
-                offset: const Offset(0, -8),
-              ),
-            ],
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 5,
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: colors.border,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
-
-                Row(
-                  children: [
-                    Container(
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 10, 22, 22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
                       width: 38,
-                      height: 38,
+                      height: 4,
                       decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF00C853).withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                        color: colors.text.withValues(alpha: .16),
+                        borderRadius: BorderRadius.circular(3),
                       ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: Image.asset(
-                          'assets/images/favicon.png',
-                          width: 38,
-                          height: 38,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Añadir a tu publicación',
-                            style: TextStyle(
-                              color: colors.text,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Personaliza tu post con fondos festivos, fotos y más',
-                            style: TextStyle(
-                              color: colors.subtext,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: AdaptiveIcon(Icons.close_rounded, color: colors.subtext),
-                      onPressed: () => Navigator.pop(ctx),
-                      style: IconButton.styleFrom(
-                        backgroundColor: colors.inputBg,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 18),
-
-                if (hasAnyActiveAddon()) ...[
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: colors.inputBg,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: colors.border.withValues(alpha: 0.6)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            AdaptiveIcon(Icons.check_circle_outline_rounded, size: 14, color: colors.primary),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Elementos activos:',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: colors.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: [
-                            if (localCustomCardActive)
-                              _buildActiveChip(
-                                label: '🖼️ Fondo Foto Personalizada',
-                                color: const Color(0xFF38BDF8),
-                                onDelete: () {
-                                  onClearCustomCard();
-                                  setSheetState(() => localCustomCardActive = false);
-                                },
-                              ),
-                            if (localCardTheme != null)
-                              _buildActiveChip(
-                                label: '${localCardTheme!.badgeEmoji} ${localCardTheme!.name}',
-                                color: localCardTheme!.accentColor,
-                                onDelete: () {
-                                  onClearCardTheme();
-                                  setSheetState(() => localCardTheme = null);
-                                },
-                              ),
-                            if (localFeeling != null)
-                              _buildActiveChip(
-                                label: localFeeling!,
-                                color: const Color(0xFFF59E0B),
-                                onDelete: () {
-                                  onClearFeeling();
-                                  setSheetState(() => localFeeling = null);
-                                },
-                              ),
-                            if (localLocation != null)
-                              _buildActiveChip(
-                                label: '📍 $localLocation',
-                                color: const Color(0xFF38BDF8),
-                                onDelete: () {
-                                  onClearLocation();
-                                  setSheetState(() => localLocation = null);
-                                },
-                              ),
-                            if (localMusic != null)
-                              _buildActiveChip(
-                                label: '🎵 $localMusic',
-                                color: const Color(0xFFEC4899),
-                                onDelete: () {
-                                  onClearMusic();
-                                  setSheetState(() => localMusic = null);
-                                },
-                              ),
-                            if (localShowPoll)
-                              _buildActiveChip(
-                                label: '📊 Encuesta activa',
-                                color: const Color(0xFF8B5CF6),
-                                onDelete: () {
-                                  onClearPoll();
-                                  setSheetState(() => localShowPoll = false);
-                                },
-                              ),
-                            if (localHasImage)
-                              _buildActiveChip(
-                                label: '🖼️ Imagen adjunta',
-                                color: const Color(0xFF10B981),
-                                onDelete: () {
-                                  onClearImage();
-                                  setSheetState(() => localHasImage = false);
-                                },
-                              ),
-                            if (localStickerUrl != null)
-                              _buildActiveChip(
-                                label: '🏷️ Sticker adjunto',
-                                color: const Color(0xFF10B981),
-                                onDelete: () {
-                                  onClearSticker();
-                                  setSheetState(() => localStickerUrl = null);
-                                },
-                              ),
-                          ],
-                        ),
-                      ],
                     ),
                   ),
                   const SizedBox(height: 18),
-                ],
-
-                _buildSectionHeader('✨ FONDOS & FESTIVIDADES', colors),
-                const SizedBox(height: 8),
-                _buildFeaturedToolCard(
-                  icon: Icons.palette_rounded,
-                  emoji: '🎨',
-                  title: 'Fondos Festivos & Cards',
-                  subtitle: 'Navidad, Halloween, San Valentín, Cyberpunk y fotos',
-                  badgeText: localCustomCardActive
-                      ? '🖼️ Foto Activa'
-                      : isThemeActive
-                          ? '${localCardTheme!.badgeEmoji} Activo'
-                          : 'Nuevo',
-                  gradientColors: localCardTheme?.colors ?? [
-                    const Color(0xFF8B5CF6),
-                    const Color(0xFFEC4899),
-                    const Color(0xFFF43F5E),
+                  Row(
+                    children: [
+                      ClipOval(
+                        child: Image.asset(
+                          'assets/images/favicon.png',
+                          width: 42,
+                          height: 42,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Añadir a tu publicación',
+                              style: TextStyle(
+                                color: colors.text,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Personaliza tu publicación con fondos, fotos y más',
+                              style: TextStyle(
+                                color: colors.subtext,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      InkWell(
+                        onTap: () => Navigator.pop(ctx),
+                        customBorder: const CircleBorder(),
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: colors.text.withValues(alpha: .08),
+                            shape: BoxShape.circle,
+                          ),
+                          child: AdaptiveIcon(
+                            Icons.close_rounded,
+                            color: colors.text.withValues(alpha: .85),
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (hasAnyActiveAddon()) ...[
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 8,
+                      children: [
+                        if (localCustomCardActive)
+                          _buildActiveItem(
+                            label: 'Fondo Foto Personalizada',
+                            color: const Color(0xFF38BDF8),
+                            colors: colors,
+                            onDelete: () {
+                              onClearCustomCard();
+                              setSheetState(() => localCustomCardActive = false);
+                            },
+                          ),
+                        if (localCardTheme != null)
+                          _buildActiveItem(
+                            label: localCardTheme!.name,
+                            color: localCardTheme!.accentColor,
+                            colors: colors,
+                            onDelete: () {
+                              onClearCardTheme();
+                              setSheetState(() => localCardTheme = null);
+                            },
+                          ),
+                        if (localFeeling != null)
+                          _buildActiveItem(
+                            label: localFeeling!,
+                            color: const Color(0xFFF59E0B),
+                            colors: colors,
+                            onDelete: () {
+                              onClearFeeling();
+                              setSheetState(() => localFeeling = null);
+                            },
+                          ),
+                        if (localLocation != null)
+                          _buildActiveItem(
+                            label: localLocation!,
+                            color: const Color(0xFF38BDF8),
+                            colors: colors,
+                            onDelete: () {
+                              onClearLocation();
+                              setSheetState(() => localLocation = null);
+                            },
+                          ),
+                        if (localMusic != null)
+                          _buildActiveItem(
+                            label: localMusic!,
+                            color: const Color(0xFFEC4899),
+                            colors: colors,
+                            onDelete: () {
+                              onClearMusic();
+                              setSheetState(() => localMusic = null);
+                            },
+                          ),
+                        if (localShowPoll)
+                          _buildActiveItem(
+                            label: 'Encuesta activa',
+                            color: const Color(0xFFB48AFF),
+                            colors: colors,
+                            onDelete: () {
+                              onClearPoll();
+                              setSheetState(() => localShowPoll = false);
+                            },
+                          ),
+                        if (localHasImage)
+                          _buildActiveItem(
+                            label: 'Imagen adjunta',
+                            color: const Color(0xFF3DD68C),
+                            colors: colors,
+                            onDelete: () {
+                              onClearImage();
+                              setSheetState(() => localHasImage = false);
+                            },
+                          ),
+                        if (localStickerUrl != null)
+                          _buildActiveItem(
+                            label: 'Sticker adjunto',
+                            color: const Color(0xFF3DD68C),
+                            colors: colors,
+                            onDelete: () {
+                              onClearSticker();
+                              setSheetState(() => localStickerUrl = null);
+                            },
+                          ),
+                      ],
+                    ),
                   ],
-                  isActive: localCustomCardActive || isThemeActive,
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    onOpenFestiveCardPicker();
-                  },
-                ),
-
-                const SizedBox(height: 16),
-
-                _buildSectionHeader('🔒 PRIVACIDAD & IDENTIDAD', colors),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildToolTile(
-                        icon: Icons.masks_rounded,
-                        title: 'Modo Anónimo',
-                        subtitle: localAnonymous ? 'Activado (Identidad oculta)' : 'Desactivado (Público)',
-                        color: const Color(0xFF6366F1),
-                        isActive: localAnonymous,
-                        onTap: () {
+                  const SizedBox(height: 16),
+                  _sectionHeader('✨', 'FONDOS Y FESTIVIDADES', colors),
+                  const SizedBox(height: 4),
+                  _featuredToolRow(
+                    emoji: '🎨',
+                    title: 'Fondos Festivos y Tarjetas',
+                    subtitle:
+                        'Navidad, Halloween, San Valentín, Cyberpunk y fotos',
+                    badgeText: localCustomCardActive
+                        ? 'FOTO ACTIVA'
+                        : isThemeActive
+                            ? '${localCardTheme!.badgeEmoji} ACTIVO'
+                            : 'NUEVO',
+                    isActive: localCustomCardActive || isThemeActive,
+                    colors: colors,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      onOpenFestiveCardPicker();
+                    },
+                  ),
+                  Divider(
+                      height: 26,
+                      thickness: 1,
+                      color: colors.border.withValues(alpha: .45)),
+                  _sectionHeader('🔒', 'PRIVACIDAD E IDENTIDAD', colors),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const AdaptiveIcon(Icons.shield_rounded,
+                          color: Color(0xFF3B82F6), size: 28),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Modo Anónimo',
+                              style: TextStyle(
+                                color: colors.text,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Publica de forma anónima sin revelar tu perfil',
+                              style: TextStyle(
+                                color: colors.subtext,
+                                fontSize: 12.5,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Switch(
+                        value: localAnonymous,
+                        onChanged: (_) {
                           Navigator.pop(ctx);
                           HapticFeedback.mediumImpact();
                           onToggleAnonymous();
                         },
+                        thumbColor: WidgetStateProperty.resolveWith<Color?>(
+                          (states) => states.contains(WidgetState.selected)
+                              ? colors.onPrimary
+                              : Colors.white,
+                        ),
+                        trackColor: WidgetStateProperty.resolveWith<Color?>(
+                          (states) => states.contains(WidgetState.selected)
+                              ? colors.primary
+                              : colors.text.withValues(alpha: .16),
+                        ),
+                        trackOutlineColor:
+                            const WidgetStatePropertyAll(Colors.transparent),
                       ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                _buildSectionHeader('📸 MULTIMEDIA & CREACIÓN', colors),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildToolTile(
-                        icon: Icons.photo_library_rounded,
-                        title: 'Galería',
-                        subtitle: 'Foto o arte',
-                        color: const Color(0xFF38BDF8),
-                        isActive: localHasImage,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          onPickImage(ImageSource.gallery);
-                        },
+                    ],
+                  ),
+                  Divider(
+                      height: 26,
+                      thickness: 1,
+                      color: colors.border.withValues(alpha: .45)),
+                  _sectionHeader('📷', 'MULTIMEDIA Y CREACIÓN', colors),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _toolItem(
+                          icon: Icons.photo_rounded,
+                          title: 'Galería',
+                          subtitle: 'Fotos y vídeos',
+                          color: const Color(0xFF4A9DFF),
+                          isActive: localHasImage,
+                          colors: colors,
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            onPickImage(ImageSource.gallery);
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _buildToolTile(
-                        icon: Icons.camera_alt_rounded,
-                        title: 'Cámara',
-                        subtitle: 'Tomar foto',
-                        color: const Color(0xFFF43F5E),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          onPickImage(ImageSource.camera);
-                        },
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _toolItem(
+                          icon: Icons.photo_camera_rounded,
+                          title: 'Cámara',
+                          subtitle: 'Tomar foto',
+                          color: const Color(0xFFFF5C7A),
+                          colors: colors,
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            onPickImage(ImageSource.camera);
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _buildToolTile(
-                        icon: Icons.brush_rounded,
-                        title: 'Stickers',
-                        subtitle: localStickerUrl != null ? '1 adjunto' : 'Añadir sticker',
-                        color: const Color(0xFF10B981),
-                        isActive: localStickerUrl != null,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          onOpenStickerPicker();
-                        },
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _toolItem(
+                          icon: Icons.brush_rounded,
+                          title: 'Stickers',
+                          subtitle: localStickerUrl != null
+                              ? '1 adjunto'
+                              : 'Añadir stickers',
+                          color: const Color(0xFF3DD68C),
+                          isActive: localStickerUrl != null,
+                          colors: colors,
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            onOpenStickerPicker();
+                          },
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                _buildSectionHeader('📊 INTERACTIVIDAD & CÓDIGO', colors),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildToolTile(
-                        icon: Icons.poll_rounded,
-                        title: 'Encuesta',
-                        subtitle: 'Votación interactiva',
-                        color: const Color(0xFF8B5CF6),
-                        isActive: localShowPoll,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          onTogglePoll();
-                        },
+                    ],
+                  ),
+                  Divider(
+                      height: 26,
+                      thickness: 1,
+                      color: colors.border.withValues(alpha: .45)),
+                  _sectionHeader('📊', 'INTERACTIVIDAD Y CÓDIGO', colors),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _toolItem(
+                          icon: Icons.bar_chart_rounded,
+                          title: 'Encuesta',
+                          subtitle: localShowPoll ? 'Encuesta activa' : 'Votaciones',
+                          color: const Color(0xFFB48AFF),
+                          isActive: localShowPoll,
+                          colors: colors,
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            onTogglePoll();
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _buildToolTile(
-                        icon: Icons.code_rounded,
-                        title: 'Código',
-                        subtitle: 'Snippet formateado',
-                        color: const Color(0xFF06B6D4),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          onOpenCodeSnippet();
-                        },
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _toolItem(
+                          icon: Icons.code_rounded,
+                          title: 'Código',
+                          subtitle: 'Bloque de código',
+                          color: const Color(0xFF38BDF8),
+                          colors: colors,
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            onOpenCodeSnippet();
+                          },
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                _buildSectionHeader('🎭 ESTADO & EXPRESIÓN', colors),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildToolTile(
-                        icon: Icons.sentiment_satisfied_alt_rounded,
-                        title: 'Sentimiento',
-                        subtitle: localFeeling ?? '¿Cómo estás?',
-                        color: const Color(0xFFF59E0B),
-                        isActive: localFeeling != null,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          onOpenFeelingsPicker();
-                        },
+                    ],
+                  ),
+                  Divider(
+                      height: 26,
+                      thickness: 1,
+                      color: colors.border.withValues(alpha: .45)),
+                  _sectionHeader('🎭', 'ESTADO Y EXPRESIÓN', colors),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _toolItem(
+                          icon: Icons.monitor_heart_outlined,
+                          title: 'Estado',
+                          subtitle: localFeeling ?? '¿Cómo estás?',
+                          color: const Color(0xFFFBBF24),
+                          isActive: localFeeling != null,
+                          colors: colors,
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            onOpenFeelingsPicker();
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _buildToolTile(
-                        icon: Icons.location_on_rounded,
-                        title: 'Ubicación',
-                        subtitle: localLocation ?? 'Añadir lugar',
-                        color: const Color(0xFF38BDF8),
-                        isActive: localLocation != null,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          onOpenLocationDialog();
-                        },
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _toolItem(
+                          icon: Icons.location_on_rounded,
+                          title: 'Ubicación',
+                          subtitle: localLocation ?? 'Añadir lugar',
+                          color: const Color(0xFF4A9DFF),
+                          isActive: localLocation != null,
+                          colors: colors,
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            onOpenLocationDialog();
+                          },
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _buildToolTile(
-                        icon: Icons.music_note_rounded,
-                        title: 'Música',
-                        subtitle: localMusic ?? 'Escuchando',
-                        color: const Color(0xFFEC4899),
-                        isActive: localMusic != null,
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          onOpenMusicDialog();
-                        },
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _toolItem(
+                          icon: Icons.music_note_rounded,
+                          title: 'Música',
+                          subtitle: localMusic ?? 'Compartir canción',
+                          color: const Color(0xFFFF6B9A),
+                          isActive: localMusic != null,
+                          colors: colors,
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            onOpenMusicDialog();
+                          },
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         );
@@ -462,233 +479,195 @@ Future<void> showCreatePostCreativeToolsSheet(
   );
 }
 
-Widget _buildActiveChip({
+Widget _buildActiveItem({
   required String label,
   required Color color,
+  required AppColors colors,
   required VoidCallback onDelete,
 }) {
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.15),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: color.withValues(alpha: 0.4)),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            color: color,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-          ),
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 6,
+        height: 6,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 6),
+      Text(
+        label,
+        style: TextStyle(
+          color: colors.text.withValues(alpha: .85),
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
         ),
-        const SizedBox(width: 6),
-        GestureDetector(
-          onTap: () {
-            HapticFeedback.lightImpact();
-            onDelete();
-          },
-          child: AdaptiveIcon(Icons.close_rounded, size: 14, color: color),
+      ),
+      const SizedBox(width: 3),
+      GestureDetector(
+        onTap: () {
+          HapticFeedback.lightImpact();
+          onDelete();
+        },
+        behavior: HitTestBehavior.opaque,
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: AdaptiveIcon(Icons.close_rounded,
+              size: 13, color: colors.subtext),
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 
-Widget _buildSectionHeader(String title, AppColors colors) {
-  return Text(
-    title,
-    style: TextStyle(
-      color: colors.subtext,
-      fontSize: 11,
-      fontWeight: FontWeight.w800,
-      letterSpacing: 0.8,
-    ),
+Widget _sectionHeader(String emoji, String label, AppColors colors) {
+  return Row(
+    children: [
+      Text(emoji, style: const TextStyle(fontSize: 12)),
+      const SizedBox(width: 8),
+      Text(
+        label,
+        style: TextStyle(
+          color: colors.subtext,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: .9,
+        ),
+      ),
+    ],
   );
 }
 
-Widget _buildFeaturedToolCard({
-  required IconData icon,
+Widget _featuredToolRow({
   required String emoji,
   required String title,
   required String subtitle,
   required String badgeText,
-  required List<Color> gradientColors,
+  required bool isActive,
+  required AppColors colors,
   required VoidCallback onTap,
-  bool isActive = false,
 }) {
+  final badgeColor = isActive
+      ? colors.primary
+      : (colors.isDark ? const Color(0xFFB9A0FF) : const Color(0xFF7C4DFF));
+  final badgeTextColor =
+      isActive ? colors.onPrimary : const Color(0xFF1B122E);
+
   return GestureDetector(
+    behavior: HitTestBehavior.opaque,
     onTap: () {
       HapticFeedback.selectionClick();
       onTap();
     },
-    child: Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            gradientColors.first.withValues(alpha: isActive ? 0.35 : 0.18),
-            (gradientColors.length > 1 ? gradientColors[1] : gradientColors.first).withValues(alpha: isActive ? 0.2 : 0.08),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isActive ? gradientColors.first : gradientColors.first.withValues(alpha: 0.35),
-          width: isActive ? 2 : 1,
-        ),
-        boxShadow: isActive
-            ? [
-                BoxShadow(
-                  color: gradientColors.first.withValues(alpha: 0.25),
-                  blurRadius: 18,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
-      ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(colors: gradientColors),
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: gradientColors.first.withValues(alpha: 0.4),
-                  blurRadius: 12,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Text(emoji, style: const TextStyle(fontSize: 22)),
-            ),
-          ),
-          const SizedBox(width: 14),
+          Text(emoji, style: const TextStyle(fontSize: 30)),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: colors.text,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.2,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: gradientColors.first.withValues(alpha: 0.2),
+                        color: badgeColor,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         badgeText,
                         style: TextStyle(
-                          color: gradientColors.first,
-                          fontSize: 10,
+                          color: badgeTextColor,
+                          fontSize: 9.5,
                           fontWeight: FontWeight.w800,
+                          letterSpacing: .4,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: 4),
                 Text(
                   subtitle,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.65),
-                    fontSize: 11,
+                    color: colors.subtext,
+                    fontSize: 12.5,
+                    height: 1.35,
                   ),
                 ),
               ],
             ),
           ),
-          AdaptiveIcon(Icons.chevron_right_rounded, color: gradientColors.first),
+          const SizedBox(width: 8),
+          AdaptiveIcon(Icons.chevron_right_rounded,
+              color: colors.subtext, size: 22),
         ],
       ),
     ),
   );
 }
 
-Widget _buildToolTile({
+Widget _toolItem({
   required IconData icon,
   required String title,
   required String subtitle,
   required Color color,
+  required AppColors colors,
   required VoidCallback onTap,
   bool isActive = false,
 }) {
   return GestureDetector(
+    behavior: HitTestBehavior.opaque,
     onTap: () {
       HapticFeedback.selectionClick();
       onTap();
     },
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-      decoration: BoxDecoration(
-        color: isActive ? color.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: isActive ? color : color.withValues(alpha: 0.25),
-          width: isActive ? 1.5 : 1,
-        ),
-      ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: AdaptiveIcon(icon, size: 16, color: color),
-              ),
-              const Spacer(),
-              if (isActive)
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-            ],
-          ),
+          AdaptiveIcon(icon, size: 26, color: color),
           const SizedBox(height: 8),
           Text(
             title,
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 12,
-              color: isActive ? color : Colors.white,
-            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: isActive ? color : colors.text,
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+              letterSpacing: -0.1,
+            ),
           ),
           const SizedBox(height: 2),
           Text(
             subtitle,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.5),
-              fontSize: 10,
-            ),
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: isActive ? color.withValues(alpha: .85) : colors.subtext,
+              fontSize: 12,
+              height: 1.3,
+            ),
           ),
         ],
       ),

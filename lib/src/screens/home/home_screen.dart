@@ -62,7 +62,9 @@ class _HomeScreenState extends State<HomeScreen>
   int? _feedBeforeScore;
   int _feedOffset = 0;
   final Set<String> _loadedFeedPostIds = <String>{};
-  String _currentFilter = 'recientes';
+  String _currentFilter = 'algoritmo';
+  final Set<String> _seenFeedPostIds = <String>{};
+  String? _seenFeedUserId;
   String _currentMode = 'publico';
   UserModel? _currentUser;
   String? _activeUserId;
@@ -385,6 +387,36 @@ class _HomeScreenState extends State<HomeScreen>
     super.dispose();
   }
 
+  Future<void> _loadSeenFeedPosts(String userId) async {
+    if (userId.isEmpty || _seenFeedUserId == userId) return;
+    _seenFeedUserId = userId;
+    _seenFeedPostIds.clear();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stored =
+          prefs.getStringList('kirux_seen_feed_posts_$userId') ?? const [];
+      _seenFeedPostIds.addAll(stored);
+    } catch (_) {}
+  }
+
+  Future<void> _markFeedPostsSeen(
+      String userId, Iterable<PostModel> posts) async {
+    if (userId.isEmpty) return;
+    var changed = false;
+    for (final post in posts) {
+      if (_seenFeedPostIds.add(post.id)) changed = true;
+    }
+    if (!changed) return;
+    while (_seenFeedPostIds.length > 200) {
+      _seenFeedPostIds.remove(_seenFeedPostIds.first);
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+          'kirux_seen_feed_posts_$userId', _seenFeedPostIds.toList());
+    } catch (_) {}
+  }
+
   Future<void> _loadFeed({bool refresh = false}) async {
     if (_isLoading) {
       if (refresh) _feedRefreshQueued = true;
@@ -417,6 +449,7 @@ class _HomeScreenState extends State<HomeScreen>
         }
       }
 
+      await _loadSeenFeedPosts(userId ?? '');
       final cursorPagination =
           requestFilter == 'recientes' ||
           requestFilter == 'siguiendo' ||
@@ -425,6 +458,9 @@ class _HomeScreenState extends State<HomeScreen>
         userId ?? '',
         filter: requestFilter,
         mode: requestMode,
+        seen: requestFilter == 'algoritmo' && _seenFeedPostIds.isNotEmpty
+            ? _seenFeedPostIds.join(',')
+            : null,
         before: !refresh && cursorPagination ? _feedBefore : null,
         beforeId: !refresh && cursorPagination ? _feedBeforePostId : null,
         beforeScore: !refresh && requestFilter == 'populares'
@@ -487,6 +523,7 @@ class _HomeScreenState extends State<HomeScreen>
             newPosts.length >= _feedPageSize &&
             (refresh || additions.isNotEmpty);
       });
+      unawaited(_markFeedPostsSeen(userId ?? '', filteredPosts));
     } catch (e) {
       debugPrint('Feed error: $e');
       if (!mounted) return;
