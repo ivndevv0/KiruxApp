@@ -10,14 +10,18 @@ path = Path("android/app/build.gradle.kts")
 text = path.read_text()
 
 if "signingConfigs {" not in text:
+    ka = props.get("keyAlias", "kirux")
+    kp = props.get("keyPassword", "")
+    sf = props.get("storeFile", "keystore.jks")
+    sp = props.get("storePassword", "")
     injection = (
         "android {\n"
         "    signingConfigs {\n"
         "        create(\"release\") {\n"
-        '            keyAlias = "%s"\n' % props.get("keyAlias", "kirux")
-        '            keyPassword = "%s"\n' % props.get("keyPassword", "")
-        '            storeFile = file("%s")\n' % props.get("storeFile", "keystore.jks")
-        '            storePassword = "%s"\n' % props.get("storePassword", "")
+        f'            keyAlias = "{ka}"\n'
+        f'            keyPassword = "{kp}"\n'
+        f'            storeFile = file("{sf}")\n'
+        f'            storePassword = "{sp}"\n'
         "        }\n"
         "    }\n"
     )
