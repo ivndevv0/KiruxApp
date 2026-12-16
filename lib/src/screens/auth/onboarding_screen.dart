@@ -19,8 +19,10 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen> {
+class _OnboardingScreenState extends State<OnboardingScreen>
+    with SingleTickerProviderStateMixin {
   final PageController _pageCtrl = PageController();
+  late final AnimationController _introCtrl;
   int _currentStep = 0;
   bool _isSaving = false;
 
@@ -53,6 +55,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void initState() {
     super.initState();
+    _introCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    )..forward();
     _loadInitialUserData();
     _loadSuggested();
     _backupCodes = ApiService.generateBackupCodes();
@@ -61,6 +67,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void dispose() {
     _pageCtrl.dispose();
+    _introCtrl.dispose();
     _fullNameCtrl.dispose();
     _bioCtrl.dispose();
     _pinCtrl.dispose();
@@ -240,7 +247,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _nextStep() {
     if (_currentStep < 3) {
       _pageCtrl.nextPage(
-          duration: const Duration(milliseconds: 350), curve: Curves.easeInOut);
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic);
     } else {
       _finishSetup();
     }
@@ -249,7 +257,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   void _prevStep() {
     if (_currentStep > 0) {
       _pageCtrl.previousPage(
-          duration: const Duration(milliseconds: 350), curve: Curves.easeInOut);
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic);
     }
   }
 
@@ -257,175 +266,214 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final themeProvider = Provider.of<ThemeProvider>(context);
+    final slideIn = Tween<Offset>(
+      begin: const Offset(0, 0.05),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _introCtrl, curve: Curves.easeOutCubic));
 
     return Scaffold(
       backgroundColor: colors.bg,
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-              child: Row(
-                children: [
-                  if (_currentStep > 0)
-                    IconButton(
-                      icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded,
-                          size: 20, color: colors.text),
-                      onPressed: _prevStep,
-                    )
-                  else
-                    const SizedBox(width: 40),
-                  Expanded(
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(4, (index) {
-                        final active = index == _currentStep;
-                        final completed = index < _currentStep;
-                        return Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 4),
-                          width: active ? 28 : 10,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: active || completed
-                                ? colors.primary
-                                : colors.border,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        );
-                      }),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: _finishSetup,
-                    child: Text(
-                      'Omitir',
-                      style: TextStyle(
-                          color: colors.subtext,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: PageView(
-                controller: _pageCtrl,
-                physics: const BouncingScrollPhysics(),
-                onPageChanged: (idx) => setState(() => _currentStep = idx),
-                children: [
-                  _buildStep1Profile(colors),
-                  _buildStep2Visuals(colors, themeProvider),
-                  _buildStep3Notifications(colors),
-                  _buildStep4SecurityAndFollows(colors),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
-              child: SizedBox(
-                width: double.infinity,
-                height: 54,
-                child: ElevatedButton(
-                  onPressed: _isSaving ? null : _nextStep,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.primary,
-                    foregroundColor: colors.onPrimary,
-                    elevation: 4,
-                    shadowColor: colors.primary.withValues(alpha: 0.4),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
-                  ),
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2))
-                      : Text(
-                          _currentStep == 3
-                              ? '¡Comenzar mi experiencia!'
-                              : 'Continuar →',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w800, fontSize: 16),
+        child: FadeTransition(
+          opacity: CurvedAnimation(parent: _introCtrl, curve: Curves.easeOut),
+          child: SlideTransition(
+            position: slideIn,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                  child: Row(
+                    children: [
+                      AnimatedOpacity(
+                        duration: const Duration(milliseconds: 220),
+                        opacity: _currentStep > 0 ? 1 : 0,
+                        child: IconButton(
+                          icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded,
+                              size: 20, color: colors.text),
+                          onPressed: _currentStep > 0 ? _prevStep : null,
                         ),
+                      ),
+                      Expanded(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: List.generate(4, (index) {
+                            final active = index == _currentStep;
+                            final completed = index < _currentStep;
+                            return AnimatedContainer(
+                              duration: const Duration(milliseconds: 280),
+                              curve: Curves.easeOutCubic,
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              width: active ? 30 : 9,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: active || completed
+                                    ? colors.primary
+                                    : colors.border,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            );
+                          }),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _finishSetup,
+                        child: Text(
+                          'Omitir',
+                          style: TextStyle(
+                              color: colors.subtext,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+                Expanded(
+                  child: PageView(
+                    controller: _pageCtrl,
+                    physics: const BouncingScrollPhysics(),
+                    onPageChanged: (idx) => setState(() => _currentStep = idx),
+                    children: [
+                      _AnimatedStep(
+                        controller: _pageCtrl,
+                        index: 0,
+                        child: _buildStep1Profile(colors),
+                      ),
+                      _AnimatedStep(
+                        controller: _pageCtrl,
+                        index: 1,
+                        child: _buildStep2Visuals(colors, themeProvider),
+                      ),
+                      _AnimatedStep(
+                        controller: _pageCtrl,
+                        index: 2,
+                        child: _buildStep3Notifications(colors),
+                      ),
+                      _AnimatedStep(
+                        controller: _pageCtrl,
+                        index: 3,
+                        child: _buildStep4SecurityAndFollows(colors),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 18),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton(
+                      onPressed: _isSaving ? null : _nextStep,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.onPrimary,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18)),
+                      ),
+                      child: _isSaving
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                  color: Colors.white, strokeWidth: 2))
+                          : AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 220),
+                              child: Text(
+                                _currentStep == 3 ? 'Empezar' : 'Continuar',
+                                key: ValueKey(_currentStep == 3),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16),
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
+  Widget _stepTitle(AppColors colors, String text) => Text(
+        text,
+        style: TextStyle(
+            fontSize: 32,
+            fontWeight: FontWeight.w900,
+            color: colors.text,
+            letterSpacing: -0.8),
+      );
+
+  InputDecoration _fieldDecoration(AppColors colors, String hint) =>
+      InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(color: colors.subtext),
+        filled: true,
+        fillColor: colors.card,
+        border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: BorderSide.none),
+        focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(18),
+            borderSide: BorderSide(color: colors.primary, width: 2)),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      );
+
   Widget _buildStep1Profile(AppColors colors) {
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       children: [
-        const SizedBox(height: 10),
-        Text(
-          'Personaliza tu Perfil ✨',
-          style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-              color: colors.text,
-              letterSpacing: -0.5),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Elige cómo te verán los demás usuarios en Kirux. Puedes cambiar esto en cualquier momento.',
-          style: TextStyle(fontSize: 14, color: colors.subtext, height: 1.4),
-        ),
-        const SizedBox(height: 24),
+        _stepTitle(colors, 'Tu perfil'),
+        const SizedBox(height: 28),
         Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.bottomCenter,
           children: [
             GestureDetector(
               onTap: _pickBanner,
-              child: Container(
-                height: 130,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: colors.card,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: colors.border),
-                  image: _bannerBytes != null
-                      ? DecorationImage(
-                          image: MemoryImage(_bannerBytes!), fit: BoxFit.cover)
-                      : null,
-                  gradient: _bannerBytes == null
-                      ? LinearGradient(
-                          colors: [
-                            colors.primary.withValues(alpha: 0.3),
-                            const Color(0xFF1F2937)
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        )
-                      : null,
-                ),
-                child: Center(
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0.92, end: 1),
+                duration: const Duration(milliseconds: 520),
+                curve: Curves.easeOutBack,
+                builder: (_, scale, child) =>
+                    Transform.scale(scale: scale, child: child),
+                child: Container(
+                  height: 170,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(26),
+                    image: _bannerBytes != null
+                        ? DecorationImage(
+                            image: MemoryImage(_bannerBytes!),
+                            fit: BoxFit.cover)
+                        : null,
+                    gradient: _bannerBytes == null
+                        ? LinearGradient(
+                            colors: [
+                              colors.primary.withValues(alpha: 0.55),
+                              colors.primary.withValues(alpha: 0.12),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          )
+                        : null,
+                  ),
+                  alignment: Alignment.center,
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(20),
+                      color: Colors.black.withValues(alpha: 0.45),
+                      shape: BoxShape.circle,
                     ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AdaptiveIcon(Icons.camera_alt_rounded,
-                            color: Colors.white, size: 16),
-                        SizedBox(width: 6),
-                        Text('Editar Banner',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold)),
-                      ],
-                    ),
+                    child: const AdaptiveIcon(Icons.camera_alt_rounded,
+                        color: Colors.white, size: 18),
                   ),
                 ),
               ),
@@ -434,95 +482,49 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               bottom: -40,
               child: GestureDetector(
                 onTap: _pickAvatar,
-                child: Stack(
-                  alignment: Alignment.bottomRight,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: colors.bg,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.primary.withValues(alpha: 0.3),
-                            blurRadius: 16,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: colors.bg,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: colors.primary.withValues(alpha: 0.3),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
                       ),
-                      child: CircleAvatar(
-                        radius: 44,
-                        backgroundColor: colors.primary.withValues(alpha: 0.2),
-                        backgroundImage: _avatarBytes != null
-                            ? MemoryImage(_avatarBytes!)
-                            : null,
-                        child: _avatarBytes == null
-                            ? AdaptiveIcon(Icons.person_rounded,
-                                size: 48, color: colors.primary)
-                            : null,
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                          color: AppTheme.primaryColor, shape: BoxShape.circle),
-                      child: const AdaptiveIcon(Icons.edit_rounded,
-                          color: Colors.white, size: 14),
-                    ),
-                  ],
+                    ],
+                  ),
+                  child: CircleAvatar(
+                    radius: 44,
+                    backgroundColor: colors.primary.withValues(alpha: 0.2),
+                    backgroundImage: _avatarBytes != null
+                        ? MemoryImage(_avatarBytes!)
+                        : null,
+                    child: _avatarBytes == null
+                        ? AdaptiveIcon(Icons.person_rounded,
+                            size: 48, color: colors.primary)
+                        : null,
+                  ),
                 ),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 56),
-        Text('Nombre visible',
-            style: TextStyle(
-                color: colors.text, fontWeight: FontWeight.w700, fontSize: 14)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 58),
         TextField(
           controller: _fullNameCtrl,
-          style: TextStyle(color: colors.text, fontSize: 15),
-          decoration: InputDecoration(
-            hintText: 'Tu nombre o apodo...',
-            hintStyle: TextStyle(color: colors.subtext),
-            filled: true,
-            fillColor: colors.card,
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: colors.border)),
-            enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: colors.border)),
-            focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: colors.primary, width: 2)),
-          ),
+          style: TextStyle(
+              color: colors.text, fontSize: 16, fontWeight: FontWeight.w600),
+          decoration: _fieldDecoration(colors, 'Nombre'),
         ),
-        const SizedBox(height: 16),
-        Text('Biografía (Bio)',
-            style: TextStyle(
-                color: colors.text, fontWeight: FontWeight.w700, fontSize: 14)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 14),
         TextField(
           controller: _bioCtrl,
           maxLines: 3,
-          style: TextStyle(color: colors.text, fontSize: 14),
-          decoration: InputDecoration(
-            hintText: 'Cuéntale a la comunidad algo sobre ti...',
-            hintStyle: TextStyle(color: colors.subtext),
-            filled: true,
-            fillColor: colors.card,
-            border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: colors.border)),
-            enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: colors.border)),
-            focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: colors.primary, width: 2)),
-          ),
+          style: TextStyle(color: colors.text, fontSize: 15),
+          decoration: _fieldDecoration(colors, 'Biografía'),
         ),
       ],
     );
@@ -530,95 +532,61 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _buildStep2Visuals(AppColors colors, ThemeProvider themeProvider) {
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       children: [
-        const SizedBox(height: 10),
-        Text(
-          'Experiencia Visual & Partículas 🎨',
-          style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-              color: colors.text,
-              letterSpacing: -0.5),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Configura los efectos dinámicos de partículas estacionales y el tema visual que más te guste.',
-          style: TextStyle(fontSize: 14, color: colors.subtext, height: 1.4),
-        ),
-        const SizedBox(height: 24),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: colors.card,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: colors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFB300).withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const AdaptiveIcon(Icons.auto_awesome_rounded,
-                        color: Color(0xFFFFB300), size: 22),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Partículas y Clima Estacional',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15,
-                              color: colors.text),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Nieve en invierno, hojas otoñales y solsticios',
-                          style: TextStyle(fontSize: 12, color: colors.subtext),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Switch(
-                    value: _seasonalParticles,
-                    activeThumbColor: const Color(0xFFFFB300),
-                    onChanged: (v) => setState(() => _seasonalParticles = v),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text('Tema de la Aplicación',
-            style: TextStyle(
-                color: colors.text, fontWeight: FontWeight.w800, fontSize: 16)),
-        const SizedBox(height: 12),
+        _stepTitle(colors, 'Ambiente'),
+        const SizedBox(height: 20),
         Row(
           children: [
-            _buildThemeCard('dark', 'Kirux Dark', const Color(0xFF00C853),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFB300).withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: const AdaptiveIcon(Icons.auto_awesome_rounded,
+                  color: Color(0xFFFFB300), size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                'Partículas',
+                style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                    color: colors.text),
+              ),
+            ),
+            Switch(
+              value: _seasonalParticles,
+              activeThumbColor: const Color(0xFFFFB300),
+              onChanged: (v) => setState(() => _seasonalParticles = v),
+            ),
+          ],
+        ),
+        const SizedBox(height: 28),
+        Text(
+          'Tema',
+          style: TextStyle(
+              color: colors.text, fontWeight: FontWeight.w800, fontSize: 20),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            _buildThemeTile('dark', 'Kirux', const Color(0xFF00C853),
                 const Color(0xFF0A0D14), themeProvider),
             const SizedBox(width: 12),
-            _buildThemeCard('midnight', 'Midnight', const Color(0xFF3B82F6),
+            _buildThemeTile('midnight', 'Midnight', const Color(0xFF3B82F6),
                 const Color(0xFF0B0F19), themeProvider),
           ],
         ),
         const SizedBox(height: 12),
         Row(
           children: [
-            _buildThemeCard('cyberpunk', 'Cyberpunk', const Color(0xFFFF007A),
+            _buildThemeTile('cyberpunk', 'Cyberpunk', const Color(0xFFFF007A),
                 const Color(0xFF13091F), themeProvider),
             const SizedBox(width: 12),
-            _buildThemeCard('sunset', 'Sunset', const Color(0xFFFF7A00),
+            _buildThemeTile('sunset', 'Sunset', const Color(0xFFFF7A00),
                 const Color(0xFF1E1015), themeProvider),
           ],
         ),
@@ -626,7 +594,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     );
   }
 
-  Widget _buildThemeCard(String key, String label, Color accent, Color bg,
+  Widget _buildThemeTile(String key, String label, Color accent, Color bg,
       ThemeProvider themeProvider) {
     final selected = _selectedThemeKey == key;
     return Expanded(
@@ -635,41 +603,54 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           setState(() => _selectedThemeKey = key);
           themeProvider.setTheme(key);
         },
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-                color: selected ? accent : const Color(0xFF2A2E3D),
-                width: selected ? 2 : 1),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                        color: accent.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3))
-                  ]
-                : [],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(radius: 6, backgroundColor: accent),
-                  const Spacer(),
-                  if (selected)
-                    AdaptiveIcon(Icons.check_circle_rounded, color: accent, size: 18),
-                ],
+        child: AnimatedScale(
+          scale: selected ? 1.0 : 0.95,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 260),
+            height: 96,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(24),
+              gradient: LinearGradient(
+                colors: [accent.withValues(alpha: 0.55), bg],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              const SizedBox(height: 12),
-              Text(label,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14)),
-            ],
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                          color: accent.withValues(alpha: 0.45),
+                          blurRadius: 20,
+                          offset: const Offset(0, 6))
+                    ]
+                  : [],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(radius: 6, backgroundColor: accent),
+                    const Spacer(),
+                    AnimatedOpacity(
+                      duration: const Duration(milliseconds: 200),
+                      opacity: selected ? 1 : 0,
+                      child: AdaptiveIcon(Icons.check_circle_rounded,
+                          color: Colors.white, size: 18),
+                    ),
+                  ],
+                ),
+                Text(label,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15)),
+              ],
+            ),
           ),
         ),
       ),
@@ -678,141 +659,48 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _buildStep3Notifications(AppColors colors) {
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       children: [
-        const SizedBox(height: 10),
-        Text(
-          'Ajustes de Notificaciones 🔔',
-          style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-              color: colors.text,
-              letterSpacing: -0.5),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Personaliza las interacciones que deseas recibir en tu dispositivo.',
-          style: TextStyle(fontSize: 14, color: colors.subtext, height: 1.4),
-        ),
+        _stepTitle(colors, 'Notificaciones'),
         const SizedBox(height: 20),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: const Color(0xFF00C853).withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-                color: const Color(0xFF00C853).withValues(alpha: 0.35)),
-          ),
-          child: const Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AdaptiveIcon(Icons.shield_rounded, color: Color(0xFF00C853), size: 24),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '🔒 Mantenimiento, Actualizaciones y Seguridad',
-                      style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Estas notificaciones críticas del sistema se mantienen siempre activas por la protección de tu cuenta y para informarte de paradas técnicas y nuevas funciones.',
-                      style: TextStyle(
-                          fontSize: 12, color: Color(0xFFB0B3B8), height: 1.35),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 18),
-        _buildNotifSwitch(
-          'Likes e Interacciones',
-          'Cuando alguien le da like a tus publicaciones',
-          Icons.favorite_rounded,
-          const Color(0xFFEF4444),
-          _notifLikes,
-          (v) => setState(() => _notifLikes = v),
-          colors,
-        ),
-        _buildNotifSwitch(
-          'Comentarios y Respuestas',
-          'Cuando comentan en tus posts',
-          Icons.chat_bubble_rounded,
-          const Color(0xFF3B82F6),
-          _notifComments,
-          (v) => setState(() => _notifComments = v),
-          colors,
-        ),
-        _buildNotifSwitch(
-          'Mensajes Directos (DMs)',
-          'Cuando recibes un mensaje privado',
-          Icons.mail_rounded,
-          const Color(0xFF10B981),
-          _notifDms,
-          (v) => setState(() => _notifDms = v),
-          colors,
-        ),
-        _buildNotifSwitch(
-          'Nuevos Seguidores',
-          'Cuando alguien comienza a seguirte',
-          Icons.person_add_rounded,
-          const Color(0xFF8B5CF6),
-          _notifFollows,
-          (v) => setState(() => _notifFollows = v),
-          colors,
-        ),
-        _buildNotifSwitch(
-          'Menciones',
-          'Cuando te etiquetan en un post',
-          Icons.alternate_email_rounded,
-          const Color(0xFFF59E0B),
-          _notifMentions,
-          (v) => setState(() => _notifMentions = v),
-          colors,
-        ),
+        _buildNotifSwitch('Likes', Icons.favorite_rounded,
+            const Color(0xFFEF4444), _notifLikes,
+            (v) => setState(() => _notifLikes = v), colors),
+        _buildNotifSwitch('Comentarios', Icons.chat_bubble_rounded,
+            const Color(0xFF3B82F6), _notifComments,
+            (v) => setState(() => _notifComments = v), colors),
+        _buildNotifSwitch('Mensajes', Icons.mail_rounded,
+            const Color(0xFF10B981), _notifDms,
+            (v) => setState(() => _notifDms = v), colors),
+        _buildNotifSwitch('Seguidores', Icons.person_add_rounded,
+            const Color(0xFF8B5CF6), _notifFollows,
+            (v) => setState(() => _notifFollows = v), colors),
+        _buildNotifSwitch('Menciones', Icons.alternate_email_rounded,
+            const Color(0xFFF59E0B), _notifMentions,
+            (v) => setState(() => _notifMentions = v), colors),
       ],
     );
   }
 
-  Widget _buildNotifSwitch(String title, String subtitle, IconData icon,
-      Color color, bool value, Function(bool) onChanged, AppColors colors) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
+  Widget _buildNotifSwitch(String title, IconData icon, Color color,
+      bool value, Function(bool) onChanged, AppColors colors) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(11),
             decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.15), shape: BoxShape.circle),
-            child: AdaptiveIcon(icon, color: color, size: 18),
+            child: AdaptiveIcon(icon, color: color, size: 20),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: colors.text)),
-                Text(subtitle,
-                    style: TextStyle(fontSize: 11, color: colors.subtext)),
-              ],
-            ),
+            child: Text(title,
+                style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    color: colors.text)),
           ),
           Switch(
               value: value,
@@ -825,194 +713,130 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _buildStep4SecurityAndFollows(AppColors colors) {
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
       children: [
-        const SizedBox(height: 10),
-        Text(
-          'Seguridad & Comunidad 🛡️',
-          style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-              color: colors.text,
-              letterSpacing: -0.5),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Protege tu cuenta con 2FA y sigue a los primeros creadores recomendados.',
-          style: TextStyle(fontSize: 14, color: colors.subtext, height: 1.4),
-        ),
-        const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: colors.card,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-                color: _enable2FA ? const Color(0xFF00C853) : colors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF00C853).withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const AdaptiveIcon(Icons.enhanced_encryption_rounded,
-                        color: Color(0xFF00C853), size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Autenticación en Dos Pasos (2FA)',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 14,
-                                color: colors.text)),
-                        Text('Protege tu acceso con un PIN seguro',
-                            style:
-                                TextStyle(fontSize: 11, color: colors.subtext)),
-                      ],
-                    ),
-                  ),
-                  Switch(
-                    value: _enable2FA,
-                    activeThumbColor: const Color(0xFF00C853),
-                    onChanged: (v) => setState(() => _enable2FA = v),
-                  ),
-                ],
-              ),
-              if (_enable2FA) ...[
-                const SizedBox(height: 14),
-                TextField(
-                  controller: _pinCtrl,
-                  keyboardType: TextInputType.number,
-                  obscureText: true,
-                  maxLength: 6,
-                  style: TextStyle(
-                      color: colors.text,
-                      fontSize: 16,
-                      letterSpacing: 4,
-                      fontWeight: FontWeight.bold),
-                  decoration: InputDecoration(
-                    hintText: 'Crea tu PIN de 6 dígitos',
-                    hintStyle:
-                        TextStyle(color: colors.subtext, letterSpacing: 0),
-                    filled: true,
-                    fillColor: Colors.black.withValues(alpha: 0.2),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: colors.border)),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text('Códigos de Recuperación de Cuenta:',
-                    style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                        color: colors.text)),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: Column(
-                    children: [
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: _backupCodes
-                            .take(6)
-                            .map((code) => Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                      color: const Color(0xFF1E293B),
-                                      borderRadius: BorderRadius.circular(6)),
-                                  child: Text(code,
-                                      style: const TextStyle(
-                                          fontSize: 10,
-                                          color: Colors.greenAccent,
-                                          fontWeight: FontWeight.bold)),
-                                ))
-                            .toList(),
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: _copyOrShareCodes,
-                        icon: AdaptiveIcon(
-                            _codesDownloadedOrCopied
-                                ? Icons.check_circle_rounded
-                                : Icons.download_rounded,
-                            size: 16,
-                            color: const Color(0xFF00C853)),
-                        label: Text(
-                          _codesDownloadedOrCopied
-                              ? 'Códigos Descargados / Copiados'
-                              : 'Descargar / Guardar Códigos (.txt)',
-                          style: const TextStyle(
-                              color: Color(0xFF00C853),
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFF00C853)),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
+        _stepTitle(colors, 'Seguridad'),
         const SizedBox(height: 20),
         Row(
           children: [
-            Text('Cuentas Sugeridas',
+            Container(
+              padding: const EdgeInsets.all(11),
+              decoration: BoxDecoration(
+                color: const Color(0xFF00C853).withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: const AdaptiveIcon(Icons.enhanced_encryption_rounded,
+                  color: Color(0xFF00C853), size: 20),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text('2FA',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 17,
+                      color: colors.text)),
+            ),
+            Switch(
+              value: _enable2FA,
+              activeThumbColor: const Color(0xFF00C853),
+              onChanged: (v) => setState(() => _enable2FA = v),
+            ),
+          ],
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          child: _enable2FA
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: _pinCtrl,
+                      keyboardType: TextInputType.number,
+                      obscureText: true,
+                      maxLength: 6,
+                      style: TextStyle(
+                          color: colors.text,
+                          fontSize: 20,
+                          letterSpacing: 6,
+                          fontWeight: FontWeight.bold),
+                      decoration:
+                          _fieldDecoration(colors, 'PIN de 6 dígitos'),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 6,
+                      children: _backupCodes
+                          .take(6)
+                          .map((code) => Text(code,
+                              style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF38C987),
+                                  fontWeight: FontWeight.bold)))
+                          .toList(),
+                    ),
+                    const SizedBox(height: 10),
+                    TextButton.icon(
+                      onPressed: _copyOrShareCodes,
+                      icon: AdaptiveIcon(
+                          _codesDownloadedOrCopied
+                              ? Icons.check_circle_rounded
+                              : Icons.download_rounded,
+                          size: 18,
+                          color: const Color(0xFF00C853)),
+                      label: Text(
+                        _codesDownloadedOrCopied
+                            ? 'Códigos guardados'
+                            : 'Guardar códigos',
+                        style: const TextStyle(
+                            color: Color(0xFF00C853),
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                )
+              : const SizedBox.shrink(),
+        ),
+        const SizedBox(height: 26),
+        Row(
+          children: [
+            Text('Sugerencias',
                 style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 16,
+                    fontSize: 20,
                     color: colors.text)),
             const Spacer(),
             TextButton(
               onPressed: _isFollowingAll ? null : _followAll,
               child: Text(
-                'Seguir todos',
+                'Seguir a todos',
                 style: TextStyle(
                     color: colors.primary,
                     fontWeight: FontWeight.bold,
-                    fontSize: 12),
+                    fontSize: 13),
               ),
             ),
           ],
         ),
+        const SizedBox(height: 6),
         if (_isLoadingSuggested)
-          Center(child: CircularProgressIndicator(color: colors.primary))
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Center(
+                child: CircularProgressIndicator(color: colors.primary)),
+          )
         else
           ..._suggested.take(5).map((user) {
             final isFollowed = _followed.contains(user.id);
-            return Container(
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                  color: colors.card,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: colors.border)),
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 14),
               child: Row(
                 children: [
                   CircleAvatar(
-                    radius: 20,
+                    radius: 21,
                     backgroundImage: user.avatarUrl.isNotEmpty
                         ? NetworkImage(user.avatarUrl)
                         : null,
@@ -1022,44 +846,85 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             : 'K')
                         : null,
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(user.fullName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
                                 color: colors.text)),
                         Text('@${user.username}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style:
-                                TextStyle(color: colors.subtext, fontSize: 11)),
+                                TextStyle(color: colors.subtext, fontSize: 12)),
                       ],
                     ),
                   ),
-                  OutlinedButton(
+                  FilledButton(
                     onPressed: () => _toggleFollow(user),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor:
-                          isFollowed ? colors.primary : Colors.transparent,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: isFollowed
+                          ? colors.primary.withValues(alpha: 0.18)
+                          : colors.primary,
                       foregroundColor:
-                          isFollowed ? Colors.white : colors.primary,
-                      side: BorderSide(color: colors.primary),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16)),
-                      minimumSize: const Size(70, 28),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                          isFollowed ? colors.primary : colors.onPrimary,
+                      elevation: 0,
+                      minimumSize: const Size(72, 34),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      shape: const StadiumBorder(),
                     ),
                     child: Text(isFollowed ? 'Siguiendo' : 'Seguir',
                         style: const TextStyle(
-                            fontSize: 11, fontWeight: FontWeight.bold)),
+                            fontSize: 12, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
             );
           }),
       ],
+    );
+  }
+}
+
+class _AnimatedStep extends StatelessWidget {
+  const _AnimatedStep({
+    required this.controller,
+    required this.index,
+    required this.child,
+  });
+
+  final PageController controller;
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      child: child,
+      builder: (context, child) {
+        double page = index.toDouble();
+        if (controller.hasClients && controller.position.hasContentDimensions) {
+          page = controller.page ?? index.toDouble();
+        }
+        final delta = (page - index).clamp(-1.0, 1.0);
+        final distance = delta.abs();
+        final opacity = (1 - distance * 1.1).clamp(0.0, 1.0);
+        final scale = 1 - distance * 0.05;
+        return Opacity(
+          opacity: opacity,
+          child: Transform.translate(
+            offset: Offset(delta * 36, 0),
+            child: Transform.scale(scale: scale, child: child),
+          ),
+        );
+      },
     );
   }
 }

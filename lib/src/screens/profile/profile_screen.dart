@@ -1051,20 +1051,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final avatarSize = screenWidth < 370 ? 76.0 : 84.0;
     final titleFontSize = (screenWidth * 0.058).clamp(20.0, 24.0).toDouble();
     final earnedBadges = _userBadges.where((badge) => badge.owned).toList();
-    final equippedIds = user.featuredBadgeIds.isNotEmpty
-        ? user.featuredBadgeIds
-        : earnedBadges
-            .where((badge) => badge.featured)
-            .map((badge) => badge.id);
-    var visibleBadgeIds = equippedIds
-        .where((id) => earnedBadges.any((badge) => badge.id == id))
-        .take(3)
-        .toList();
-    if (visibleBadgeIds.isEmpty &&
-        user.equippedBadgeId != null &&
-        earnedBadges.any((badge) => badge.id == user.equippedBadgeId)) {
-      visibleBadgeIds = [user.equippedBadgeId!];
-    }
+    final equippedBadgeId = user.equippedBadgeId;
+    final visibleBadgeIds = equippedBadgeId != null &&
+            earnedBadges.any((badge) => badge.id == equippedBadgeId)
+        ? <String>[equippedBadgeId]
+        : <String>[];
     final visibleBadges = visibleBadgeIds
         .map((id) => earnedBadges.firstWhere((badge) => badge.id == id))
         .toList();
@@ -1696,17 +1687,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildProfileBadges(List<BadgeModel> badges, AppColors colors) {
-    final visible = badges.take(3).toList();
-    if (visible.length == 1) {
-      return _ProfileBadgeInfoCard(
-        key: ValueKey('badge-${visible.first.id}'),
-        badge: visible.first,
-        colors: colors,
-      );
-    }
-    return _ProfileBadgesDropdown(
-      key: ValueKey('badges-${visible.map((b) => b.id).join('-')}'),
-      badges: visible,
+    final badge = badges.first;
+    return _ProfileBadgeInfoCard(
+      key: ValueKey('badge-${badge.id}'),
+      badge: badge,
       colors: colors,
     );
   }
@@ -2174,103 +2158,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
-class _ProfileBadgesDropdown extends StatefulWidget {
-  const _ProfileBadgesDropdown({super.key, required this.badges, required this.colors});
-
-  final List<BadgeModel> badges;
-  final AppColors colors;
-
-  @override
-  State<_ProfileBadgesDropdown> createState() => _ProfileBadgesDropdownState();
-}
-
-class _ProfileBadgesDropdownState extends State<_ProfileBadgesDropdown> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = widget.colors;
-    final badges = widget.badges;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(18),
-            onTap: () => setState(() => _expanded = !_expanded),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
-              child: Row(
-                children: [
-                  for (final badge in badges) ...[
-                    BadgeIcon(
-                      badgeId: badge.id,
-                      badgeName: badge.name,
-                      iconUrl: badge.iconUrl,
-                      iconText: badge.iconEmoji,
-                      iconData: badge.icon,
-                      accentColor: badge.rarityColor,
-                      size: 17,
-                      simple: true,
-                      showTooltip: false,
-                    ),
-                    const SizedBox(width: 4),
-                  ],
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      '${badges.length} insignias equipadas',
-                      style: TextStyle(
-                        color: colors.text,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  AdaptiveIcon(
-                    _expanded
-                        ? Icons.keyboard_arrow_up_rounded
-                        : Icons.keyboard_arrow_down_rounded,
-                    size: 21,
-                    color: colors.subtext,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (_expanded) ...[
-            Divider(height: 1, color: colors.border),
-            for (var i = 0; i < badges.length; i++) ...[
-              if (i > 0) Divider(height: 1, color: colors.border),
-              _ProfileBadgeInfoCard(
-                badge: badges[i],
-                colors: colors,
-                nested: true,
-              ),
-            ],
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 class _ProfileBadgeInfoCard extends StatelessWidget {
   const _ProfileBadgeInfoCard({
     super.key,
     required this.badge,
     required this.colors,
-    this.nested = false,
   });
 
   final BadgeModel badge;
   final AppColors colors;
-  final bool nested;
 
   @override
   Widget build(BuildContext context) {
@@ -2360,7 +2256,6 @@ class _ProfileBadgeInfoCard extends StatelessWidget {
         ],
       ),
     );
-    if (nested) return content;
     return Container(
       decoration: BoxDecoration(
         color: colors.card,
