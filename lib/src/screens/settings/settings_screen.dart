@@ -54,6 +54,11 @@ class _SettingsScreenState extends State<SettingsScreen>
   bool _notifDms = true;
   bool _notifMentions = true;
   bool _notifUpdates = true;
+  bool _accountPrivate = false;
+  bool _showOnline = true;
+  bool _showBirthDate = true;
+  bool _allowTagging = true;
+  String _dmPrivacy = 'everyone';
   bool _quietHoursEnabled = false;
   TimeOfDay _quietHoursStart = const TimeOfDay(hour: 22, minute: 0);
   TimeOfDay _quietHoursEnd = const TimeOfDay(hour: 8, minute: 0);
@@ -384,6 +389,14 @@ class _SettingsScreenState extends State<SettingsScreen>
         const TimeOfDay(hour: 8, minute: 0);
     _language = _normalizeLanguage(u?['language']);
     _contentFilter = _normalizeContentFilter(u?['content_filter']);
+    _accountPrivate = _settingBool(u?['account_private'], false);
+    _showOnline = _settingBool(u?['show_online'], true);
+    _showBirthDate = _settingBool(u?['show_birth_date'], true);
+    _allowTagging = _settingBool(u?['allow_tagging'], true);
+    final dm = u?['dm_privacy']?.toString();
+    _dmPrivacy = const {'everyone', 'following', 'none'}.contains(dm)
+        ? dm!
+        : 'everyone';
   }
 
   String _normalizeLanguage(dynamic value) {
@@ -478,6 +491,19 @@ class _SettingsScreenState extends State<SettingsScreen>
         'quiet_hours_end':
             '${_quietHoursEnd.hour.toString().padLeft(2, '0')}:${_quietHoursEnd.minute.toString().padLeft(2, '0')}',
       });
+      final currentUser = auth.user;
+      if (currentUser != null) {
+        final user = UserModel.fromJson(Map<String, dynamic>.from(currentUser));
+        await ApiService.updateProfile(
+          fullName: user.fullName,
+          username: user.username,
+          accountPrivate: _accountPrivate,
+          showOnline: _showOnline,
+          showBirthDate: _showBirthDate,
+          allowTagging: _allowTagging,
+          dmPrivacy: _dmPrivacy,
+        );
+      }
       try {
         await auth.refreshProfile();
       } catch (_) {
@@ -1101,29 +1127,37 @@ class _SettingsScreenState extends State<SettingsScreen>
                   ],
                   Container(
                     margin: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF00C853).withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(14),
+                      color: colors.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                          color:
-                              const Color(0xFF00C853).withValues(alpha: 0.3)),
+                          color: colors.primary.withValues(alpha: 0.45)),
                     ),
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const AdaptiveIcon(Icons.shield_rounded,
-                            color: Color(0xFF00C853), size: 20),
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: colors.primary.withValues(alpha: 0.16),
+                            shape: BoxShape.circle,
+                          ),
+                          child: AdaptiveIcon(Icons.shield_rounded,
+                              color: colors.primary, size: 18),
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('🔒 Mantenimiento y Seguridad Crítica',
+                              Text('Mantenimiento y Seguridad Crítica',
                                   style: TextStyle(
                                       fontWeight: FontWeight.w800,
-                                      fontSize: 12,
-                                      color: Colors.white)),
-                              const SizedBox(height: 2),
+                                      fontSize: 13,
+                                      color: textColor)),
+                              const SizedBox(height: 3),
                               Text(
                                   'Siempre activas para avisarte de paradas técnicas y proteger tu acceso.',
                                   style: TextStyle(
@@ -1219,7 +1253,7 @@ class _SettingsScreenState extends State<SettingsScreen>
               const SizedBox(height: 16),
             if (_matchesSettingsGroup(_settingsSearchGroups[2]))
               _SettingsSection(
-                title: 'Privacidad',
+                title: 'Privacidad y Seguridad',
                 icon: Icons.lock_rounded,
                 isDark: isDark,
                 cardBg: cardBg,
@@ -1227,6 +1261,77 @@ class _SettingsScreenState extends State<SettingsScreen>
                 textColor: textColor,
                 subtextColor: subtextColor,
                 children: [
+                  _SwitchTile(
+                      icon: Icons.lock_rounded,
+                      title: 'Cuenta privada',
+                      subtitle: 'Solo tus seguidores ven tus publicaciones',
+                      isDark: isDark,
+                      textColor: textColor,
+                      subtextColor: subtextColor,
+                      value: _accountPrivate,
+                      onChanged: (v) => setState(() {
+                            _accountPrivate = v;
+                            _hasChanges = true;
+                          })),
+                  _SwitchTile(
+                      icon: Icons.wifi_tethering_rounded,
+                      title: 'Mostrar estado en línea',
+                      subtitle: 'Otros ven cuando estás activo',
+                      isDark: isDark,
+                      textColor: textColor,
+                      subtextColor: subtextColor,
+                      value: _showOnline,
+                      onChanged: (v) => setState(() {
+                            _showOnline = v;
+                            _hasChanges = true;
+                          })),
+                  _SwitchTile(
+                      icon: Icons.cake_rounded,
+                      title: 'Mostrar fecha de nacimiento',
+                      subtitle: 'Visible en tu perfil público',
+                      isDark: isDark,
+                      textColor: textColor,
+                      subtextColor: subtextColor,
+                      value: _showBirthDate,
+                      onChanged: (v) => setState(() {
+                            _showBirthDate = v;
+                            _hasChanges = true;
+                          })),
+                  _SwitchTile(
+                      icon: Icons.local_offer_rounded,
+                      title: 'Permitir etiquetado',
+                      subtitle: 'Otros pueden etiquetarte',
+                      isDark: isDark,
+                      textColor: textColor,
+                      subtextColor: subtextColor,
+                      value: _allowTagging,
+                      onChanged: (v) => setState(() {
+                            _allowTagging = v;
+                            _hasChanges = true;
+                          })),
+                  _DropdownTile(
+                      icon: Icons.message_rounded,
+                      title: 'Mensajes directos',
+                      subtitle: '¿Quién puede enviarte mensajes?',
+                      isDark: isDark,
+                      textColor: textColor,
+                      subtextColor: subtextColor,
+                      value: _dmPrivacy,
+                      items: const [
+                        DropdownMenuItem(value: 'everyone', child: Text('Todos')),
+                        DropdownMenuItem(
+                            value: 'following',
+                            child: Text('Solo quienes sigo')),
+                        DropdownMenuItem(value: 'none', child: Text('Nadie')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) {
+                          setState(() {
+                            _dmPrivacy = v;
+                            _hasChanges = true;
+                          });
+                        }
+                      }),
                   _LinkTile(
                     icon: Icons.edit_rounded,
                     title: 'Editar privacidad',
@@ -2406,16 +2511,12 @@ class _SettingsSection extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 10),
-          child: Row(children: [
-            AdaptiveIcon(icon, size: 16, color: colors.primary),
-            const SizedBox(width: 6),
-            Text(title,
-                style: TextStyle(
-                    color: subtextColor,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5)),
-          ]),
+          child: Text(title,
+              style: TextStyle(
+                  color: subtextColor,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.2)),
         ),
         Container(
           decoration: BoxDecoration(
@@ -2494,8 +2595,10 @@ class _SwitchTile extends StatelessWidget {
           ),
           Switch(
             value: value,
-            activeThumbColor: colors.primary,
-            activeTrackColor: colors.primary.withValues(alpha: 0.4),
+            activeThumbColor: Colors.white,
+            activeTrackColor: colors.primary,
+            inactiveThumbColor: colors.subtext,
+            inactiveTrackColor: colors.border,
             onChanged: onChanged,
           ),
         ]),

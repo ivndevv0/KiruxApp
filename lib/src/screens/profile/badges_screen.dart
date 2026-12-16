@@ -375,6 +375,9 @@ class _BadgesScreenState extends State<BadgesScreen> {
     final visible = _visibleBadges;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         title: const Text('Insignias'),
         actions: [
           if (widget.isOwn && _featuredIds.length > 1)
@@ -434,21 +437,21 @@ class _BadgesScreenState extends State<BadgesScreen> {
                                           showCheckmark: false,
                                           shape: RoundedRectangleBorder(
                                             borderRadius:
-                                                BorderRadius.circular(10),
+                                                BorderRadius.circular(12),
                                           ),
                                           side: BorderSide(
-                                            color: colors.primary.withValues(
-                                              alpha: _filter == filter
-                                                  ? .55
-                                                  : .15,
-                                            ),
+                                            color: _filter == filter
+                                                ? colors.primary
+                                                    .withValues(alpha: .75)
+                                                : colors.border,
                                           ),
+                                          backgroundColor: colors.card,
                                           selectedColor: colors.primary
-                                              .withValues(alpha: .18),
+                                              .withValues(alpha: .20),
                                           labelStyle: TextStyle(
                                             fontWeight: FontWeight.w700,
                                             color: _filter == filter
-                                                ? colors.primary
+                                                ? colors.text
                                                 : colors.subtext,
                                           ),
                                           onSelected: (_) =>
@@ -523,39 +526,60 @@ class _CollectionSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = total == 0 ? 0.0 : count / total;
-    return LiquidGlassSurface(
-      borderRadius: 22,
-      padding: const EdgeInsets.all(18),
-      tintColor: colors.primary.withValues(alpha: .12),
-      borderColor: colors.primary.withValues(alpha: .30),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1F9D5C), Color(0xFF0C5F38)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        border: Border.all(color: const Color(0xFF3FD98A).withValues(alpha: .45)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF10D466).withValues(alpha: .22),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            AdaptiveIcon(Icons.workspace_premium_rounded,
-                color: colors.primary, size: 28),
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .16),
+                shape: BoxShape.circle,
+              ),
+              child: const AdaptiveIcon(Icons.workspace_premium_rounded,
+                  color: Colors.white, size: 20),
+            ),
             const SizedBox(width: 10),
             Expanded(
                 child: Text('$count de $total conseguidas',
-                    style: TextStyle(
-                        color: colors.text,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900))),
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800))),
             if (featuredCount > 0)
               Text('$featuredCount/3 destacadas',
                   style: TextStyle(
-                      color: colors.subtext,
-                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: .8),
+                      fontSize: 11,
                       fontWeight: FontWeight.w700))
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: LinearProgressIndicator(
                   value: progress,
-                  minHeight: 7,
-                  backgroundColor: colors.border,
-                  color: colors.primary)),
+                  minHeight: 8,
+                  backgroundColor: Colors.white.withValues(alpha: .22),
+                  color: Colors.white)),
         ],
       ),
     );
@@ -663,12 +687,17 @@ class _BadgeCard extends StatelessWidget {
       container: true,
       label:
           '${badge.name}, ${badge.rarityLabel}, ${badge.owned ? 'conseguida' : 'bloqueada'}',
-      child: LiquidGlassSurface(
-        borderRadius: 22,
+      child: Container(
         padding: const EdgeInsets.all(16),
-        tintColor: colors.card.withValues(alpha: .7),
-        borderColor:
-            badge.rarityColor.withValues(alpha: badge.owned ? .38 : .16),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: badge.owned
+                ? colors.primary.withValues(alpha: .45)
+                : colors.border,
+          ),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -745,20 +774,40 @@ class _BadgeCard extends StatelessWidget {
               Wrap(spacing: 8, runSpacing: 8, children: [
                 OutlinedButton.icon(
                     onPressed: equipped ? onClearEquipped : onEquip,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      side: BorderSide(
+                          color: colors.primary.withValues(alpha: .55)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      shape: const StadiumBorder(),
+                      textStyle: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
                     icon: AdaptiveIcon(
                         equipped
                             ? Icons.check_circle_rounded
                             : Icons.visibility_rounded,
-                        size: 17),
+                        size: 16),
                     label:
                         Text(equipped ? 'Quitar' : 'Vista previa y equipar')),
                 OutlinedButton.icon(
                     onPressed: onToggleFeatured,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      side: BorderSide(
+                          color: colors.primary.withValues(alpha: .55)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      shape: const StadiumBorder(),
+                      textStyle: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
                     icon: AdaptiveIcon(
                         featured
                             ? Icons.star_rounded
                             : Icons.star_outline_rounded,
-                        size: 17),
+                        size: 16),
                     label:
                         Text(featured ? 'Quitar de destacados' : 'Destacar')),
               ]),
@@ -766,7 +815,14 @@ class _BadgeCard extends StatelessWidget {
               const SizedBox(height: 13),
               FilledButton.icon(
                   onPressed: onClaim,
-                  icon: const AdaptiveIcon(Icons.lock_open_rounded, size: 17),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 10),
+                  ),
+                  icon: const AdaptiveIcon(Icons.lock_open_rounded, size: 16),
                   label: const Text('Desbloquear')),
             ],
           ],

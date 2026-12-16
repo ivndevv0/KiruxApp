@@ -183,15 +183,16 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
       ),
       decoration: BoxDecoration(
         color: colors.cardElevated,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        border: Border.all(color: colors.border.withValues(alpha: 0.5), width: 1),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border.all(
+            color: colors.primary.withValues(alpha: 0.22), width: 1),
       ),
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -201,22 +202,22 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                   Row(
                     children: [
                       Container(
-                        width: 36,
-                        height: 36,
+                        width: 34,
+                        height: 34,
                         decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.12),
+                          color: colors.primary.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: AdaptiveIcon(Icons.swap_horiz_rounded, color: colors.primary, size: 22),
+                        child: AdaptiveIcon(Icons.swap_horiz_rounded, color: colors.primary, size: 20),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Text(
                         'Cambiar de cuenta',
                         style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
                           color: colors.text,
-                          letterSpacing: -0.3,
+                          letterSpacing: -0.2,
                         ),
                       ),
                     ],
@@ -284,14 +285,14 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           decoration: BoxDecoration(
                             color: isActive
-                                ? colors.card
+                                ? colors.primary.withValues(alpha: 0.10)
                                 : colors.inputBg,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: isActive
-                                  ? colors.primary.withValues(alpha: 0.6)
-                                  : colors.border.withValues(alpha: 0.4),
-                              width: isActive ? 1.5 : 1,
+                                  ? colors.primary.withValues(alpha: 0.65)
+                                  : colors.border.withValues(alpha: 0.5),
+                              width: isActive ? 1.4 : 1,
                             ),
                           ),
                           child: Row(
@@ -436,14 +437,13 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     decoration: BoxDecoration(
                       color: auth.canAddAccount
-                          ? colors.primary.withValues(alpha: 0.12)
+                          ? colors.primary.withValues(alpha: 0.10)
                           : colors.inputBg.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: auth.canAddAccount
-                            ? colors.primary.withValues(alpha: 0.3)
+                            ? colors.primary.withValues(alpha: 0.55)
                             : colors.border.withValues(alpha: 0.3),
-                        style: auth.canAddAccount ? BorderStyle.solid : BorderStyle.solid,
                       ),
                     ),
                     child: Row(

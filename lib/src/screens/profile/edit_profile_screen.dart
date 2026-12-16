@@ -765,7 +765,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       child: Scaffold(
         backgroundColor: colors.bg,
         appBar: AppBar(
-          backgroundColor: colors.surface,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
           leading: IconButton(
             icon: AdaptiveIcon(Icons.close, color: colors.text),
             onPressed: () async {
@@ -789,7 +791,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             'Editar perfil',
             style: TextStyle(
               color: colors.text,
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: FontWeight.w800,
             ),
           ),
@@ -897,197 +899,200 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               ],
             ),
           ),
-        const SizedBox(height: 8),
-        Container(
-          height: 140,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: LinearGradient(
-              colors: [colors.primary, colors.primaryDark],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            image: _bannerBytes != null
-                ? DecorationImage(
-                    image: MemoryImage(_bannerBytes!),
-                    fit: BoxFit.cover,
-                  )
-                : (hasExistingBanner
-                    ? DecorationImage(
-                        image: NetworkImage(widget.user.bannerUrl!),
-                        fit: BoxFit.cover,
-                        onError: (_, __) {},
-                      )
-                    : null),
-            boxShadow: colors.cardShadow,
-          ),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.black.withValues(alpha: 0.2),
-                        Colors.black.withValues(alpha: 0.5),
-                      ],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                  ),
+        const SizedBox(height: 4),
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              height: 150,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: LinearGradient(
+                  colors: [colors.primary, colors.primaryDark],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
+                image: _bannerBytes != null
+                    ? DecorationImage(
+                        image: MemoryImage(_bannerBytes!),
+                        fit: BoxFit.cover,
+                      )
+                    : (hasExistingBanner
+                        ? DecorationImage(
+                            image: NetworkImage(widget.user.bannerUrl!),
+                            fit: BoxFit.cover,
+                            onError: (_, __) {},
+                          )
+                        : null),
+                boxShadow: colors.cardShadow,
               ),
-              Center(
-                child: hasBanner
-                    ? const SizedBox()
-                    : GestureDetector(
-                        onTap: _pickBanner,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.2),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const AdaptiveIcon(
-                                  Icons.add_photo_alternate_rounded,
-                                  size: 28,
-                                  color: Colors.white),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              'Añadir Banner',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
-                              ),
-                            ),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.black.withValues(alpha: 0.05),
+                            Colors.black.withValues(alpha: 0.45),
                           ],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
                         ),
                       ),
-              ),
-              if (hasBanner)
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: _pickBanner,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.65),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.2)),
-                            ),
-                            child: const Row(
+                    ),
+                  ),
+                  Center(
+                    child: hasBanner
+                        ? const SizedBox()
+                        : GestureDetector(
+                            onTap: _pickBanner,
+                            child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                AdaptiveIcon(Icons.camera_alt_rounded,
-                                    size: 14, color: Colors.white),
-                                SizedBox(width: 4),
-                                Text(
-                                  'Cambiar',
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.2),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const AdaptiveIcon(
+                                      Icons.add_photo_alternate_rounded,
+                                      size: 28,
+                                      color: Colors.white),
+                                ),
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Añadir Banner',
                                   style: TextStyle(
                                     color: Colors.white,
-                                    fontSize: 11,
                                     fontWeight: FontWeight.w700,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: _removeBanner,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: Colors.red.withValues(alpha: 0.8),
-                              borderRadius: BorderRadius.circular(12),
+                  ),
+                  if (hasBanner)
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: _pickBanner,
+                              borderRadius: BorderRadius.circular(20),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 7),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.62),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.18)),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    AdaptiveIcon(Icons.camera_alt_rounded,
+                                        size: 14, color: Colors.white),
+                                    SizedBox(width: 5),
+                                    Text(
+                                      'Cambiar banner',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
-                            child: const AdaptiveIcon(Icons.delete_outline_rounded,
-                                size: 16, color: Colors.white),
                           ),
-                        ),
+                          const SizedBox(width: 6),
+                          Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: _removeBanner,
+                              borderRadius: BorderRadius.circular(20),
+                              child: Container(
+                                padding: const EdgeInsets.all(7),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE5484D),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const AdaptiveIcon(
+                                    Icons.delete_outline_rounded,
+                                    size: 15,
+                                    color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        Center(
-          child: GestureDetector(
-            onTap: _pickAvatar,
-            child: Stack(
-              children: [
-                Container(
-                  width: 90,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: colors.border,
-                      width: 3,
                     ),
-                  ),
-                  child: ClipOval(
-                    child: _avatarBytes != null
-                        ? Image.memory(_avatarBytes!, fit: BoxFit.cover)
-                        : (widget.user.avatarUrl.isNotEmpty
-                            ? Image.network(widget.user.avatarUrl,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const AdaptiveIcon(
-                                    Icons.person,
-                                    size: 48,
-                                    color: Colors.white))
-                            : const AdaptiveIcon(Icons.person,
-                                size: 48, color: Colors.white)),
-                  ),
-                ),
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: colors.primary,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: colors.bg, width: 2),
-                    ),
-                    child: AdaptiveIcon(Icons.camera_alt,
-                        size: 14,
-                        color: colors.isDark &&
-                                colors.themeKey != 'midnight' &&
-                                colors.themeKey != 'sunset'
-                            ? Colors.black
-                            : Colors.white),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            Positioned(
+              left: 16,
+              bottom: -34,
+              child: GestureDetector(
+                onTap: _pickAvatar,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 84,
+                      height: 84,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: colors.card,
+                        border: Border.all(color: colors.bg, width: 3),
+                      ),
+                      child: ClipOval(
+                        child: _avatarBytes != null
+                            ? Image.memory(_avatarBytes!, fit: BoxFit.cover)
+                            : (widget.user.avatarUrl.isNotEmpty
+                                ? Image.network(
+                                    UrlHelper.fixMediaUrl(widget.user.avatarUrl),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) =>
+                                        const AdaptiveIcon(Icons.person,
+                                            size: 44, color: Colors.white))
+                                : const AdaptiveIcon(Icons.person,
+                                    size: 44, color: Colors.white)),
+                      ),
+                    ),
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: colors.primary,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: colors.bg, width: 2),
+                        ),
+                        child: AdaptiveIcon(Icons.camera_alt,
+                            size: 14, color: colors.onPrimary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 46),
         _buildLiveProfilePreview(colors),
         const SizedBox(height: 18),
         Card(
@@ -1186,7 +1191,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Correo electrónico',
+                    'Cuenta vinculada',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -1567,18 +1572,35 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 style: TextStyle(color: colors.subtext, fontSize: 12)),
           ],
           const SizedBox(height: 13),
-          SizedBox(
+          Container(
             width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: _openFullProfilePreview,
-              icon: const AdaptiveIcon(Icons.open_in_full_rounded, size: 17),
-              label: const Text('Ver vista previa'),
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.primary,
-                foregroundColor: colors.onPrimary,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
+            height: 46,
+            decoration: BoxDecoration(
+              gradient: colors.primaryGradient,
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: colors.glowShadow,
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _openFullProfilePreview,
+                borderRadius: BorderRadius.circular(14),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AdaptiveIcon(Icons.open_in_full_rounded,
+                        size: 16, color: colors.onPrimary),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Ver vista previa',
+                      style: TextStyle(
+                        color: colors.onPrimary,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -2361,54 +2383,70 @@ class _KField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    final fillColor = colors.inputBg;
-    final textColor = colors.text;
-    final subColor = colors.subtext;
-
-    return TextFormField(
-      controller: controller,
-      maxLines: maxLines,
-      maxLength: maxLength,
-      keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
-      validator: validator,
-      style: TextStyle(color: textColor, fontSize: 15),
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        hintStyle: TextStyle(color: subColor),
-        labelStyle: TextStyle(color: subColor),
-        prefixText: prefixText,
-        prefixStyle:
-            TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
-        filled: true,
-        fillColor: fillColor,
-        counterStyle: TextStyle(color: subColor, fontSize: 11),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: colors.border,
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: colors.border),
           ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: colors.primary, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppTheme.errorColor),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppTheme.errorColor, width: 2),
-        ),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(label,
+                        style: TextStyle(
+                            color: colors.subtext,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                  if (maxLength != null)
+                    Text('${value.text.length}/$maxLength',
+                        style: TextStyle(
+                            color: colors.subtext.withValues(alpha: .8),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600)),
+                ],
+              ),
+              TextFormField(
+                controller: controller,
+                maxLines: maxLines,
+                maxLength: maxLength,
+                keyboardType: keyboardType,
+                inputFormatters: inputFormatters,
+                validator: validator,
+                style: TextStyle(
+                    color: colors.text,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600),
+                decoration: InputDecoration(
+                  hintText: hint,
+                  hintStyle: TextStyle(
+                      color: colors.subtext.withValues(alpha: .6),
+                      fontWeight: FontWeight.w400),
+                  prefixText: prefixText,
+                  prefixStyle:
+                      TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
+                  isDense: true,
+                  filled: false,
+                  counterText: '',
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.only(top: 4, bottom: 6),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

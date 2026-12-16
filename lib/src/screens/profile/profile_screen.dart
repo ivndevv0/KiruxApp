@@ -1071,14 +1071,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Card(
       color: Colors.transparent,
-      clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      clipBehavior: Clip.none,
+      margin: EdgeInsets.zero,
+      shape: const RoundedRectangleBorder(),
       elevation: 0,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
+          ClipRRect(
+            borderRadius:
+                const BorderRadius.vertical(bottom: Radius.circular(24)),
+            child: SizedBox(
             height: bannerHeight,
             width: double.infinity,
             child: Stack(
@@ -1110,6 +1113,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     cacheWidth: 1200,
                     errorBuilder: (_, __, ___) => _buildBannerFallback(colors),
                   ),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Colors.black.withValues(alpha: 0.35),
+                            Colors.transparent,
+                            Colors.black.withValues(alpha: 0.25),
+                          ],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0, 0.45, 1],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
                 if (isOwn)
                   Positioned(
                     right: 12,
@@ -1158,9 +1179,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
               ],
             ),
+            ),
           ),
           Transform.translate(
-            offset: const Offset(0, -14),
+            offset: const Offset(0, -24),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
               child: Column(
@@ -1466,6 +1488,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                     ),
                   ],
+                  if (visibleBadges.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _buildFeaturedBadgeCard(visibleBadges.first, colors),
+                  ],
                   const SizedBox(height: 18),
                   Row(
                     children: [
@@ -1716,6 +1742,83 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Widget _buildFeaturedBadgeCard(BadgeModel badge, AppColors colors) {
+    final awardedAt = badge.awardedAt ?? badge.claimedAt;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.primary.withValues(alpha: .45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              BadgeIcon(
+                badgeId: badge.id,
+                badgeName: badge.name,
+                iconUrl: badge.iconUrl,
+                iconData: badge.icon,
+                accentColor: badge.rarityColor,
+                size: 30,
+                simple: true,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(badge.name,
+                        style: TextStyle(
+                            color: colors.text,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    Wrap(spacing: 6, runSpacing: 6, children: [
+                      _profileBadgeTag(badge.rarityLabel, badge.rarityColor),
+                      _profileBadgeTag('CONSEGUIDA', colors.primary),
+                    ]),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (badge.description?.trim().isNotEmpty == true) ...[
+            const SizedBox(height: 10),
+            Text(badge.description!,
+                style: TextStyle(
+                    color: colors.subtext, fontSize: 12, height: 1.35)),
+          ],
+          if (awardedAt != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Obtenida el ${MaterialLocalizations.of(context).formatMediumDate(awardedAt.toLocal())}',
+              style: TextStyle(color: colors.subtext, fontSize: 11),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _profileBadgeTag(String label, Color color) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .13),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color.withValues(alpha: .35)),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                color: color,
+                fontSize: 9,
+                fontWeight: FontWeight.w900,
+                letterSpacing: .35)),
+      );
+
   Widget _buildProfilePostsSkeleton(AppColors colors) {
     Widget block(double width, double height, {double radius = 9}) => Container(
           width: width,
@@ -1822,10 +1925,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       backgroundColor: colors.bg,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        backgroundColor: colors.surface,
-        foregroundColor: colors.text,
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
         leading: (widget.isMainTab ||
                 widget.onBackToHome != null ||
@@ -1833,9 +1938,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 widget.userId != null ||
                 widget.initialUsername != null)
             ? IconButton(
-                icon: AdaptiveIcon(
+                icon: const AdaptiveIcon(
                   Icons.arrow_back_ios_new_rounded,
-                  color: colors.text,
+                  color: Colors.white,
                 ),
                 tooltip: widget.isMainTab ? 'Ir al inicio' : 'Volver atrás',
                 onPressed: () {
@@ -1856,16 +1961,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             : null,
         title: Text(
           _user?.fullName ?? 'Perfil',
-          style: TextStyle(
+          style: const TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 18,
-            color: colors.text,
+            color: Colors.white,
+            shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
           ),
         ),
         actions: [
           IconButton(
             tooltip: 'Buscar en Kirux',
-            icon: AdaptiveIcon(Icons.search_rounded, color: colors.text),
+            icon: const AdaptiveIcon(Icons.search_rounded, color: Colors.white),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const SearchScreen()),
@@ -1903,7 +2009,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (!isOwn && _user != null) ...[
             IconButton(
               tooltip: 'Compartir perfil',
-              icon: AdaptiveIcon(Icons.ios_share_rounded, color: colors.text),
+              icon: const AdaptiveIcon(Icons.ios_share_rounded, color: Colors.white),
               onPressed: () {
                 final user = _user!;
                 SharePlus.instance.share(

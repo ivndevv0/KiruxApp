@@ -1039,43 +1039,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (widget.fullScreen) ...[
-                        Row(
-                          children: [
-                            Text(
-                              'Nueva publicación',
-                              style: TextStyle(
-                                color: textColor,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 20,
-                                letterSpacing: -0.4,
-                              ),
-                            ),
-                            const Spacer(),
-                            if (_draftSaved && !_isPosting)
-                              Text(
-                                'Borrador guardado',
-                                style: TextStyle(
-                                  color: colors.subtext,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                      ] else
-                        Center(
-                          child: Container(
-                            width: 36,
-                            height: 4,
-                            margin: const EdgeInsets.only(bottom: 12),
-                            decoration: BoxDecoration(
-                              color: colors.border,
-                              borderRadius: BorderRadius.circular(2),
-                            ),
-                          ),
-                        ),
                       _buildAuthorHeader(colors, canPublish: canPublish),
                       if (_draftSaved && !_isPosting && !widget.fullScreen)
                         Align(
@@ -1554,26 +1517,23 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                           ElevatedButton.icon(
                             onPressed: _showCreativeToolsDropdown,
                             icon: AdaptiveIcon(Icons.auto_awesome_rounded,
-                                size: 16, color: colors.primary),
+                                size: 16, color: colors.onPrimary),
                             label: Text(
                               'Herramientas',
                               style: TextStyle(
-                                color: colors.primary,
+                                color: colors.onPrimary,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 13,
                               ),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor:
-                                  colors.primary.withValues(alpha: 0.12),
+                              backgroundColor: colors.primary,
+                              foregroundColor: colors.onPrimary,
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 13, vertical: 10),
+                                  horizontal: 14, vertical: 10),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
-                                side: BorderSide(
-                                    color:
-                                        colors.primary.withValues(alpha: 0.3)),
                               ),
                             ),
                           ),
@@ -1608,41 +1568,33 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
 
   Widget _buildTabItem({
     required String title,
-    required IconData icon,
     required int index,
     required AppColors colors,
   }) {
     final isSelected = _currentTabIndex == index;
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _currentTabIndex = index);
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? colors.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AdaptiveIcon(
-              icon,
-              size: 15,
-              color: isSelected ? Colors.white : colors.subtext,
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() => _currentTabIndex = index);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 9),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            gradient: isSelected ? colors.primaryGradient : null,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+              color: isSelected ? colors.onPrimary : colors.subtext,
             ),
-            const SizedBox(width: 6),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                color: isSelected ? Colors.white : colors.subtext,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -1656,146 +1608,188 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
     final hasAvatar = avatarUrl != null && avatarUrl.trim().isNotEmpty;
     final fixedAvatar = hasAvatar ? UrlHelper.fixMediaUrl(avatarUrl) : '';
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        IconButton(
-          icon: AdaptiveIcon(Icons.close_rounded, color: colors.subtext, size: 20),
-          onPressed: _isPosting ? null : () => Navigator.pop(context),
-          tooltip: 'Cerrar',
-          style: IconButton.styleFrom(
-            minimumSize: const Size(34, 34),
-            padding: EdgeInsets.zero,
-          ),
-        ),
-        const SizedBox(width: 8),
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.black,
-          ),
-          padding: const EdgeInsets.all(2),
-          child: ClipOval(
-            child: _isAnonymous
-                ? Container(
-                    color: Colors.black,
-                    child: const AdaptiveIcon(Icons.masks_rounded,
-                        color: Colors.white, size: 22),
-                  )
-                : (hasAvatar
-                    ? Image.network(
-                        fixedAvatar,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: Colors.black,
-                          child: AdaptiveIcon(Icons.person_rounded,
-                              color: Colors.white, size: 20),
-                        ),
-                      )
-                    : Container(
-                        color: Colors.black,
-                        child: AdaptiveIcon(Icons.person_rounded,
-                            color: Colors.white, size: 20),
-                      )),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _isAnonymous
-                    ? 'Modo Anónimo'
-                    : (_currentUser?.fullName.isNotEmpty == true
-                        ? _currentUser!.fullName
-                        : 'Tú'),
+        Row(
+          children: [
+            IconButton(
+              icon: AdaptiveIcon(Icons.close_rounded,
+                  color: colors.text, size: 22),
+              onPressed: _isPosting ? null : () => Navigator.pop(context),
+              tooltip: 'Cerrar',
+              style: IconButton.styleFrom(
+                minimumSize: const Size(34, 34),
+                padding: EdgeInsets.zero,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Nueva publicación',
                 style: TextStyle(
-                  color: _isAnonymous ? const Color(0xFF818CF8) : colors.text,
-                  fontSize: 14,
+                  color: colors.text,
+                  fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
+                  letterSpacing: -0.3,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 2),
-              Text(
-                _isAnonymous
-                    ? '🎭 Identidad protegida'
-                    : '@${_currentUser?.username ?? 'usuario'}',
-                style: TextStyle(
-                  color:
-                      _isAnonymous ? const Color(0xFFA5B4FC) : colors.subtext,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            ),
+            TextButton(
+              onPressed: canPublish ? _publish : null,
+              style: TextButton.styleFrom(
+                foregroundColor: colors.primary,
+                disabledForegroundColor: colors.subtext.withValues(alpha: .5),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                minimumSize: const Size(0, 36),
+                textStyle:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
               ),
-            ],
-          ),
+              child: _isPosting
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colors.primary,
+                      ),
+                    )
+                  : const Text('Publicar'),
+            ),
+          ],
         ),
-        const SizedBox(width: 8),
-        FilledButton(
-          onPressed: canPublish ? _publish : null,
-          style: FilledButton.styleFrom(
-            backgroundColor: colors.primary,
-            foregroundColor: colors.onPrimary,
-            disabledBackgroundColor: colors.border.withValues(alpha: 0.55),
-            disabledForegroundColor: colors.subtext,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-            minimumSize: const Size(0, 36),
-            shape: const StadiumBorder(),
-          ),
-          child: _isPosting
-              ? SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: colors.onPrimary,
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colors.card,
+                border: Border.all(color: colors.border),
+              ),
+              child: ClipOval(
+                child: _isAnonymous
+                    ? Container(
+                        color: Colors.black,
+                        child: const AdaptiveIcon(Icons.masks_rounded,
+                            color: Colors.white, size: 22),
+                      )
+                    : (hasAvatar
+                        ? Image.network(
+                            fixedAvatar,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              color: colors.card,
+                              child: AdaptiveIcon(Icons.person_rounded,
+                                  color: colors.subtext, size: 20),
+                            ),
+                          )
+                        : Container(
+                            color: colors.card,
+                            child: AdaptiveIcon(Icons.person_rounded,
+                                color: colors.subtext, size: 20),
+                          )),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          _isAnonymous
+                              ? 'Modo Anónimo'
+                              : (_currentUser?.fullName.isNotEmpty == true
+                                  ? _currentUser!.fullName
+                                  : 'Tú'),
+                          style: TextStyle(
+                            color: _isAnonymous
+                                ? const Color(0xFF818CF8)
+                                : colors.text,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.2,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (!_isAnonymous && _currentUser?.isVerified == true) ...[
+                        const SizedBox(width: 4),
+                        AdaptiveIcon(Icons.verified_rounded,
+                            color: colors.primary, size: 15),
+                      ],
+                    ],
                   ),
-                )
-              : const Text(
-                  'Publicar',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
-                ),
+                  const SizedBox(height: 1),
+                  Text(
+                    _isAnonymous
+                        ? '🎭 Identidad protegida'
+                        : '@${_currentUser?.username ?? 'usuario'}',
+                    style: TextStyle(
+                      color: _isAnonymous
+                          ? const Color(0xFFA5B4FC)
+                          : colors.subtext,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: colors.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AdaptiveIcon(Icons.public_rounded,
+                      size: 13, color: colors.subtext),
+                  const SizedBox(width: 5),
+                  Text(
+                    'Público',
+                    style: TextStyle(
+                      color: colors.subtext,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
   Widget _buildTabsRow(AppColors colors) {
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(3),
-          decoration: BoxDecoration(
-            color: colors.inputBg,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: colors.border.withValues(alpha: 0.6)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildTabItem(
-                  title: 'Editor',
-                  icon: Icons.edit_note_rounded,
-                  index: 0,
-                  colors: colors),
-              _buildTabItem(
-                  title: 'Previa',
-                  icon: Icons.visibility_rounded,
-                  index: 1,
-                  colors: colors),
-            ],
-          ),
-        ),
-      ],
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: colors.inputBg,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: colors.border.withValues(alpha: 0.6)),
+      ),
+      child: Row(
+        children: [
+          _buildTabItem(title: 'Editar', index: 0, colors: colors),
+          _buildTabItem(title: 'Vista previa', index: 1, colors: colors),
+        ],
+      ),
     );
   }
 
@@ -2118,10 +2112,10 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
-          color: isActive ? color.withValues(alpha: 0.18) : colors.inputBg,
-          borderRadius: BorderRadius.circular(14),
+          color: isActive ? color.withValues(alpha: 0.18) : colors.card,
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isActive ? color : colors.border.withValues(alpha: 0.6),
+            color: isActive ? color : colors.border.withValues(alpha: 0.7),
             width: isActive ? 1.4 : 1,
           ),
           boxShadow: isActive
@@ -2612,14 +2606,14 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
           fontSize: isShortThought ? 18 : 15,
         ),
         filled: true,
-        fillColor: colors.inputBg,
+        fillColor: colors.card,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: colors.border.withValues(alpha: 0.6)),
+          borderSide: BorderSide(color: colors.border.withValues(alpha: 0.7)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: BorderSide(color: colors.border.withValues(alpha: 0.6)),
+          borderSide: BorderSide(color: colors.border.withValues(alpha: 0.7)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
