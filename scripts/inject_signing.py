@@ -42,4 +42,3 @@ text = replaced
 
 path.write_text(text)
 print("done")
-PY
