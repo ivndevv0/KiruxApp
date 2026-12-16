@@ -73,57 +73,19 @@ jobs:
           path.write_text(text)
           PY
 
+      - name: Inject release signing
+        run: python3 scripts/inject_signing.py
+
       - name: Decode release keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          SP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KA: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/keystore.jks
-          cat > android/key.properties <<EOF
-storePassword=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-keyPassword=${{ secrets.ANDROID_KEY_PASSWORD }}
-keyAlias=${{ secrets.ANDROID_KEY_ALIAS }}
-storeFile=keystore.jks
-EOF
+          { echo "storePassword=$SP"; echo "keyPassword=$KP"; echo "keyAlias=$KA"; echo "storeFile=keystore.jks"; } > android/key.properties
 
-      - name: Configure release signing
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          path = Path("android/app/build.gradle.kts")
-          text = path.read_text()
-          if 'signingConfigs {' not in text:
-              text = text.replace(
-                  "android {
-",
-                  "android {
-"
-                  "    signingConfigs {
-"
-                  "        create(\"release\") {
-"
-                  "            storeFile = file(\"../keystore.jks\")
-"
-                  "            storePassword = \"kiruxStorePass123\"
-"
-                  "            keyAlias = \"kirux\"
-"
-                  "            keyPassword = \"kiruxKeyPass123\"
-"
-                  "        }
-"
-                  "    }
-",
-                  1,
-              )
-          text = text.replace(
-              'signingConfig = signingConfigs.getByName("debug")',
-              'signingConfig = signingConfigs.getByName("release")',
-              1,
-          )
-          path.write_text(text)
-          print("done")
-          PY
 
       - name: Restore dependencies
         run: flutter pub get
