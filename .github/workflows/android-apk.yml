@@ -81,7 +81,7 @@ jobs:
           KA: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/keystore.jks
-          { echo "storePassword=$SP"; echo "keyPassword=$KP"; echo "keyAlias=$KA"; echo "storeFile=keystore.jks"; } > android/key.properties
+          { echo "storePassword=$SP"; echo "keyPassword=$KP"; echo "keyAlias=$KA"; echo "storeFile=../keystore.jks"; } > android/key.properties
 
       - name: Inject release signing
         run: python3 scripts/inject_signing.py
