@@ -20,12 +20,19 @@ if "signingConfigs {" not in text:
     )
     text = text.replace("android {\n", injection, 1)
 
-text = text.replace(
+replaced = text.replace(
     'signingConfig = signingConfigs.getByName("debug")',
     'signingConfig = signingConfigs.getByName("release")',
     1,
 )
+if replaced == text:
+    # try alternate
+    replaced = text.replace(
+        'signingConfig = signingConfigs.debug',
+        'signingConfig = signingConfigs.release',
+        1,
+    )
+text = replaced
 
 path.write_text(text)
 print("done")
-PY
