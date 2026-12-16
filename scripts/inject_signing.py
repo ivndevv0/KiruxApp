@@ -1,5 +1,11 @@
 from pathlib import Path
 
+props = {}
+for line in Path("android/key.properties").read_text().splitlines():
+    if "=" in line:
+        k, v = line.split("=", 1)
+        props[k.strip()] = v.strip()
+
 path = Path("android/app/build.gradle.kts")
 text = path.read_text()
 
@@ -8,13 +14,10 @@ if "signingConfigs {" not in text:
         "android {\n"
         "    signingConfigs {\n"
         "        create(\"release\") {\n"
-        "            val kp = java.util.Properties()\n"
-        "            val kf = rootProject.file(\"key.properties\")\n"
-        "            if (kf.exists()) kp.load(kf.inputStream())\n"
-        "            keyAlias = kp.getProperty(\"keyAlias\")\n"
-        "            keyPassword = kp.getProperty(\"keyPassword\")\n"
-        "            storeFile = kp.getProperty(\"storeFile\")?.let { file(it) }\n"
-        "            storePassword = kp.getProperty(\"storePassword\")\n"
+        '            keyAlias = "%s"\n' % props.get("keyAlias", "kirux")
+        '            keyPassword = "%s"\n' % props.get("keyPassword", "")
+        '            storeFile = file("%s")\n' % props.get("storeFile", "keystore.jks")
+        '            storePassword = "%s"\n' % props.get("storePassword", "")
         "        }\n"
         "    }\n"
     )
@@ -26,7 +29,6 @@ replaced = text.replace(
     1,
 )
 if replaced == text:
-    # try alternate
     replaced = text.replace(
         'signingConfig = signingConfigs.debug',
         'signingConfig = signingConfigs.release',
@@ -36,3 +38,4 @@ text = replaced
 
 path.write_text(text)
 print("done")
+PY
