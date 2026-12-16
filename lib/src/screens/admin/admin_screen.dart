@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/api/api_service.dart';
 import '../../models/user/user_model.dart';
-import '../../theme/app_theme.dart';
 import 'tabs/admin_stats_tab.dart';
 import 'tabs/admin_users_tab.dart';
 import 'tabs/admin_posts_tab.dart';
@@ -16,11 +15,6 @@ import 'tabs/admin_logs_tab.dart';
 import 'tabs/admin_config_tab.dart';
 import 'tabs/admin_anonymous_tab.dart';
 import 'admin_theme.dart';
-
-const _bg = Color(0xFF050706);
-const _surface = Color(0xFF0D1411);
-const _text = Color(0xFFF2F5F3);
-const _sub = Color(0xFF8C9A91);
 
 class AdminScreen extends StatefulWidget {
   const AdminScreen({super.key});
@@ -36,8 +30,9 @@ class _AdminScreenState extends State<AdminScreen>
   bool _permissionCheckFailed = false;
   TabController? _tabCtrl;
   Map<String, dynamic> _stats = {};
-  List<_AdminTabItem> _visibleTabs = [];
-  String _selectedGroup = 'overview';
+  List<_AdminTabItem> _tabs = [];
+  int _activeIndex = 0;
+  final ScrollController _navScrollCtrl = ScrollController();
 
   @override
   void initState() {
@@ -47,113 +42,103 @@ class _AdminScreenState extends State<AdminScreen>
 
   @override
   void dispose() {
+    _tabCtrl?.removeListener(_onTabChanged);
     _tabCtrl?.dispose();
+    _navScrollCtrl.dispose();
     super.dispose();
   }
 
-  void _initTabController(StaffRole role) {
-    final allTabs = _getTabsForRole(role);
-    if (!allTabs.any((tab) => tab.group == _selectedGroup)) {
-      _selectedGroup = 'overview';
+  void _onTabChanged() {
+    if (_tabCtrl == null) return;
+    final next = _tabCtrl!.index;
+    if (next != _activeIndex && mounted) {
+      setState(() => _activeIndex = next);
     }
-    _visibleTabs = allTabs.where((tab) => tab.group == _selectedGroup).toList();
+  }
+
+  void _initTabController(StaffRole role) {
+    final prevTabId =
+        (_tabs.isNotEmpty && _activeIndex < _tabs.length) ? _tabs[_activeIndex].id : null;
+    _tabs = _getTabsForRole(role);
+    _tabCtrl?.removeListener(_onTabChanged);
     _tabCtrl?.dispose();
-    _tabCtrl = TabController(length: _visibleTabs.length, vsync: this);
+
+    if (_tabs.isEmpty) {
+      _tabCtrl = null;
+      _activeIndex = 0;
+      return;
+    }
+
+    final restoredIndex =
+        prevTabId != null ? _tabs.indexWhere((t) => t.id == prevTabId) : 0;
+    _activeIndex = restoredIndex >= 0 ? restoredIndex : 0;
+    _tabCtrl = TabController(
+      length: _tabs.length,
+      vsync: this,
+      initialIndex: _activeIndex,
+    );
+    _tabCtrl!.addListener(_onTabChanged);
   }
 
   List<_AdminTabItem> _getTabsForRole(StaffRole role) {
     switch (role) {
       case StaffRole.mod:
-        return [
-          const _AdminTabItem(
-              id: 'stats',
-              group: 'overview',
-              label: 'Resumen',
-              icon: Icons.bar_chart_rounded),
-          const _AdminTabItem(
-              id: 'posts',
-              group: 'moderation',
-              label: 'Posts',
-              icon: Icons.article_rounded),
-          const _AdminTabItem(
-              id: 'reports',
-              group: 'moderation',
-              label: 'Reportes',
-              icon: Icons.flag_rounded),
-          const _AdminTabItem(
+        return const [
+          _AdminTabItem(
+              id: 'stats', label: 'Resumen', icon: Icons.bar_chart_rounded),
+          _AdminTabItem(
+              id: 'posts', label: 'Posts', icon: Icons.article_rounded),
+          _AdminTabItem(
+              id: 'reports', label: 'Reportes', icon: Icons.flag_rounded),
+          _AdminTabItem(
               id: 'stickers',
-              group: 'content',
               label: 'Stickers',
               icon: Icons.auto_awesome_rounded),
-          const _AdminTabItem(
+          _AdminTabItem(
               id: 'badges',
-              group: 'content',
               label: 'Insignias',
               icon: Icons.emoji_events_rounded),
-          const _AdminTabItem(
+          _AdminTabItem(
               id: 'logs',
-              group: 'system',
               label: 'Auditoría',
               icon: Icons.receipt_long_rounded),
         ];
       case StaffRole.admin:
       case StaffRole.dev:
       case StaffRole.owner:
-        return [
-          const _AdminTabItem(
-              id: 'stats',
-              group: 'overview',
-              label: 'Resumen',
-              icon: Icons.bar_chart_rounded),
-          const _AdminTabItem(
-              id: 'users',
-              group: 'people',
-              label: 'Usuarios',
-              icon: Icons.people_rounded),
-          const _AdminTabItem(
-              id: 'posts',
-              group: 'moderation',
-              label: 'Posts',
-              icon: Icons.article_rounded),
-          const _AdminTabItem(
+        return const [
+          _AdminTabItem(
+              id: 'stats', label: 'Resumen', icon: Icons.bar_chart_rounded),
+          _AdminTabItem(
+              id: 'users', label: 'Usuarios', icon: Icons.people_rounded),
+          _AdminTabItem(
+              id: 'posts', label: 'Posts', icon: Icons.article_rounded),
+          _AdminTabItem(
+              id: 'reports', label: 'Reportes', icon: Icons.flag_rounded),
+          _AdminTabItem(
               id: 'anonymous',
-              group: 'moderation',
               label: 'Anónimos',
               icon: Icons.visibility_rounded),
-          const _AdminTabItem(
-              id: 'reports',
-              group: 'moderation',
-              label: 'Reportes',
-              icon: Icons.flag_rounded),
-          const _AdminTabItem(
+          _AdminTabItem(
               id: 'stickers',
-              group: 'content',
               label: 'Stickers',
               icon: Icons.auto_awesome_rounded),
-          const _AdminTabItem(
-              id: 'ads',
-              group: 'content',
-              label: 'Anuncios',
-              icon: Icons.campaign_rounded),
-          const _AdminTabItem(
+          _AdminTabItem(
+              id: 'ads', label: 'Anuncios', icon: Icons.campaign_rounded),
+          _AdminTabItem(
               id: 'badges',
-              group: 'content',
               label: 'Insignias',
               icon: Icons.emoji_events_rounded),
-          const _AdminTabItem(
+          _AdminTabItem(
               id: 'logs',
-              group: 'system',
               label: 'Auditoría',
               icon: Icons.receipt_long_rounded),
-          const _AdminTabItem(
-              id: 'config',
-              group: 'system',
-              label: 'Ajustes',
-              icon: Icons.settings_rounded),
+          _AdminTabItem(
+              id: 'config', label: 'Ajustes', icon: Icons.settings_rounded),
         ];
       case StaffRole.betatester:
       case StaffRole.none:
-        return [];
+        return const [];
     }
   }
 
@@ -183,7 +168,7 @@ class _AdminScreenState extends State<AdminScreen>
         if (profile.staffRole == StaffRole.none) rethrow;
       }
       final role = profile.staffRole;
-      final authorized = role != StaffRole.none;
+      final authorized = role != StaffRole.none && role != StaffRole.betatester;
 
       Map<String, dynamic> stats = {};
       if (authorized) {
@@ -220,271 +205,271 @@ class _AdminScreenState extends State<AdminScreen>
     }
   }
 
+  void _openTabById(String tabId) {
+    final index = _tabs.indexWhere((t) => t.id == tabId);
+    if (index >= 0 && _tabCtrl != null) {
+      _tabCtrl!.animateTo(index);
+      setState(() => _activeIndex = index);
+    }
+  }
+
+  int _badgeCountFor(String tabId) {
+    if (tabId == 'reports') {
+      return int.tryParse('${_stats['reportsPending'] ?? 0}') ?? 0;
+    }
+    if (tabId == 'stickers') {
+      return int.tryParse('${_stats['stickersPending'] ?? 0}') ?? 0;
+    }
+    return 0;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final p = AdminPalette.of(context);
+
     if (_isLoading) {
       return Scaffold(
-        backgroundColor: _bg,
-        appBar: _appBar('Panel de Administración'),
-        body: const Center(
-            child: CircularProgressIndicator(color: AppTheme.primaryColor)),
+        backgroundColor: p.bg,
+        appBar: _simpleAppBar(p, 'Panel de Administración'),
+        body: Center(child: CircularProgressIndicator(color: p.accent)),
       );
     }
 
     if (!_isAuthorized || _myProfile == null || _tabCtrl == null) {
       return Scaffold(
-        backgroundColor: _bg,
-        appBar: _appBar('Panel de Administración'),
+        backgroundColor: p.bg,
+        appBar: _simpleAppBar(p, 'Panel de Administración'),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(32),
-            child:
-                Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Container(
-                width: 84,
-                height: 84,
-                decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    color: p.error.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                    border:
+                        Border.all(color: p.error.withValues(alpha: 0.25)),
+                  ),
+                  child: Center(
+                    child: AdaptiveIcon(Icons.lock_outline_rounded,
+                        size: 32, color: p.error),
+                  ),
                 ),
-                child: const AdaptiveIcon(Icons.lock_outline_rounded,
-                    size: 40, color: Colors.redAccent),
-              ),
-              const SizedBox(height: 20),
-              Text(
+                const SizedBox(height: 20),
+                Text(
                   _permissionCheckFailed
                       ? 'No se pudieron verificar los permisos'
                       : 'Acceso Restringido',
+                  textAlign: TextAlign.center,
                   style: TextStyle(
-                      color: _text, fontSize: 22, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 8),
-              Text(
-                _permissionCheckFailed
-                    ? 'No se pudo comprobar el perfil con el servidor. Revisa tu conexión e inténtalo de nuevo.'
-                    : 'Tu cuenta (@${_myProfile?.username ?? "desconocido"}) no cuenta con un rango de staff autorizado (Mod, Admin, Dev u Owner).',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: _sub, fontSize: 13, height: 1.5),
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton.icon(
-                onPressed: _checkAccess,
-                icon: const AdaptiveIcon(Icons.refresh_rounded),
-                label: const Text('Comprobar Permisos'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryColor,
-                  foregroundColor: const Color(0xFF07140B),
-                  minimumSize: const Size(180, 48),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
+                    color: p.text,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
                 ),
-              ),
-            ]),
+                const SizedBox(height: 8),
+                Text(
+                  _permissionCheckFailed
+                      ? 'No se pudo comprobar el perfil con el servidor. Revisa tu conexión e inténtalo de nuevo.'
+                      : 'Tu cuenta (@${_myProfile?.username ?? "desconocido"}) no cuenta con un rango de staff autorizado (Mod, Admin, Dev u Owner).',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: p.subtext, fontSize: 13, height: 1.5),
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: _checkAccess,
+                  icon: const AdaptiveIcon(Icons.refresh_rounded, size: 18),
+                  label: const Text('Comprobar Permisos'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.accent,
+                    foregroundColor: p.onAccent,
+                    minimumSize: const Size(190, 46),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    textStyle: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
     }
 
     final role = _myProfile!.staffRole;
+    final hasConfigTab = _tabs.any((t) => t.id == 'config');
 
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: p.bg,
       appBar: AppBar(
-        backgroundColor: _surface,
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
-        toolbarHeight: 64,
+        scrolledUnderElevation: 0,
+        toolbarHeight: 56,
         centerTitle: false,
+        titleSpacing: 4,
         leading: IconButton(
-          icon:
-              const AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+          icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded,
+              color: p.text, size: 19),
           onPressed: () => Navigator.pop(context),
         ),
         title: Row(
           children: [
-            const Flexible(
+            Flexible(
               child: Text(
                 'Panel de Administración',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: _text,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 17,
-                  letterSpacing: -0.3,
+                  color: p.text,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16.5,
+                  letterSpacing: -0.35,
                 ),
               ),
             ),
             const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: AppTheme.primaryColor,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                role.label,
-                style: const TextStyle(
-                  color: Color(0xFF05120A),
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
+            AdminStatusPill(
+              label: role.label,
+              color: p.accent,
+              showDot: true,
             ),
           ],
         ),
         actions: [
           IconButton(
-            tooltip: 'Configuración del sistema',
-            icon: const AdaptiveIcon(Icons.settings_outlined, color: _sub, size: 22),
-            onPressed: () {
-              final groups = _availableGroups(role);
-              if (groups.any((g) => g.id == 'sistema')) {
-                _selectGroup('sistema', role);
-              }
-            },
+            tooltip: 'Actualizar datos',
+            icon: AdaptiveIcon(Icons.refresh_rounded,
+                color: p.subtext, size: 20),
+            onPressed: _checkAccess,
           ),
+          if (hasConfigTab)
+            IconButton(
+              tooltip: 'Ajustes del sistema',
+              icon: AdaptiveIcon(
+                Icons.settings_outlined,
+                color: _tabs[_activeIndex].id == 'config'
+                    ? p.accent
+                    : p.subtext,
+                size: 20,
+              ),
+              onPressed: () => _openTabById('config'),
+            ),
+          const SizedBox(width: 4),
         ],
-      ),
-      body: Column(
-        children: [
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            padding: const EdgeInsets.all(16),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(50),
+          child: Container(
+            height: 50,
             decoration: BoxDecoration(
-              color: _surface,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: role.color.withValues(alpha: 0.28)),
+              color: p.surface,
+              border: Border(
+                bottom: BorderSide(color: p.divider, width: 1),
+              ),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: role.color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: AdaptiveIcon(
-                    Icons.admin_panel_settings_rounded,
-                    color: role.color,
-                    size: 23,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Centro de control',
-                        style: TextStyle(
-                          color: _text,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '@${_myProfile!.username} · ${role.label}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: _sub, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Actualizar panel',
-                  onPressed: _checkAccess,
-                  icon: const AdaptiveIcon(Icons.refresh_rounded, color: _sub),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(
-            height: 42,
-            child: ListView(
+            child: ListView.separated(
+              controller: _navScrollCtrl,
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: _availableGroups(role).map((group) {
-                final selected = _selectedGroup == group.id;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(group.label),
-                    selected: selected,
-                    onSelected: (_) => _selectGroup(group.id, role),
-                    selectedColor: role.color,
-                    backgroundColor: _surface,
-                    side: BorderSide(
-                      color: selected ? role.color : adminBorder,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              itemCount: _tabs.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (context, index) {
+                final tab = _tabs[index];
+                final active = index == _activeIndex;
+                final badgeCount = _badgeCountFor(tab.id);
+
+                return GestureDetector(
+                  onTap: () {
+                    _tabCtrl?.animateTo(index);
+                    setState(() => _activeIndex = index);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: active ? p.accent : p.surfaceSubtle,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: active ? p.accent : p.border,
+                        width: 1,
+                      ),
                     ),
-                    labelStyle: TextStyle(
-                      color: selected ? Colors.white : _sub,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AdaptiveIcon(
+                          tab.icon,
+                          size: 14,
+                          color: active ? p.onAccent : p.subtext,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          tab.label,
+                          style: TextStyle(
+                            color: active ? p.onAccent : p.text,
+                            fontSize: 12.5,
+                            fontWeight:
+                                active ? FontWeight.w700 : FontWeight.w500,
+                            letterSpacing: -0.15,
+                          ),
+                        ),
+                        if (badgeCount > 0) ...[
+                          const SizedBox(width: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 5, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? p.onAccent.withValues(alpha: 0.18)
+                                  : p.warning.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '$badgeCount',
+                              style: TextStyle(
+                                color: active ? p.onAccent : p.warning,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
                   ),
                 );
-              }).toList(),
+              },
             ),
           ),
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: _surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: adminBorder),
-            ),
-            child: TabBar(
-              controller: _tabCtrl,
-              labelColor: Colors.white,
-              unselectedLabelColor: _sub,
-              indicator: BoxDecoration(
-                color: role.color,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              indicatorSize: TabBarIndicatorSize.tab,
-              dividerColor: Colors.transparent,
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              labelStyle:
-                  const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-              unselectedLabelStyle:
-                  const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-              tabs: _visibleTabs
-                  .map((tab) => Tab(
-                        icon: AdaptiveIcon(tab.icon, size: 16),
-                        text: tab.label,
-                      ))
-                  .toList(),
-            ),
-          ),
-          Expanded(
-            child: TabBarView(
-              controller: _tabCtrl,
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: _buildViewsForRole(role),
-            ),
-          ),
-        ],
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabCtrl,
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: _buildViewsForRole(role),
       ),
     );
   }
 
   List<Widget> _buildViewsForRole(StaffRole role) {
-    return _visibleTabs.map((tab) {
+    return _tabs.map((tab) {
       switch (tab.id) {
         case 'stats':
           return AdminStatsTab(
             stats: _stats,
             myProfile: _myProfile,
             onRefresh: _checkAccess,
-            onOpenReports: () => _openGroupTab('moderation', 'reports', role),
-            onOpenLogs: () => _openGroupTab('system', 'logs', role),
+            onOpenReports: () => _openTabById('reports'),
+            onOpenLogs: () => _openTabById('logs'),
           );
         case 'users':
           return AdminUsersTab(myRole: role, onUserModified: _checkAccess);
@@ -510,63 +495,38 @@ class _AdminScreenState extends State<AdminScreen>
     }).toList();
   }
 
-  List<_AdminGroup> _availableGroups(StaffRole role) {
-    final tabs = _getTabsForRole(role);
-    const groups = <_AdminGroup>[
-      _AdminGroup('overview', 'Resumen'),
-      _AdminGroup('moderation', 'Moderación'),
-      _AdminGroup('people', 'Usuarios'),
-      _AdminGroup('content', 'Contenido'),
-      _AdminGroup('system', 'Sistema'),
-    ];
-    return groups
-        .where((group) => tabs.any((tab) => tab.group == group.id))
-        .toList();
-  }
-
-  void _selectGroup(String group, StaffRole role) {
-    if (_selectedGroup == group) return;
-    setState(() {
-      _selectedGroup = group;
-      _initTabController(role);
-    });
-  }
-
-  void _openGroupTab(String group, String tabId, StaffRole role) {
-    setState(() {
-      _selectedGroup = group;
-      _initTabController(role);
-      final index = _visibleTabs.indexWhere((tab) => tab.id == tabId);
-      if (index >= 0) _tabCtrl?.index = index;
-    });
-  }
-
-  AppBar _appBar(String title) => AppBar(
-        backgroundColor: _surface,
+  AppBar _simpleAppBar(AdminPalette p, String title) => AppBar(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-            icon: const AdaptiveIcon(Icons.arrow_back_ios_new_rounded,
-                color: Colors.white),
-            onPressed: () => Navigator.pop(context)),
-        title: Text(title,
-            style: const TextStyle(color: _text, fontWeight: FontWeight.w900)),
+          icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded,
+              color: p.text, size: 19),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          title,
+          style: TextStyle(
+            color: p.text,
+            fontWeight: FontWeight.w700,
+            fontSize: 16.5,
+            letterSpacing: -0.3,
+          ),
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: p.divider),
+        ),
       );
 }
 
 class _AdminTabItem {
   final String id;
-  final String group;
   final String label;
   final IconData icon;
-  const _AdminTabItem(
-      {required this.id,
-      required this.group,
-      required this.label,
-      required this.icon});
-}
-
-class _AdminGroup {
-  final String id;
-  final String label;
-  const _AdminGroup(this.id, this.label);
+  const _AdminTabItem({
+    required this.id,
+    required this.label,
+    required this.icon,
+  });
 }

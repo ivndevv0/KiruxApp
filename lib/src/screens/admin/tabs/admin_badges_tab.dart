@@ -7,12 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../models/badges/badge_model.dart';
 import '../../../services/api/api_service.dart';
 import '../../../services/auth/auth_service.dart';
-import '../../../theme/app_theme.dart';
-
-const _surface = Color(0xFF131B2A);
-const _border = Color(0xFF26354A);
-const _text = Color(0xFFF1F5F9);
-const _sub = Color(0xFF94A3B8);
+import '../admin_theme.dart';
 
 const _requirementLabels = <String, String>{
   'manual': 'Manual: la concede el equipo Kirux',
@@ -67,10 +62,11 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
 
   void _message(String message, {bool error = false}) {
     if (!mounted) return;
+    final p = AdminPalette.of(context);
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
       behavior: SnackBarBehavior.floating,
-      backgroundColor: error ? Colors.red.shade700 : AppTheme.primaryColor,
+      backgroundColor: error ? p.error : p.accent,
     ));
   }
 
@@ -95,19 +91,36 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
   }
 
   Future<void> _delete(BadgeModel badge) async {
+    final p = AdminPalette.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Borrar insignia'),
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: adminDialogShape(p),
+        title: Text(
+          'Borrar insignia',
+          style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 16),
+        ),
         content: Text(
-            '¿Quieres borrar «${badge.name}»? También se quitará de los usuarios que la tengan.'),
+          '¿Quieres borrar «${badge.name}»? También se quitará de los usuarios que la tengan.',
+          style: TextStyle(color: p.subtext, fontSize: 13.5),
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancelar')),
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text('Cancelar', style: TextStyle(color: p.subtext)),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Borrar')),
+            style: FilledButton.styleFrom(
+              backgroundColor: p.error,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Borrar'),
+          ),
         ],
       ),
     );
@@ -136,204 +149,242 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          backgroundColor: _surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: _border),
-          ),
-          title: const Text('Crear insignia',
-              style: TextStyle(color: _text, fontWeight: FontWeight.w800)),
-          content: SizedBox(
-            width: 520,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _fieldLabel('Título'),
-                  TextField(
-                    controller: nameCtrl,
-                    maxLength: 80,
-                    decoration: _inputDecoration('Ej. Explorador de Kirux'),
-                  ),
-                  _fieldLabel('Descripción'),
-                  TextField(
-                    controller: descriptionCtrl,
-                    maxLength: 500,
-                    minLines: 2,
-                    maxLines: 4,
-                    decoration:
-                        _inputDecoration('Qué representa esta insignia'),
-                  ),
-                  _fieldLabel('Imagen o emoji'),
-                  TextField(
-                    controller: iconCtrl,
-                    decoration: _inputDecoration('Emoji o URL de imagen'),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: uploadingImage
-                        ? null
-                        : () async {
-                            final file = await ImagePicker().pickImage(
-                              source: ImageSource.gallery,
-                              imageQuality: 90,
-                              maxWidth: 640,
-                              maxHeight: 640,
-                            );
-                            if (file == null) return;
-                            setDialogState(() => uploadingImage = true);
-                            try {
-                              final url = await ApiService.uploadSticker(file,
-                                  throwOnError: true);
-                              if (url != null && url.isNotEmpty) {
-                                iconCtrl.text = url;
-                              }
-                            } catch (error) {
-                              if (mounted && dialogContext.mounted) {
-                                ScaffoldMessenger.of(dialogContext).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                        'No se pudo subir la imagen: $error'),
-                                    backgroundColor: Colors.red,
-                                  ),
-                                );
-                              }
-                            } finally {
-                              if (dialogContext.mounted) {
-                                setDialogState(() => uploadingImage = false);
-                              }
-                            }
-                          },
-                    icon: uploadingImage
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const AdaptiveIcon(Icons.upload_rounded, size: 18),
-                    label: Text(uploadingImage
-                        ? 'Subiendo imagen…'
-                        : 'Subir imagen personalizada'),
-                  ),
-                  const SizedBox(height: 10),
-                  _fieldLabel('Meta para desbloquear'),
-                  DropdownButtonFormField<String>(
-                    initialValue: requirementType,
-                    dropdownColor: _surface,
-                    decoration: _inputDecoration(null),
-                    style: const TextStyle(color: _text, fontSize: 14),
-                    items: _requirementLabels.entries
-                        .map((entry) => DropdownMenuItem<String>(
-                              value: entry.key,
-                              child: Text(entry.value),
-                            ))
-                        .toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setDialogState(() => requirementType = value);
-                      }
-                    },
-                  ),
-                  if (requirementType != 'manual' &&
-                      requirementType != 'anyone') ...[
-                    const SizedBox(height: 10),
+        builder: (dialogContext, setDialogState) {
+          final p = AdminPalette.of(dialogContext);
+          return AlertDialog(
+            backgroundColor: p.surface,
+            surfaceTintColor: Colors.transparent,
+            shape: adminDialogShape(p),
+            title: Text(
+              'Crear insignia',
+              style: TextStyle(
+                color: p.text,
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                letterSpacing: -0.3,
+              ),
+            ),
+            content: SizedBox(
+              width: 520,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _fieldLabel(p, 'Título'),
                     TextField(
-                      controller: targetCtrl,
-                      keyboardType: TextInputType.number,
-                      decoration: _inputDecoration(
-                        requirementType == 'account_months'
-                            ? 'Meses necesarios'
-                            : 'Cantidad necesaria',
+                      controller: nameCtrl,
+                      maxLength: 80,
+                      style: TextStyle(color: p.text, fontSize: 13.5),
+                      decoration:
+                          adminInputDecoration(p, hint: 'Ej. Explorador de Kirux'),
+                    ),
+                    _fieldLabel(p, 'Descripción'),
+                    TextField(
+                      controller: descriptionCtrl,
+                      maxLength: 500,
+                      minLines: 2,
+                      maxLines: 4,
+                      style: TextStyle(color: p.text, fontSize: 13.5),
+                      decoration: adminInputDecoration(
+                        p,
+                        hint: 'Qué representa esta insignia',
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 10),
-                  _fieldLabel('Rareza'),
-                  DropdownButtonFormField<String>(
-                    initialValue: rarity,
-                    dropdownColor: _surface,
-                    decoration: _inputDecoration(null),
-                    style: const TextStyle(color: _text, fontSize: 14),
-                    items: const [
-                      DropdownMenuItem(value: 'common', child: Text('Común')),
-                      DropdownMenuItem(
-                          value: 'uncommon', child: Text('Poco común')),
-                      DropdownMenuItem(value: 'rare', child: Text('Rara')),
-                      DropdownMenuItem(value: 'epic', child: Text('Épica')),
-                      DropdownMenuItem(
-                          value: 'legendary', child: Text('Legendaria')),
+                    _fieldLabel(p, 'Imagen o emoji'),
+                    TextField(
+                      controller: iconCtrl,
+                      style: TextStyle(color: p.text, fontSize: 13.5),
+                      decoration:
+                          adminInputDecoration(p, hint: 'Emoji o URL de imagen'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: uploadingImage
+                          ? null
+                          : () async {
+                              final file = await ImagePicker().pickImage(
+                                source: ImageSource.gallery,
+                                imageQuality: 90,
+                                maxWidth: 640,
+                                maxHeight: 640,
+                              );
+                              if (file == null) return;
+                              setDialogState(() => uploadingImage = true);
+                              try {
+                                final url = await ApiService.uploadSticker(file,
+                                    throwOnError: true);
+                                if (url != null && url.isNotEmpty) {
+                                  iconCtrl.text = url;
+                                }
+                              } catch (error) {
+                                if (mounted && dialogContext.mounted) {
+                                  ScaffoldMessenger.of(dialogContext)
+                                      .showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                          'No se pudo subir la imagen: $error'),
+                                      backgroundColor: Colors.red,
+                                    ),
+                                  );
+                                }
+                              } finally {
+                                if (dialogContext.mounted) {
+                                  setDialogState(() => uploadingImage = false);
+                                }
+                              }
+                            },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: p.text,
+                        side: BorderSide(color: p.border),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10)),
+                      ),
+                      icon: uploadingImage
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : AdaptiveIcon(Icons.upload_rounded,
+                              size: 16, color: p.subtext),
+                      label: Text(
+                        uploadingImage
+                            ? 'Subiendo imagen…'
+                            : 'Subir imagen personalizada',
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _fieldLabel(p, 'Meta para desbloquear'),
+                    DropdownButtonFormField<String>(
+                      initialValue: requirementType,
+                      isExpanded: true,
+                      dropdownColor: p.surface,
+                      decoration: adminInputDecoration(p),
+                      style: TextStyle(color: p.text, fontSize: 13.5),
+                      items: _requirementLabels.entries
+                          .map((entry) => DropdownMenuItem<String>(
+                                value: entry.key,
+                                child: Text(entry.value,
+                                    overflow: TextOverflow.ellipsis),
+                              ))
+                          .toList(),
+                      onChanged: (value) {
+                        if (value != null) {
+                          setDialogState(() => requirementType = value);
+                        }
+                      },
+                    ),
+                    if (requirementType != 'manual' &&
+                        requirementType != 'anyone') ...[
+                      const SizedBox(height: 10),
+                      TextField(
+                        controller: targetCtrl,
+                        keyboardType: TextInputType.number,
+                        style: TextStyle(color: p.text, fontSize: 13.5),
+                        decoration: adminInputDecoration(
+                          p,
+                          hint: requirementType == 'account_months'
+                              ? 'Meses necesarios'
+                              : 'Cantidad necesaria',
+                        ),
+                      ),
                     ],
-                    onChanged: (value) {
-                      if (value != null) setDialogState(() => rarity = value);
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  const Text('Las metas no caducan.',
-                      style: TextStyle(color: _sub, fontSize: 12)),
-                ],
+                    const SizedBox(height: 10),
+                    _fieldLabel(p, 'Rareza'),
+                    DropdownButtonFormField<String>(
+                      initialValue: rarity,
+                      dropdownColor: p.surface,
+                      decoration: adminInputDecoration(p),
+                      style: TextStyle(color: p.text, fontSize: 13.5),
+                      items: const [
+                        DropdownMenuItem(value: 'common', child: Text('Común')),
+                        DropdownMenuItem(
+                            value: 'uncommon', child: Text('Poco común')),
+                        DropdownMenuItem(value: 'rare', child: Text('Rara')),
+                        DropdownMenuItem(value: 'epic', child: Text('Épica')),
+                        DropdownMenuItem(
+                            value: 'legendary', child: Text('Legendaria')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) setDialogState(() => rarity = value);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Las metas no caducan.',
+                      style: TextStyle(color: p.muted, fontSize: 11.5),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: submitting || uploadingImage
-                  ? null
-                  : () => Navigator.pop(dialogContext),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: submitting || uploadingImage
-                  ? null
-                  : () async {
-                      final name = nameCtrl.text.trim();
-                      final targetText = targetCtrl.text.trim();
-                      final target =
-                          targetText.isEmpty ? null : int.tryParse(targetText);
-                      if (name.isEmpty) {
-                        _message('El título es obligatorio.', error: true);
-                        return;
-                      }
-                      if (requirementType != 'manual' &&
-                          requirementType != 'anyone' &&
-                          (target == null || target < 1)) {
-                        _message('Indica una meta entera mayor que cero.',
-                            error: true);
-                        return;
-                      }
-                      setDialogState(() => submitting = true);
-                      final created = await ApiService.createBadge(
-                        name: name,
-                        description: descriptionCtrl.text.trim(),
-                        iconUrl: iconCtrl.text.trim(),
-                        rarity: rarity,
-                        requirementType: requirementType,
-                        requirementTarget: target,
-                      );
-                      if (created != null) {
-                        if (dialogContext.mounted) Navigator.pop(dialogContext);
-                        await _load();
-                        _message('Insignia creada.');
-                      } else {
-                        setDialogState(() => submitting = false);
-                        _message('No se pudo crear la insignia.', error: true);
-                      }
-                    },
-              style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.primaryColor,
-                foregroundColor: const Color(0xFF07140B),
+            actions: [
+              TextButton(
+                onPressed: submitting || uploadingImage
+                    ? null
+                    : () => Navigator.pop(dialogContext),
+                child: Text('Cancelar', style: TextStyle(color: p.subtext)),
               ),
-              child: submitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Crear'),
-            ),
-          ],
-        ),
+              FilledButton(
+                onPressed: submitting || uploadingImage
+                    ? null
+                    : () async {
+                        final name = nameCtrl.text.trim();
+                        final targetText = targetCtrl.text.trim();
+                        final target = targetText.isEmpty
+                            ? null
+                            : int.tryParse(targetText);
+                        if (name.isEmpty) {
+                          _message('El título es obligatorio.', error: true);
+                          return;
+                        }
+                        if (requirementType != 'manual' &&
+                            requirementType != 'anyone' &&
+                            (target == null || target < 1)) {
+                          _message('Indica una meta entera mayor que cero.',
+                              error: true);
+                          return;
+                        }
+                        setDialogState(() => submitting = true);
+                        final created = await ApiService.createBadge(
+                          name: name,
+                          description: descriptionCtrl.text.trim(),
+                          iconUrl: iconCtrl.text.trim(),
+                          rarity: rarity,
+                          requirementType: requirementType,
+                          requirementTarget: target,
+                        );
+                        if (created != null) {
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext);
+                          }
+                          await _load();
+                          _message('Insignia creada.');
+                        } else {
+                          setDialogState(() => submitting = false);
+                          _message('No se pudo crear la insignia.',
+                              error: true);
+                        }
+                      },
+                style: FilledButton.styleFrom(
+                  backgroundColor: p.accent,
+                  foregroundColor: p.onAccent,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+                child: submitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Crear'),
+              ),
+            ],
+          );
+        },
       ),
     );
     nameCtrl.dispose();
@@ -342,33 +393,22 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
     targetCtrl.dispose();
   }
 
-  Widget _fieldLabel(String label) => Padding(
+  Widget _fieldLabel(AdminPalette p, String label) => Padding(
         padding: const EdgeInsets.only(top: 10, bottom: 5),
-        child: Text(label,
-            style: const TextStyle(
-                color: _sub, fontSize: 12, fontWeight: FontWeight.w700)),
-      );
-
-  InputDecoration _inputDecoration(String? hint) => InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: _sub),
-        filled: true,
-        fillColor: Colors.black.withValues(alpha: 0.22),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: _border),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: _border),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: p.subtext,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       );
 
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final p = AdminPalette.of(context);
     final auth = Provider.of<AuthService>(context, listen: false);
     final isOwnerOrDev = auth.isDev || auth.isCeo;
     final role = auth.user?['role']?.toString().trim().toLowerCase();
@@ -382,7 +422,7 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
           child: Column(
             children: [
               if (isOwnerOrDev)
@@ -390,17 +430,36 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: _showCreateBadgeDialog,
-                    icon: const AdaptiveIcon(Icons.add_circle_outline_rounded),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: p.accent,
+                      foregroundColor: p.onAccent,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                      textStyle: const TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 13.5),
+                    ),
+                    icon: const AdaptiveIcon(Icons.add_rounded, size: 18),
                     label: const Text('Crear insignia'),
                   ),
                 ),
               if (canAssign) ...[
-                const SizedBox(height: 8),
+                if (isOwnerOrDev) const SizedBox(height: 10),
                 TextField(
                   controller: _userCtrl,
-                  style: const TextStyle(color: _text, fontSize: 13),
-                  decoration: _inputDecoration('ID del usuario')
-                      .copyWith(prefixIcon: const AdaptiveIcon(Icons.person_outline)),
+                  style: TextStyle(color: p.text, fontSize: 13.5),
+                  decoration: adminInputDecoration(
+                    p,
+                    hint: 'ID del usuario para conceder o retirar...',
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.only(left: 12, right: 8),
+                      child: AdaptiveIcon(Icons.person_outline_rounded,
+                          color: p.subtext, size: 18),
+                    ),
+                  ).copyWith(
+                    prefixIconConstraints:
+                        const BoxConstraints(minWidth: 36, minHeight: 36),
+                  ),
                 ),
               ],
             ],
@@ -408,17 +467,18 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
         ),
         Expanded(
           child: _loading
-              ? const Center(
-                  child:
-                      CircularProgressIndicator(color: AppTheme.primaryColor))
+              ? Center(child: CircularProgressIndicator(color: p.accent))
               : _badges.isEmpty
-                  ? const Center(
-                      child: Text('Todavía no hay insignias.',
-                          style: TextStyle(color: _sub)))
+                  ? const AdminEmptyState(
+                      icon: Icons.emoji_events_outlined,
+                      title: 'Todavía no hay insignias',
+                      subtitle: 'Crea la primera insignia para la comunidad.',
+                    )
                   : RefreshIndicator(
                       onRefresh: _load,
+                      color: p.accent,
                       child: ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
+                        padding: const EdgeInsets.fromLTRB(16, 2, 16, 20),
                         itemCount: _badges.length,
                         itemBuilder: (context, index) {
                           final badge = _badges[index];
@@ -428,23 +488,19 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
                               (iconUrl.startsWith('http://') ||
                                   iconUrl.startsWith('https://') ||
                                   iconUrl.startsWith('/'));
-                          final isEmoji =
-                              iconUrl != null && iconUrl.isNotEmpty && !isImage;
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 9),
+                          final isEmoji = iconUrl != null &&
+                              iconUrl.isNotEmpty &&
+                              !isImage;
+
+                          return AdminCard(
+                            margin: const EdgeInsets.only(bottom: 10),
                             padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: _surface,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                  color: color.withValues(alpha: 0.35)),
-                            ),
                             child: Row(
                               children: [
                                 CircleAvatar(
                                   radius: 22,
                                   backgroundColor:
-                                      color.withValues(alpha: 0.16),
+                                      color.withValues(alpha: 0.14),
                                   child: isImage
                                       ? ClipOval(
                                           child: CachedNetworkImage(
@@ -453,38 +509,58 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
                                             height: 44,
                                             fit: BoxFit.cover,
                                             errorWidget: (_, __, ___) =>
-                                                AdaptiveIcon(badge.icon, color: color),
+                                                AdaptiveIcon(badge.icon,
+                                                    color: color),
                                           ),
                                         )
                                       : isEmoji
                                           ? Text(iconUrl,
                                               style:
                                                   const TextStyle(fontSize: 20))
-                                          : AdaptiveIcon(badge.icon, color: color),
+                                          : AdaptiveIcon(badge.icon,
+                                              color: color),
                                 ),
-                                const SizedBox(width: 10),
+                                const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(badge.name,
-                                          maxLines: 1,
+                                      Row(
+                                        children: [
+                                          Flexible(
+                                            child: Text(
+                                              badge.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                color: p.text,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          AdminStatusPill(
+                                            label: badge.rarityLabel,
+                                            color: color,
+                                          ),
+                                        ],
+                                      ),
+                                      if ((badge.description ?? '')
+                                          .isNotEmpty) ...[
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          badge.description!,
+                                          maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                              color: _text,
-                                              fontWeight: FontWeight.w800)),
-                                      if ((badge.description ?? '').isNotEmpty)
-                                        Text(badge.description!,
-                                            maxLines: 2,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                                color: _sub, fontSize: 11)),
-                                      Text(badge.rarityLabel,
                                           style: TextStyle(
-                                              color: color,
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 10)),
+                                            color: p.subtext,
+                                            fontSize: 11.5,
+                                            height: 1.3,
+                                          ),
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),
@@ -494,17 +570,22 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
                                     visualDensity: VisualDensity.compact,
                                     onPressed: () =>
                                         _assign(badge, grant: false),
-                                    icon: const AdaptiveIcon(
-                                        Icons.remove_circle_outline,
-                                        color: Colors.redAccent),
+                                    icon: AdaptiveIcon(
+                                      Icons.remove_circle_outline,
+                                      color: p.error,
+                                      size: 20,
+                                    ),
                                   ),
                                   IconButton(
                                     tooltip: 'Conceder al usuario',
                                     visualDensity: VisualDensity.compact,
                                     onPressed: () =>
                                         _assign(badge, grant: true),
-                                    icon: AdaptiveIcon(Icons.add_circle_outline,
-                                        color: AppTheme.primaryColor),
+                                    icon: AdaptiveIcon(
+                                      Icons.add_circle_outline,
+                                      color: p.accent,
+                                      size: 20,
+                                    ),
                                   ),
                                 ],
                                 if (isOwnerOrDev)
@@ -512,8 +593,11 @@ class _AdminBadgesTabState extends State<AdminBadgesTab>
                                     tooltip: 'Borrar insignia',
                                     visualDensity: VisualDensity.compact,
                                     onPressed: () => _delete(badge),
-                                    icon: const AdaptiveIcon(Icons.delete_outline,
-                                        color: Colors.redAccent),
+                                    icon: AdaptiveIcon(
+                                      Icons.delete_outline,
+                                      color: p.error,
+                                      size: 20,
+                                    ),
                                   ),
                               ],
                             ),

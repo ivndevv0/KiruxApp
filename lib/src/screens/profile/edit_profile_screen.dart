@@ -381,8 +381,13 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           builder: (ctx, setModalState) {
             void startCountdown() {
               countdownTimer?.cancel();
+              if (!ctx.mounted) return;
               setModalState(() => resendCountdown = 60);
               countdownTimer = Timer.periodic(const Duration(seconds: 1), (t) {
+                if (!ctx.mounted) {
+                  t.cancel();
+                  return;
+                }
                 if (resendCountdown > 0) {
                   setModalState(() => resendCountdown--);
                 } else {
@@ -396,33 +401,50 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               if (newEmail.isEmpty ||
                   !newEmail.contains('@') ||
                   !newEmail.contains('.')) {
-                setModalState(() =>
-                    modalError = 'Introduce un correo electrónico válido');
+                if (ctx.mounted) {
+                  setModalState(() =>
+                      modalError = 'Introduce un correo electrónico válido');
+                }
                 return;
               }
               if (newEmail == _emailCtrl.text.trim().toLowerCase()) {
-                setModalState(() =>
-                    modalError = 'Introduce un correo distinto al actual');
+                if (ctx.mounted) {
+                  setModalState(() =>
+                      modalError = 'Introduce un correo distinto al actual');
+                }
                 return;
               }
 
-              setModalState(() {
-                isProcessing = true;
-                modalError = null;
-              });
-
-              final res = await ApiService.requestEmailChange(newEmail);
-              setModalState(() => isProcessing = false);
-
-              if (res['success'] == true) {
+              if (ctx.mounted) {
                 setModalState(() {
-                  step = 2;
+                  isProcessing = true;
                   modalError = null;
                 });
-                startCountdown();
-              } else {
-                setModalState(() =>
-                    modalError = res['error'] ?? 'No se pudo enviar el código');
+              }
+
+              try {
+                final res = await ApiService.requestEmailChange(newEmail);
+                if (!ctx.mounted) return;
+                if (res['success'] == true) {
+                  setModalState(() {
+                    step = 2;
+                    modalError = null;
+                  });
+                  startCountdown();
+                } else {
+                  setModalState(() => modalError =
+                      res['error']?.toString() ??
+                          'No se pudo enviar el código');
+                }
+              } catch (e) {
+                if (ctx.mounted) {
+                  setModalState(() => modalError =
+                      'Error al enviar el código. Inténtalo de nuevo.');
+                }
+              } finally {
+                if (ctx.mounted) {
+                  setModalState(() => isProcessing = false);
+                }
               }
             }
 
@@ -430,46 +452,62 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               final newEmail = emailInputCtrl.text.trim().toLowerCase();
               final code = codeInputCtrl.text.trim();
               if (code.length < 6) {
-                setModalState(
-                    () => modalError = 'Introduce el código de 6 dígitos');
+                if (ctx.mounted) {
+                  setModalState(
+                      () => modalError = 'Introduce el código de 6 dígitos');
+                }
                 return;
               }
 
-              setModalState(() {
-                isProcessing = true;
-                modalError = null;
-              });
-
-              final res = await ApiService.confirmEmailChange(newEmail, code);
-              setModalState(() => isProcessing = false);
-
-              if (res['success'] == true) {
-                countdownTimer?.cancel();
-                setState(() {
-                  _emailCtrl.text = newEmail;
+              if (ctx.mounted) {
+                setModalState(() {
+                  isProcessing = true;
+                  modalError = null;
                 });
-                if (ctx.mounted) {
-                  Navigator.pop(ctx);
+              }
+
+              try {
+                final res = await ApiService.confirmEmailChange(newEmail, code);
+                if (res['success'] == true) {
+                  countdownTimer?.cancel();
+                  if (mounted) {
+                    setState(() {
+                      _emailCtrl.text = newEmail;
+                    });
+                  }
+                  if (ctx.mounted) {
+                    Navigator.pop(ctx);
+                  }
+                  if (!mounted) return;
+                  final auth = Provider.of<AuthService>(context, listen: false);
+                  await auth.refreshProfile();
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    content: Row(
+                      children: [
+                        AdaptiveIcon(Icons.check_circle_rounded,
+                            color: Colors.white, size: 18),
+                        SizedBox(width: 8),
+                        Text('Correo verificado y actualizado con éxito'),
+                      ],
+                    ),
+                    backgroundColor: Color(0xFF00C853),
+                    behavior: SnackBarBehavior.floating,
+                  ));
+                } else if (ctx.mounted) {
+                  setModalState(() => modalError =
+                      res['error']?.toString() ??
+                          'Código incorrecto o expirado');
                 }
-                if (!mounted) return;
-                final auth = Provider.of<AuthService>(context, listen: false);
-                await auth.refreshProfile();
-                if (!mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  content: Row(
-                    children: [
-                      AdaptiveIcon(Icons.check_circle_rounded,
-                          color: Colors.white, size: 18),
-                      SizedBox(width: 8),
-                      Text('Correo verificado y actualizado con éxito'),
-                    ],
-                  ),
-                  backgroundColor: Color(0xFF00C853),
-                  behavior: SnackBarBehavior.floating,
-                ));
-              } else {
-                setModalState(() => modalError =
-                    res['error'] ?? 'Código incorrecto o expirado');
+              } catch (e) {
+                if (ctx.mounted) {
+                  setModalState(() => modalError =
+                      'Error al verificar el código. Inténtalo de nuevo.');
+                }
+              } finally {
+                if (ctx.mounted) {
+                  setModalState(() => isProcessing = false);
+                }
               }
             }
 

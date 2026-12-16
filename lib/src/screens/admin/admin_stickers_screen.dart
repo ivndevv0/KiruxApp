@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../services/api/api_service.dart';
+import 'admin_theme.dart';
 
 class AdminStickersScreen extends StatefulWidget {
   const AdminStickersScreen({super.key});
@@ -15,6 +16,7 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
   List<Map<String, dynamic>> _pending = [];
   List<Map<String, dynamic>> _approved = [];
   bool _loading = true;
+  final TextEditingController _searchCtrl = TextEditingController();
   String _searchQuery = '';
 
   @override
@@ -27,6 +29,7 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
   @override
   void dispose() {
     _tabCtrl.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -45,63 +48,77 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
   }
 
   Future<void> _approve(Map<String, dynamic> item) async {
+    final p = AdminPalette.of(context);
     final id = item['id'].toString();
-    final nameCtrl = TextEditingController(text: item['name']?.toString() ?? 'Sticker');
-    final tags = (item['tags'] as List?)?.map((e) => e.toString()).toList() ?? [];
+    final nameCtrl =
+        TextEditingController(text: item['name']?.toString() ?? 'Sticker');
+    final tags =
+        (item['tags'] as List?)?.map((e) => e.toString()).toList() ?? [];
     final tagsCtrl = TextEditingController(text: tags.join(', '));
 
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E293B),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Aprobar Sticker', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: adminDialogShape(p),
+        title: Text('Aprobar sticker',
+            style: TextStyle(
+                color: p.text, fontWeight: FontWeight.w700, fontSize: 16)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 100,
-              height: 100,
+              width: 96,
+              height: 96,
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
+                color: p.surfaceSubtle,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF00C853)),
+                border: Border.all(color: p.border),
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Image.network(item['url']?.toString() ?? '', fit: BoxFit.contain, errorBuilder: (_, __, ___) => const AdaptiveIcon(Icons.image_not_supported, color: Colors.white38)),
+                borderRadius: BorderRadius.circular(13),
+                child: Image.network(
+                  item['url']?.toString() ?? '',
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => AdaptiveIcon(
+                    Icons.image_not_supported,
+                    color: p.muted,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 14),
             TextField(
               controller: nameCtrl,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Nombre',
-                labelStyle: TextStyle(color: Colors.white70),
-                filled: true,
-                fillColor: Color(0xFF0F172A),
-              ),
+              style: TextStyle(color: p.text, fontSize: 13.5),
+              decoration: adminInputDecoration(p, label: 'Nombre'),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: tagsCtrl,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Etiquetas (separadas por coma)',
-                labelStyle: TextStyle(color: Colors.white70),
-                filled: true,
-                fillColor: Color(0xFF0F172A),
+              style: TextStyle(color: p.text, fontSize: 13.5),
+              decoration: adminInputDecoration(
+                p,
+                label: 'Etiquetas (separadas por coma)',
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar', style: TextStyle(color: Colors.white54))),
-          ElevatedButton(
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancelar', style: TextStyle(color: p.subtext)),
+          ),
+          FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00C853), foregroundColor: Colors.black),
-            child: const Text('Aprobar y Publicar'),
+            style: FilledButton.styleFrom(
+              backgroundColor: p.accent,
+              foregroundColor: p.onAccent,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('Aprobar y publicar'),
           ),
         ],
       ),
@@ -109,51 +126,84 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
 
     if (confirm == true) {
       try {
-        final customTags = tagsCtrl.text.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
-        await ApiService.approveSticker(id, customName: nameCtrl.text.trim(), customTags: customTags);
+        final customTags = tagsCtrl.text
+            .split(',')
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toList();
+        await ApiService.approveSticker(id,
+            customName: nameCtrl.text.trim(), customTags: customTags);
         await _load();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Sticker aprobado y publicado para todos'), backgroundColor: Color(0xFF00C853), behavior: SnackBarBehavior.floating),
+            SnackBar(
+              content: const Text('Sticker aprobado y publicado para todos'),
+              backgroundColor: p.accent,
+              behavior: SnackBarBehavior.floating,
+            ),
           );
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Error: $e'), backgroundColor: p.error));
         }
       }
     }
+    nameCtrl.dispose();
+    tagsCtrl.dispose();
   }
 
   Future<void> _reject(String id) async {
+    final p = AdminPalette.of(context);
     try {
       await ApiService.rejectSticker(id);
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Sticker rechazado'), backgroundColor: Colors.orange, behavior: SnackBarBehavior.floating),
+          SnackBar(
+            content: const Text('Sticker rechazado'),
+            backgroundColor: p.warning,
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error: $e'), backgroundColor: p.error));
       }
     }
   }
 
   Future<void> _deleteApproved(String id) async {
+    final p = AdminPalette.of(context);
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E293B),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('¿Eliminar sticker?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        content: const Text('Este sticker dejará de estar disponible en la biblioteca pública.', style: TextStyle(color: Colors.white70)),
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: adminDialogShape(p),
+        title: Text('¿Eliminar sticker?',
+            style: TextStyle(
+                color: p.text, fontWeight: FontWeight.w700, fontSize: 16)),
+        content: Text(
+          'Este sticker dejará de estar disponible en la biblioteca pública.',
+          style: TextStyle(color: p.subtext, fontSize: 13.5),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar', style: TextStyle(color: Colors.white54))),
-          ElevatedButton(
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancelar', style: TextStyle(color: p.subtext)),
+          ),
+          FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: FilledButton.styleFrom(
+              backgroundColor: p.error,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+            ),
             child: const Text('Eliminar'),
           ),
         ],
@@ -166,12 +216,17 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
         await _load();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Sticker eliminado de la biblioteca'), backgroundColor: Colors.red, behavior: SnackBarBehavior.floating),
+            SnackBar(
+              content: const Text('Sticker eliminado de la biblioteca'),
+              backgroundColor: p.error,
+              behavior: SnackBarBehavior.floating,
+            ),
           );
         }
       } catch (e) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red));
+          ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Error: $e'), backgroundColor: p.error));
         }
       }
     }
@@ -179,24 +234,41 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
 
   @override
   Widget build(BuildContext context) {
+    final p = AdminPalette.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: p.bg,
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1E293B),
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
+          icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded,
+              color: p.text, size: 19),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Moderación de Stickers', style: TextStyle(fontWeight: FontWeight.w900, color: Colors.white, fontSize: 18)),
+        title: Text(
+          'Moderación de stickers',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: p.text,
+            fontSize: 16.5,
+            letterSpacing: -0.3,
+          ),
+        ),
         actions: [
-          IconButton(icon: const AdaptiveIcon(Icons.refresh_rounded, color: Colors.white), onPressed: _load),
+          IconButton(
+            icon: AdaptiveIcon(Icons.refresh_rounded, color: p.subtext, size: 20),
+            onPressed: _load,
+          ),
         ],
         bottom: TabBar(
           controller: _tabCtrl,
-          indicatorColor: const Color(0xFF00C853),
-          labelColor: const Color(0xFF00C853),
-          unselectedLabelColor: Colors.white38,
+          indicatorColor: p.accent,
+          dividerColor: p.divider,
+          labelColor: p.accent,
+          unselectedLabelColor: p.subtext,
+          labelStyle:
+              const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
           tabs: [
             Tab(
               child: Row(
@@ -205,11 +277,8 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
                   const Text('Pendientes'),
                   if (_pending.isNotEmpty) ...[
                     const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(color: Colors.orange, borderRadius: BorderRadius.circular(10)),
-                      child: Text('${_pending.length}', style: const TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.bold)),
-                    ),
+                    AdminStatusPill(
+                        label: '${_pending.length}', color: p.warning),
                   ],
                 ],
               ),
@@ -218,14 +287,11 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('Biblioteca Aprobada'),
+                  const Text('Biblioteca'),
                   if (_approved.isNotEmpty) ...[
                     const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(color: const Color(0xFF00C853), borderRadius: BorderRadius.circular(10)),
-                      child: Text('${_approved.length}', style: const TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.bold)),
-                    ),
+                    AdminStatusPill(
+                        label: '${_approved.length}', color: p.accent),
                   ],
                 ],
               ),
@@ -234,118 +300,134 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
         ),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFF00C853)))
+          ? Center(child: CircularProgressIndicator(color: p.accent))
           : TabBarView(
               controller: _tabCtrl,
               children: [
-                _buildPendingTab(),
-                _buildApprovedTab(),
+                _buildPendingTab(p),
+                _buildApprovedTab(p),
               ],
             ),
     );
   }
 
-  Widget _buildPendingTab() {
+  Widget _buildPendingTab(AdminPalette p) {
     if (_pending.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.05), shape: BoxShape.circle),
-              child: const AdaptiveIcon(Icons.check_circle_outline_rounded, size: 48, color: Color(0xFF00C853)),
-            ),
-            const SizedBox(height: 16),
-            const Text('¡Todo al día!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
-            const SizedBox(height: 6),
-            const Text('No hay stickers pendientes de moderación.', style: TextStyle(color: Colors.white38, fontSize: 13)),
-          ],
-        ),
+      return AdminEmptyState(
+        icon: Icons.check_circle_outline_rounded,
+        iconColor: p.accent,
+        title: '¡Todo al día!',
+        subtitle: 'No hay stickers pendientes de moderación.',
       );
     }
 
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: _pending.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
       itemBuilder: (context, i) {
         final item = _pending[i];
         final url = item['url']?.toString() ?? '';
         final name = item['name']?.toString() ?? 'Sticker';
         final user = item['profiles'] as Map?;
         final username = user?['username']?.toString() ?? 'usuario';
-        final tags = (item['tags'] as List?)?.map((e) => e.toString()).toList() ?? [];
+        final tags =
+            (item['tags'] as List?)?.map((e) => e.toString()).toList() ?? [];
 
-        return Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E293B),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFF334155)),
-          ),
-          padding: const EdgeInsets.all(14),
+        return AdminCard(
+          padding: const EdgeInsets.all(12),
           child: Row(
             children: [
               Container(
-                width: 76,
-                height: 76,
+                width: 68,
+                height: 68,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0F172A),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white12),
+                  color: p.surfaceSubtle,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: p.border),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const AdaptiveIcon(Icons.broken_image_rounded, color: Colors.white24)),
+                  borderRadius: BorderRadius.circular(11),
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => AdaptiveIcon(
+                      Icons.broken_image_rounded,
+                      color: p.muted,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(width: 14),
-
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
-                    const SizedBox(height: 4),
-                    Text('Por: @$username', style: const TextStyle(color: Color(0xFF00C853), fontSize: 12, fontWeight: FontWeight.w600)),
+                    Text(name,
+                        style: TextStyle(
+                            color: p.text,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14.5)),
+                    const SizedBox(height: 2),
+                    Text('@$username',
+                        style: TextStyle(
+                            color: p.accent,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600)),
                     if (tags.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 4,
                         runSpacing: 4,
-                        children: tags.take(3).map((t) => Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(6)),
-                          child: Text('#$t', style: const TextStyle(color: Colors.white70, fontSize: 10)),
-                        )).toList(),
+                        children: tags
+                            .take(3)
+                            .map((t) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: p.surfaceSubtle,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text('#$t',
+                                      style: TextStyle(
+                                          color: p.subtext, fontSize: 10.5)),
+                                ))
+                            .toList(),
                       ),
                     ],
                   ],
                 ),
               ),
-
               Column(
                 children: [
-                  ElevatedButton.icon(
+                  FilledButton.icon(
                     onPressed: () => _approve(item),
                     icon: const AdaptiveIcon(Icons.check_rounded, size: 14),
-                    label: const Text('Aprobar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF00C853),
-                      foregroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    label: const Text('Aprobar',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700)),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: p.accent,
+                      foregroundColor: p.onAccent,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(9)),
                     ),
                   ),
                   const SizedBox(height: 6),
                   OutlinedButton.icon(
                     onPressed: () => _reject(item['id'].toString()),
-                    icon: const AdaptiveIcon(Icons.close_rounded, size: 14, color: Colors.red),
-                    label: const Text('Rechazar', style: TextStyle(fontSize: 12, color: Colors.red)),
+                    icon: AdaptiveIcon(Icons.close_rounded,
+                        size: 14, color: p.error),
+                    label: Text('Rechazar',
+                        style: TextStyle(fontSize: 12, color: p.error)),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Colors.redAccent),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      side: BorderSide(color: p.error.withValues(alpha: 0.45)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(9)),
                     ),
                   ),
                 ],
@@ -357,38 +439,38 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
     );
   }
 
-  Widget _buildApprovedTab() {
+  Widget _buildApprovedTab(AdminPalette p) {
     final filtered = _searchQuery.isEmpty
         ? _approved
         : _approved.where((s) {
             final name = (s['name']?.toString() ?? '').toLowerCase();
             final tags = ((s['tags'] as List?) ?? []).join(' ').toLowerCase();
-            return name.contains(_searchQuery.toLowerCase()) || tags.contains(_searchQuery.toLowerCase());
+            return name.contains(_searchQuery.toLowerCase()) ||
+                tags.contains(_searchQuery.toLowerCase());
           }).toList();
 
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(14),
-          child: TextField(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: AdminSearchField(
+            controller: _searchCtrl,
+            hint: 'Buscar sticker por nombre o etiqueta...',
             onChanged: (v) => setState(() => _searchQuery = v),
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              hintText: 'Buscar sticker por nombre o etiqueta...',
-              hintStyle: const TextStyle(color: Colors.white38),
-              prefixIcon: const AdaptiveIcon(Icons.search_rounded, color: Colors.white38),
-              filled: true,
-              fillColor: const Color(0xFF1E293B),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-            ),
+            onClear: () {
+              _searchCtrl.clear();
+              setState(() => _searchQuery = '');
+            },
           ),
         ),
-
         Expanded(
           child: filtered.isEmpty
-              ? const Center(child: Text('No hay stickers en la biblioteca', style: TextStyle(color: Colors.white38)))
+              ? const AdminEmptyState(
+                  icon: Icons.auto_awesome_outlined,
+                  title: 'No hay stickers en la biblioteca',
+                )
               : GridView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 140,
                     mainAxisSpacing: 10,
@@ -402,12 +484,8 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
                     final name = item['name']?.toString() ?? 'Sticker';
                     final id = item['id'].toString();
 
-                    return Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1E293B),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFF334155)),
-                      ),
+                    return AdminCard(
+                      padding: EdgeInsets.zero,
                       child: Stack(
                         children: [
                           Positioned.fill(
@@ -416,36 +494,57 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
                                 Expanded(
                                   child: Padding(
                                     padding: const EdgeInsets.all(8),
-                                    child: Image.network(url, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const AdaptiveIcon(Icons.broken_image_rounded, color: Colors.white24)),
+                                    child: Image.network(
+                                      url,
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, __, ___) =>
+                                          AdaptiveIcon(
+                                        Icons.broken_image_rounded,
+                                        color: p.muted,
+                                      ),
+                                    ),
                                   ),
                                 ),
                                 Container(
                                   width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF151D2A),
-                                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(14)),
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: p.surfaceSubtle,
+                                    borderRadius: const BorderRadius.vertical(
+                                        bottom: Radius.circular(13)),
                                   ),
                                   child: Text(
                                     name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600),
+                                    style: TextStyle(
+                                      color: p.subtext,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
                           Positioned(
-                            top: 4,
-                            right: 4,
+                            top: 5,
+                            right: 5,
                             child: GestureDetector(
                               onTap: () => _deleteApproved(id),
                               child: Container(
                                 padding: const EdgeInsets.all(4),
-                                decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                                child: const AdaptiveIcon(Icons.delete_outline_rounded, size: 12, color: Colors.white),
+                                decoration: BoxDecoration(
+                                  color: p.error,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const AdaptiveIcon(
+                                  Icons.delete_outline_rounded,
+                                  size: 12,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),

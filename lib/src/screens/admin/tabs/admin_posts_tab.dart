@@ -4,14 +4,8 @@ import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../models/post/comment_model.dart';
 import '../../../models/post/post_model.dart';
 import '../../../services/api/api_service.dart';
-import '../../../theme/app_theme.dart';
 import '../../profile/profile_screen.dart';
-
-const _border = Color(0xFF26354A);
-const _surface = Color(0xFF131B2A);
-const _card = Color(0xFF1A2640);
-const _text = Color(0xFFF1F5F9);
-const _sub = Color(0xFF94A3B8);
+import '../admin_theme.dart';
 
 class AdminPostsTab extends StatefulWidget {
   const AdminPostsTab({super.key});
@@ -98,7 +92,8 @@ class _PostsTabState extends State<AdminPostsTab>
   }
 
   bool _isAnonymous(Map<String, dynamic> p) {
-    return p['is_anonymous'] == true || p['isAnonymous'] == true ||
+    return p['is_anonymous'] == true ||
+        p['isAnonymous'] == true ||
         (p['content']?.toString().contains('[ANONYMOUS]') ?? false);
   }
 
@@ -132,33 +127,27 @@ class _PostsTabState extends State<AdminPostsTab>
         break;
       case 'most_liked':
         list.sort((a, b) =>
-            ((b['likeCount'] as int?) ?? 0)
-                .compareTo((a['likeCount'] as int?) ?? 0));
+            ((b['likeCount'] as int?) ?? 0).compareTo((a['likeCount'] as int?) ?? 0));
         break;
       case 'most_commented':
-        list.sort((a, b) =>
-            ((b['commentCount'] as int?) ?? 0)
-                .compareTo((a['commentCount'] as int?) ?? 0));
+        list.sort((a, b) => ((b['commentCount'] as int?) ?? 0)
+            .compareTo((a['commentCount'] as int?) ?? 0));
         break;
       case 'oldest':
         list.sort((a, b) {
-          final da =
-              DateTime.tryParse(a['created_at']?.toString() ?? '') ??
-                  DateTime.now();
-          final db2 =
-              DateTime.tryParse(b['created_at']?.toString() ?? '') ??
-                  DateTime.now();
+          final da = DateTime.tryParse(a['created_at']?.toString() ?? '') ??
+              DateTime.now();
+          final db2 = DateTime.tryParse(b['created_at']?.toString() ?? '') ??
+              DateTime.now();
           return da.compareTo(db2);
         });
         break;
       case 'newest':
         list.sort((a, b) {
-          final da =
-              DateTime.tryParse(a['created_at']?.toString() ?? '') ??
-                  DateTime.now();
-          final db2 =
-              DateTime.tryParse(b['created_at']?.toString() ?? '') ??
-                  DateTime.now();
+          final da = DateTime.tryParse(a['created_at']?.toString() ?? '') ??
+              DateTime.now();
+          final db2 = DateTime.tryParse(b['created_at']?.toString() ?? '') ??
+              DateTime.now();
           return db2.compareTo(da);
         });
         break;
@@ -167,12 +156,14 @@ class _PostsTabState extends State<AdminPostsTab>
   }
 
   Future<void> _showCommentsModal(String postId, String postTitle) async {
+    final p = AdminPalette.of(context);
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: _surface,
+      backgroundColor: p.surface,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
       builder: (ctx) =>
           _AdminCommentsSheet(postId: postId, postTitle: postTitle),
     );
@@ -180,49 +171,45 @@ class _PostsTabState extends State<AdminPostsTab>
 
   Future<void> _showAuthorOptionsModal(
       String authorId, String authorUsername) async {
+    final p = AdminPalette.of(context);
     showModalBottomSheet(
       context: context,
-      backgroundColor: _surface,
+      backgroundColor: p.surface,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
       builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: _border, borderRadius: BorderRadius.circular(2)),
-              ),
+            AdminSheetHeader(
+              title: 'Gestionar @$authorUsername',
+              subtitle: 'ID: $authorId',
             ),
-            const SizedBox(height: 16),
-            Text('Gestionar autor @$authorUsername',
-                style: const TextStyle(
-                    color: _text, fontWeight: FontWeight.w800, fontSize: 16)),
+            const SizedBox(height: 12),
+            Divider(color: p.divider, height: 1),
             const SizedBox(height: 6),
-            Text('ID: $authorId',
-                style: const TextStyle(color: _sub, fontSize: 11)),
-            const SizedBox(height: 16),
             ListTile(
-              leading: const AdaptiveIcon(Icons.person_outline_rounded,
-                  color: Color(0xFF007AFF)),
-              title: const Text('Ver perfil completo',
-                  style: TextStyle(color: _text, fontWeight: FontWeight.w600)),
+              contentPadding: EdgeInsets.zero,
+              leading: AdaptiveIcon(Icons.person_outline_rounded, color: p.info),
+              title: Text('Ver perfil completo',
+                  style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(ctx);
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => ProfileScreen(userId: authorId)));
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => ProfileScreen(userId: authorId)),
+                );
               },
             ),
             ListTile(
-              leading:
-                  const AdaptiveIcon(Icons.timer_outlined, color: Colors.orange),
-              title: const Text('Banear por 1 hora',
-                  style: TextStyle(color: _text, fontWeight: FontWeight.w600)),
+              contentPadding: EdgeInsets.zero,
+              leading: AdaptiveIcon(Icons.timer_outlined, color: p.warning),
+              title: Text('Banear por 1 hora',
+                  style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
               onTap: () async {
                 Navigator.pop(ctx);
                 await ApiService.adminBanUser(authorId,
@@ -230,17 +217,18 @@ class _PostsTabState extends State<AdminPostsTab>
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                     content: Text('@$authorUsername baneado por 1 hora'),
-                    backgroundColor: Colors.orange,
+                    backgroundColor: p.warning,
                     behavior: SnackBarBehavior.floating,
                   ));
                 }
               },
             ),
             ListTile(
-              leading: const AdaptiveIcon(Icons.warning_amber_rounded,
-                  color: Colors.redAccent),
-              title: const Text('Banear por 24 horas',
-                  style: TextStyle(color: _text, fontWeight: FontWeight.w600)),
+              contentPadding: EdgeInsets.zero,
+              leading:
+                  AdaptiveIcon(Icons.warning_amber_rounded, color: p.error),
+              title: Text('Banear por 24 horas',
+                  style: TextStyle(color: p.text, fontWeight: FontWeight.w600)),
               onTap: () async {
                 Navigator.pop(ctx);
                 await ApiService.adminBanUser(authorId,
@@ -248,26 +236,25 @@ class _PostsTabState extends State<AdminPostsTab>
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
                     content: Text('@$authorUsername baneado por 24 horas'),
-                    backgroundColor: Colors.redAccent,
+                    backgroundColor: p.error,
                     behavior: SnackBarBehavior.floating,
                   ));
                 }
               },
             ),
             ListTile(
-              leading: const AdaptiveIcon(Icons.block_rounded, color: Colors.red),
-              title: const Text('Ban permanente',
-                  style: TextStyle(
-                      color: Colors.red, fontWeight: FontWeight.w700)),
+              contentPadding: EdgeInsets.zero,
+              leading: AdaptiveIcon(Icons.block_rounded, color: p.error),
+              title: Text('Ban permanente',
+                  style: TextStyle(color: p.error, fontWeight: FontWeight.w700)),
               onTap: () async {
                 Navigator.pop(ctx);
                 await ApiService.adminBanUser(authorId,
                     hours: 999999, targetUsername: authorUsername);
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                    content:
-                        Text('@$authorUsername baneado permanentemente'),
-                    backgroundColor: Colors.red,
+                    content: Text('@$authorUsername baneado permanentemente'),
+                    backgroundColor: p.error,
                     behavior: SnackBarBehavior.floating,
                   ));
                 }
@@ -281,6 +268,7 @@ class _PostsTabState extends State<AdminPostsTab>
 
   Future<void> _showDeleteWithReason(
       String postId, String? authorUsername, String? content) async {
+    final p = AdminPalette.of(context);
     final reasons = [
       'Spam o publicidad no deseada',
       'Lenguaje ofensivo, odio o discriminación',
@@ -297,49 +285,52 @@ class _PostsTabState extends State<AdminPostsTab>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (dialogCtx, setDialogState) => AlertDialog(
-          backgroundColor: _surface,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Row(
+          backgroundColor: p.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: adminDialogShape(p),
+          title: Row(
             children: [
               AdaptiveIcon(Icons.delete_forever_rounded,
-                  color: Colors.redAccent, size: 22),
-              SizedBox(width: 8),
-              Text('Eliminar Publicación',
-                  style: TextStyle(
-                      color: _text,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800)),
+                  color: p.error, size: 22),
+              const SizedBox(width: 8),
+              Text(
+                'Eliminar publicación',
+                style: TextStyle(
+                  color: p.text,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                  'Selecciona el motivo de eliminación para el registro de auditoría:',
-                  style: TextStyle(color: _sub, fontSize: 13)),
+              Text(
+                'Selecciona el motivo de eliminación para el registro de auditoría:',
+                style: TextStyle(color: p.subtext, fontSize: 13),
+              ),
               const SizedBox(height: 14),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.25),
+                  color: p.surfaceSubtle,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _border),
+                  border: Border.all(color: p.border),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: selectedReason,
                     isExpanded: true,
-                    dropdownColor: _surface,
-                    icon: const AdaptiveIcon(Icons.arrow_drop_down,
-                        color: AppTheme.primaryColor),
+                    dropdownColor: p.surface,
+                    icon: AdaptiveIcon(Icons.arrow_drop_down, color: p.accent),
                     items: reasons
                         .map((r) => DropdownMenuItem(
                               value: r,
                               child: Text(r,
-                                  style: const TextStyle(
-                                      color: _text, fontSize: 13)),
+                                  style:
+                                      TextStyle(color: p.text, fontSize: 13)),
                             ))
                         .toList(),
                     onChanged: (val) {
@@ -355,12 +346,17 @@ class _PostsTabState extends State<AdminPostsTab>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx, false),
-              child: const Text('Cancelar'),
+              child: Text('Cancelar', style: TextStyle(color: p.subtext)),
             ),
-            ElevatedButton(
+            FilledButton(
               onPressed: () => Navigator.pop(dialogCtx, true),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-              child: const Text('Eliminar y Registrar Log'),
+              style: FilledButton.styleFrom(
+                backgroundColor: p.error,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
+              ),
+              child: const Text('Eliminar y registrar'),
             ),
           ],
         ),
@@ -376,9 +372,9 @@ class _PostsTabState extends State<AdminPostsTab>
             : 'Motivo: $selectedReason',
       );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Publicación eliminada y registrada en auditoría'),
-          backgroundColor: Colors.red,
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: const Text('Publicación eliminada y registrada en auditoría'),
+          backgroundColor: p.error,
           behavior: SnackBarBehavior.floating,
         ));
       }
@@ -386,111 +382,88 @@ class _PostsTabState extends State<AdminPostsTab>
     }
   }
 
-  void _showPostDetails(Map<String, dynamic> p) {
-    final user = (p['profiles'] as Map?) ?? {};
-    final rawContent = p['content']?.toString() ?? '';
+  void _showPostDetails(Map<String, dynamic> post) {
+    final p = AdminPalette.of(context);
+    final user = (post['profiles'] as Map?) ?? {};
+    final rawContent = post['content']?.toString() ?? '';
     final cleanedContent = _cleanContent(rawContent);
-    final imageUrl = p['image_url']?.toString();
-    final postId = p['id'].toString();
+    final imageUrl = post['image_url']?.toString();
+    final postId = post['id'].toString();
     final authorUsername = user['username']?.toString() ?? 'usuario';
-    final authorId = p['user_id']?.toString() ?? '';
-    final likes = p['likeCount'] ?? 0;
-    final comments = p['commentCount'] ?? 0;
-    final createdAt = p['created_at'] != null
-        ? DateTime.tryParse(p['created_at'].toString())
+    final authorId = post['user_id']?.toString() ?? '';
+    final likes = post['likeCount'] ?? 0;
+    final comments = post['commentCount'] ?? 0;
+    final createdAt = post['created_at'] != null
+        ? DateTime.tryParse(post['created_at'].toString())
         : null;
-    final hasPollContent = _hasPoll(p);
-    final isAnon = _isAnonymous(p);
+    final hasPollContent = _hasPoll(post);
+    final isAnon = _isAnonymous(post);
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: _surface,
+      backgroundColor: p.surface,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
       builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: _border, borderRadius: BorderRadius.circular(2)),
+              AdminSheetHeader(
+                title: isAnon ? 'Anónimo' : '@$authorUsername',
+                subtitle: createdAt != null ? _formatFullDate(createdAt) : null,
+                leading: CircleAvatar(
+                  radius: 20,
+                  backgroundColor: isAnon
+                      ? p.surfaceSubtle
+                      : p.accent.withValues(alpha: 0.14),
+                  child: Text(
+                    isAnon
+                        ? '?'
+                        : (authorUsername.isNotEmpty
+                            ? authorUsername[0].toUpperCase()
+                            : '?'),
+                    style: TextStyle(
+                      color: isAnon ? p.muted : p.accent,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: isAnon
-                          ? Colors.grey.shade800
-                          : AppTheme.primaryColor.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Text(
-                        isAnon ? '?' : authorUsername[0].toUpperCase(),
-                        style: TextStyle(
-                          color: isAnon ? Colors.grey : AppTheme.primaryColor,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 18,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isAnon ? 'Anónimo' : '@$authorUsername',
-                          style: TextStyle(
-                            color: isAnon ? _sub : _text,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                          ),
-                        ),
-                        if (createdAt != null)
-                          Text(
-                            _formatFullDate(createdAt),
-                            style:
-                                const TextStyle(color: _sub, fontSize: 11),
-                          ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const AdaptiveIcon(Icons.copy_rounded,
-                        color: AppTheme.primaryColor, size: 18),
-                    tooltip: 'Copiar ID del Post',
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: postId));
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text('ID del post copiado'),
-                          behavior: SnackBarBehavior.floating));
-                    },
-                  ),
-                ],
+                trailing: IconButton(
+                  icon: AdaptiveIcon(Icons.copy_rounded,
+                      color: p.subtext, size: 18),
+                  tooltip: 'Copiar ID del post',
+                  onPressed: () {
+                    Clipboard.setData(ClipboardData(text: postId));
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('ID del post copiado'),
+                      behavior: SnackBarBehavior.floating,
+                    ));
+                  },
+                ),
               ),
               const SizedBox(height: 12),
               Wrap(
                 spacing: 6,
                 children: [
                   if (imageUrl != null && imageUrl.isNotEmpty)
-                    _typeBadge('📸 Foto', const Color(0xFF007AFF)),
+                    AdminStatusPill(
+                        label: 'Foto', icon: Icons.image_rounded, color: p.info),
                   if (hasPollContent)
-                    _typeBadge('📊 Encuesta', const Color(0xFF8B5CF6)),
+                    AdminStatusPill(
+                        label: 'Encuesta',
+                        icon: Icons.poll_rounded,
+                        color: p.purple),
                   if (isAnon)
-                    _typeBadge('🎭 Anónimo', const Color(0xFF94A3B8)),
+                    AdminStatusPill(
+                        label: 'Anónimo',
+                        icon: Icons.visibility_off_rounded,
+                        color: p.subtext),
                 ],
               ),
               if (cleanedContent.isNotEmpty) ...[
@@ -499,19 +472,20 @@ class _PostsTabState extends State<AdminPostsTab>
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.2),
+                    color: p.surfaceSubtle,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _border),
+                    border: Border.all(color: p.border),
                   ),
-                  child: Text(cleanedContent,
-                      style: const TextStyle(
-                          color: _text, fontSize: 14, height: 1.4)),
+                  child: Text(
+                    cleanedContent,
+                    style: TextStyle(color: p.text, fontSize: 14, height: 1.45),
+                  ),
                 ),
               ],
               if (imageUrl != null && imageUrl.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(12),
                   child: Image.network(
                     imageUrl,
                     fit: BoxFit.cover,
@@ -519,46 +493,59 @@ class _PostsTabState extends State<AdminPostsTab>
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.2),
+                  color: p.surfaceSubtle,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: _border),
+                  border: Border.all(color: p.border),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _statItem(Icons.favorite_rounded, Colors.redAccent,
-                        '$likes', 'Likes'),
-                    Container(width: 1, height: 30, color: _border),
-                    _statItem(Icons.chat_bubble_rounded, Colors.blueAccent,
-                        '$comments', 'Comentarios'),
-                    Container(width: 1, height: 30, color: _border),
-                    _statItem(Icons.tag_rounded, _sub, '#${postId.substring(0, 8)}', 'Post ID'),
+                    _statItem(
+                        p, Icons.favorite_rounded, p.error, '$likes', 'Likes'),
+                    Container(width: 1, height: 26, color: p.border),
+                    _statItem(p, Icons.chat_bubble_rounded, p.info, '$comments',
+                        'Comentarios'),
+                    Container(width: 1, height: 26, color: p.border),
+                    _statItem(
+                      p,
+                      Icons.tag_rounded,
+                      p.subtext,
+                      '#${postId.length > 8 ? postId.substring(0, 8) : postId}',
+                      'Post ID',
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () {
                         Navigator.pop(ctx);
-                        _showCommentsModal(postId,
-                            cleanedContent.isNotEmpty ? cleanedContent : '@$authorUsername');
+                        _showCommentsModal(
+                          postId,
+                          cleanedContent.isNotEmpty
+                              ? cleanedContent
+                              : '@$authorUsername',
+                        );
                       },
-                      icon: const AdaptiveIcon(Icons.chat_bubble_outline_rounded,
-                          size: 16),
-                      label: const Text('Comentarios'),
+                      icon: const AdaptiveIcon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 15),
+                      label: const Text('Comentarios',
+                          style: TextStyle(fontSize: 12)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.primaryColor,
-                        side: const BorderSide(color: AppTheme.primaryColor),
+                        foregroundColor: p.text,
+                        side: BorderSide(color: p.border),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                            borderRadius: BorderRadius.circular(11)),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
                       ),
                     ),
                   ),
@@ -570,32 +557,38 @@ class _PostsTabState extends State<AdminPostsTab>
                           Navigator.pop(ctx);
                           _showAuthorOptionsModal(authorId, authorUsername);
                         },
-                        icon: const AdaptiveIcon(Icons.person_rounded, size: 16),
-                        label: const Text('Autor'),
+                        icon: AdaptiveIcon(Icons.person_rounded,
+                            size: 15, color: p.info),
+                        label: Text('Autor',
+                            style: TextStyle(fontSize: 12, color: p.info)),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF007AFF),
-                          side: const BorderSide(color: Color(0xFF007AFF)),
+                          foregroundColor: p.info,
+                          side: BorderSide(color: p.info.withValues(alpha: 0.4)),
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
+                              borderRadius: BorderRadius.circular(11)),
+                          padding: const EdgeInsets.symmetric(vertical: 11),
                         ),
                       ),
                     ),
                   ],
                   const SizedBox(width: 8),
                   Expanded(
-                    child: ElevatedButton.icon(
+                    child: FilledButton.icon(
                       onPressed: () {
                         Navigator.pop(ctx);
                         _showDeleteWithReason(
                             postId, authorUsername, rawContent);
                       },
-                      icon: const AdaptiveIcon(Icons.delete_outline_rounded, size: 16),
-                      label: const Text('Eliminar'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
+                      icon: const AdaptiveIcon(Icons.delete_outline_rounded,
+                          size: 15),
+                      label: const Text('Eliminar',
+                          style: TextStyle(fontSize: 12)),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: p.error,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
+                            borderRadius: BorderRadius.circular(11)),
+                        padding: const EdgeInsets.symmetric(vertical: 11),
                       ),
                     ),
                   ),
@@ -608,32 +601,26 @@ class _PostsTabState extends State<AdminPostsTab>
     );
   }
 
-  Widget _typeBadge(String label, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Text(label,
-          style: TextStyle(
-              color: color, fontSize: 11, fontWeight: FontWeight.w700)),
-    );
-  }
-
-  Widget _statItem(IconData icon, Color color, String value, String label) {
+  Widget _statItem(AdminPalette p, IconData icon, Color color, String value,
+      String label) {
     return Column(
       children: [
-        Row(children: [
-          AdaptiveIcon(icon, color: color, size: 14),
-          const SizedBox(width: 4),
-          Text(value,
+        Row(
+          children: [
+            AdaptiveIcon(icon, color: color, size: 13),
+            const SizedBox(width: 4),
+            Text(
+              value,
               style: TextStyle(
-                  color: color, fontWeight: FontWeight.w800, fontSize: 14)),
-        ]),
+                color: p.text,
+                fontWeight: FontWeight.w700,
+                fontSize: 13.5,
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 2),
-        Text(label, style: const TextStyle(color: _sub, fontSize: 10)),
+        Text(label, style: TextStyle(color: p.muted, fontSize: 10.5)),
       ],
     );
   }
@@ -641,213 +628,166 @@ class _PostsTabState extends State<AdminPostsTab>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final p = AdminPalette.of(context);
     final list = _filteredPosts;
 
     final int totalPhotos = _posts.where(_hasImage).length;
     final int totalPolls = _posts.where(_hasPoll).length;
     final int totalAnon = _posts.where(_isAnonymous).length;
     final int totalLikes = _posts.fold<int>(
-        0, (sum, p) => sum + ((p['likeCount'] as int?) ?? 0));
+        0, (sum, item) => sum + ((item['likeCount'] as int?) ?? 0));
     final int totalComments = _posts.fold<int>(
-        0, (sum, p) => sum + ((p['commentCount'] as int?) ?? 0));
+        0, (sum, item) => sum + ((item['commentCount'] as int?) ?? 0));
 
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        SizedBox(
+          height: 72,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             children: [
-              const Text('Resumen de publicaciones',
-                  style: TextStyle(
-                      color: _sub,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5)),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _statCard('Posts', '${_posts.length}',
-                      Icons.article_rounded, AppTheme.primaryColor),
-                  const SizedBox(width: 6),
-                  _statCard('Fotos', '$totalPhotos',
-                      Icons.image_rounded, const Color(0xFF007AFF)),
-                  const SizedBox(width: 6),
-                  _statCard('Encuestas', '$totalPolls',
-                      Icons.poll_rounded, const Color(0xFF8B5CF6)),
-                  const SizedBox(width: 6),
-                  _statCard('Anónimos', '$totalAnon',
-                      Icons.visibility_off_rounded, const Color(0xFF94A3B8)),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  _statCard('Likes totales', '$totalLikes',
-                      Icons.favorite_rounded, Colors.redAccent),
-                  const SizedBox(width: 6),
-                  _statCard('Comentarios', '$totalComments',
-                      Icons.chat_bubble_rounded, Colors.blueAccent),
-                ],
-              ),
+              _miniKpi(p, 'Posts', '${_posts.length}', Icons.article_rounded,
+                  p.accent),
+              const SizedBox(width: 8),
+              _miniKpi(p, 'Fotos', '$totalPhotos', Icons.image_rounded, p.info),
+              const SizedBox(width: 8),
+              _miniKpi(
+                  p, 'Encuestas', '$totalPolls', Icons.poll_rounded, p.purple),
+              const SizedBox(width: 8),
+              _miniKpi(p, 'Anónimos', '$totalAnon',
+                  Icons.visibility_off_rounded, p.subtext),
+              const SizedBox(width: 8),
+              _miniKpi(
+                  p, 'Likes', '$totalLikes', Icons.favorite_rounded, p.error),
+              const SizedBox(width: 8),
+              _miniKpi(p, 'Comentarios', '$totalComments',
+                  Icons.chat_bubble_rounded, p.info),
             ],
           ),
         ),
-
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
-          child: TextField(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: AdminSearchField(
             controller: _searchCtrl,
-            style: const TextStyle(color: _text),
+            hint: 'Buscar por contenido, @usuario o ID...',
             onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: 'Buscar por contenido, @usuario o ID...',
-              hintStyle: const TextStyle(color: _sub, fontSize: 13),
-              prefixIcon: const AdaptiveIcon(Icons.search, color: _sub, size: 20),
-              suffixIcon: _searchCtrl.text.isNotEmpty
-                  ? IconButton(
-                      icon: const AdaptiveIcon(Icons.clear, color: _sub, size: 18),
-                      onPressed: () {
-                        _searchCtrl.clear();
-                        setState(() {});
-                      })
-                  : null,
-              filled: true,
-              fillColor: _surface,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: _border)),
-              enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: _border)),
-              focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide:
-                      const BorderSide(color: AppTheme.primaryColor)),
-            ),
+            onClear: () {
+              _searchCtrl.clear();
+              setState(() {});
+            },
           ),
         ),
-
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Row(
             children: [
-              _filterChip('Todos (${_posts.length})', 'all',
-                  Icons.apps_rounded),
+              _filterChip('Todos (${_posts.length})', 'all', Icons.apps_rounded),
               const SizedBox(width: 6),
-              _filterChip('📸 Fotos ($totalPhotos)', 'photos',
-                  Icons.image_rounded),
+              _filterChip('Fotos ($totalPhotos)', 'photos', Icons.image_rounded),
               const SizedBox(width: 6),
-              _filterChip('📊 Encuestas ($totalPolls)', 'polls',
-                  Icons.poll_rounded),
+              _filterChip(
+                  'Encuestas ($totalPolls)', 'polls', Icons.poll_rounded),
               const SizedBox(width: 6),
-              _filterChip('🎭 Anónimos ($totalAnon)', 'anonymous',
+              _filterChip('Anónimos ($totalAnon)', 'anonymous',
                   Icons.visibility_off_rounded),
               const SizedBox(width: 6),
-              _filterChip('🔥 Más Likes', 'most_liked',
-                  Icons.favorite_rounded),
+              _filterChip(
+                  'Más likes', 'most_liked', Icons.favorite_rounded),
               const SizedBox(width: 6),
-              _filterChip('💬 Más Comentados', 'most_commented',
-                  Icons.chat_bubble_rounded),
+              _filterChip(
+                  'Más comentados', 'most_commented', Icons.chat_bubble_rounded),
               const SizedBox(width: 6),
-              _filterChip('⚡ Más Recientes', 'newest',
-                  Icons.bolt_rounded),
+              _filterChip('Recientes', 'newest', Icons.bolt_rounded),
               const SizedBox(width: 6),
-              _filterChip('🕰️ Más Antiguos', 'oldest',
-                  Icons.history_rounded),
+              _filterChip('Antiguos', 'oldest', Icons.history_rounded),
             ],
           ),
         ),
-
         if (!_isLoading)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
             child: Row(
               children: [
                 Text(
                   '${list.length} ${list.length == 1 ? 'resultado' : 'resultados'}',
-                  style: const TextStyle(
-                      color: _sub, fontSize: 12, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                      color: p.subtext,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500),
                 ),
                 const Spacer(),
                 GestureDetector(
                   onTap: _load,
-                  child: const Row(
+                  child: Row(
                     children: [
-                      AdaptiveIcon(Icons.refresh_rounded, color: _sub, size: 14),
-                      SizedBox(width: 4),
+                      AdaptiveIcon(Icons.refresh_rounded,
+                          color: p.subtext, size: 14),
+                      const SizedBox(width: 4),
                       Text('Actualizar',
-                          style: TextStyle(color: _sub, fontSize: 12)),
+                          style: TextStyle(color: p.subtext, fontSize: 12)),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-
         Expanded(
           child: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(
-                      color: AppTheme.primaryColor))
+              ? Center(child: CircularProgressIndicator(color: p.accent))
               : RefreshIndicator(
                   onRefresh: _load,
-                  color: AppTheme.primaryColor,
+                  color: p.accent,
                   child: list.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AdaptiveIcon(Icons.inbox_rounded,
-                                  color: _sub.withValues(alpha: 0.5),
-                                  size: 48),
-                              const SizedBox(height: 12),
-                              const Text(
-                                  'No hay publicaciones que coincidan',
-                                  style: TextStyle(color: _sub)),
-                            ],
-                          ),
+                      ? ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: const [
+                            SizedBox(height: 60),
+                            AdminEmptyState(
+                              icon: Icons.inbox_rounded,
+                              title: 'Sin publicaciones',
+                              subtitle:
+                                  'No hay publicaciones que coincidan con el filtro.',
+                            ),
+                          ],
                         )
                       : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(14, 4, 14, 20),
+                          padding: const EdgeInsets.fromLTRB(16, 2, 16, 20),
                           itemCount: list.length,
                           itemBuilder: (_, i) {
                             return _PostCard(
                               post: list[i],
                               onTap: () => _showPostDetails(list[i]),
                               onComments: () {
-                                final p = list[i];
+                                final item = list[i];
                                 final content = _cleanContent(
-                                    p['content']?.toString() ?? '');
-                                final user = (p['profiles'] as Map?) ?? {};
+                                    item['content']?.toString() ?? '');
+                                final user = (item['profiles'] as Map?) ?? {};
                                 final uname =
-                                    user['username']?.toString() ??
-                                        'usuario';
-                                _showCommentsModal(p['id'].toString(),
-                                    content.isNotEmpty ? content : '@$uname');
+                                    user['username']?.toString() ?? 'usuario';
+                                _showCommentsModal(
+                                  item['id'].toString(),
+                                  content.isNotEmpty ? content : '@$uname',
+                                );
                               },
                               onAuthor: () {
-                                final p = list[i];
-                                final user = (p['profiles'] as Map?) ?? {};
+                                final item = list[i];
+                                final user = (item['profiles'] as Map?) ?? {};
                                 final authorId =
-                                    p['user_id']?.toString() ?? '';
+                                    item['user_id']?.toString() ?? '';
                                 final uname =
-                                    user['username']?.toString() ??
-                                        'usuario';
+                                    user['username']?.toString() ?? 'usuario';
                                 if (authorId.isNotEmpty) {
                                   _showAuthorOptionsModal(authorId, uname);
                                 }
                               },
                               onDelete: () {
-                                final p = list[i];
-                                final user = (p['profiles'] as Map?) ?? {};
-                                final uname =
-                                    user['username']?.toString();
-                                _showDeleteWithReason(p['id'].toString(),
-                                    uname, p['content']?.toString());
+                                final item = list[i];
+                                final user = (item['profiles'] as Map?) ?? {};
+                                final uname = user['username']?.toString();
+                                _showDeleteWithReason(item['id'].toString(),
+                                    uname, item['content']?.toString());
                               },
                               cleanContent: _cleanContent,
                               hasPoll: _hasPoll,
@@ -862,56 +802,62 @@ class _PostsTabState extends State<AdminPostsTab>
     );
   }
 
-  Widget _statCard(String label, String value, IconData icon, Color color) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: 0.25)),
-        ),
-        child: Column(
-          children: [
-            AdaptiveIcon(icon, color: color, size: 16),
-            const SizedBox(height: 4),
-            Text(value,
+  Widget _miniKpi(AdminPalette p, String label, String value, IconData icon,
+      Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: p.border, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.11),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Center(child: AdaptiveIcon(icon, color: color, size: 15)),
+          ),
+          const SizedBox(width: 9),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                value,
                 style: TextStyle(
-                    color: color, fontWeight: FontWeight.w900, fontSize: 16)),
-            Text(label,
-                style: const TextStyle(
-                    color: _sub, fontSize: 9, fontWeight: FontWeight.w600),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis),
-          ],
-        ),
+                  color: p.text,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  height: 1.1,
+                ),
+              ),
+              Text(
+                label,
+                style: TextStyle(
+                  color: p.subtext,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
   Widget _filterChip(String label, String key, IconData icon) {
-    final active = _postFilter == key;
-    return GestureDetector(
+    return AdminFilterPill(
+      label: label,
+      icon: icon,
+      active: _postFilter == key,
       onTap: () => setState(() => _postFilter = key),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: active
-              ? AppTheme.primaryColor.withValues(alpha: 0.15)
-              : _surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-              color: active ? AppTheme.primaryColor : _border, width: 1.5),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-              color: active ? AppTheme.primaryColor : _sub,
-              fontSize: 11,
-              fontWeight: active ? FontWeight.w800 : FontWeight.w600),
-        ),
-      ),
     );
   }
 
@@ -924,7 +870,6 @@ class _PostsTabState extends State<AdminPostsTab>
     return '${local.day} ${months[local.month - 1]} ${local.year} · ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
   }
 }
-
 
 class _PostCard extends StatelessWidget {
   final Map<String, dynamic> post;
@@ -967,6 +912,7 @@ class _PostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = AdminPalette.of(context);
     final user = (post['profiles'] as Map?) ?? {};
     final authorUsername = user['username']?.toString() ?? 'usuario';
     final authorId = post['user_id']?.toString() ?? '';
@@ -980,198 +926,164 @@ class _PostCard extends StatelessWidget {
     final imageUrl = post['image_url']?.toString();
     final createdAt = post['created_at']?.toString();
 
-    return GestureDetector(
+    return AdminCard(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.zero,
       onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(
-          color: _card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: _border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 8, 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: anonymous
-                          ? Colors.grey.shade800
-                          : AppTheme.primaryColor.withValues(alpha: 0.15),
-                      shape: BoxShape.circle,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                CircleAvatar(
+                  radius: 17,
+                  backgroundColor: anonymous
+                      ? p.surfaceSubtle
+                      : p.accent.withValues(alpha: 0.14),
+                  child: Text(
+                    anonymous
+                        ? '?'
+                        : (authorUsername.isNotEmpty
+                            ? authorUsername[0].toUpperCase()
+                            : '?'),
+                    style: TextStyle(
+                      color: anonymous ? p.muted : p.accent,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13.5,
                     ),
-                    child: Center(
-                      child: Text(
-                        anonymous ? '?' : authorUsername[0].toUpperCase(),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        anonymous ? 'Anónimo' : '@$authorUsername',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: anonymous
-                              ? Colors.grey
-                              : AppTheme.primaryColor,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 15,
+                          color: anonymous ? p.subtext : p.text,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          anonymous ? 'Anónimo' : '@$authorUsername',
-                          style: TextStyle(
-                            color: anonymous ? _sub : _text,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            if (createdAt != null)
-                              Text(
-                                _relativeTime(createdAt),
-                                style: const TextStyle(
-                                    color: _sub, fontSize: 11),
-                              ),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          if (createdAt != null)
+                            Text(
+                              _relativeTime(createdAt),
+                              style: TextStyle(color: p.muted, fontSize: 11),
+                            ),
+                          if (hasImg) ...[
                             const SizedBox(width: 6),
-                            if (hasImg)
-                              _miniTag('📸', const Color(0xFF007AFF)),
-                            if (hasPollContent) ...[
-                              const SizedBox(width: 4),
-                              _miniTag('📊', const Color(0xFF8B5CF6)),
-                            ],
-                            if (anonymous) ...[
-                              const SizedBox(width: 4),
-                              _miniTag('🎭', const Color(0xFF94A3B8)),
-                            ],
+                            AdminStatusPill(label: 'Foto', color: p.info),
                           ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  _iconBtn(Icons.chat_bubble_outline_rounded, _sub,
-                      'Comentarios', onComments),
-                  if (!anonymous && authorId.isNotEmpty)
-                    _iconBtn(Icons.person_outline_rounded, const Color(0xFF007AFF),
-                        'Autor', onAuthor),
-                  _iconBtn(Icons.delete_outline_rounded, Colors.redAccent,
-                      'Eliminar', onDelete),
-                ],
-              ),
-            ),
-
-            if (clean.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: Text(
-                  clean.length > 200 ? '${clean.substring(0, 200)}…' : clean,
-                  style: const TextStyle(
-                      color: Color(0xFFCBD5E1), fontSize: 13, height: 1.5),
-                ),
-              ),
-
-            if (imageUrl != null && imageUrl.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.network(
-                    imageUrl,
-                    height: 130,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => const SizedBox(),
-                  ),
-                ),
-              ),
-
-            if (hasPollContent)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF8B5CF6).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                        color: const Color(0xFF8B5CF6).withValues(alpha: 0.3)),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AdaptiveIcon(Icons.poll_rounded,
-                          size: 14, color: Color(0xFF8B5CF6)),
-                      SizedBox(width: 6),
-                      Text('Esta publicación contiene una encuesta',
-                          style: TextStyle(
-                              color: Color(0xFF8B5CF6),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600)),
+                          if (hasPollContent) ...[
+                            const SizedBox(width: 4),
+                            AdminStatusPill(label: 'Encuesta', color: p.purple),
+                          ],
+                          if (anonymous) ...[
+                            const SizedBox(width: 4),
+                            AdminStatusPill(label: 'Anónimo', color: p.subtext),
+                          ],
+                        ],
+                      ),
                     ],
                   ),
                 ),
-              ),
-
-            Container(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.15),
-                borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(16)),
-              ),
-              child: Row(
-                children: [
-                  const AdaptiveIcon(Icons.favorite_rounded,
-                      size: 13, color: Colors.redAccent),
-                  const SizedBox(width: 4),
-                  Text('$likes',
-                      style: const TextStyle(
-                          color: _sub,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600)),
-                  const SizedBox(width: 14),
-                  const AdaptiveIcon(Icons.chat_bubble_rounded,
-                      size: 13, color: Colors.blueAccent),
-                  const SizedBox(width: 4),
-                  Text('$comments',
-                      style: const TextStyle(
-                          color: _sub,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600)),
-                  const Spacer(),
-                  Text(
-                    'Ver detalles →',
-                    style: TextStyle(
-                        color: AppTheme.primaryColor.withValues(alpha: 0.7),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600),
-                  ),
-                ],
+                _iconBtn(Icons.chat_bubble_outline_rounded, p.subtext,
+                    'Comentarios', onComments),
+                if (!anonymous && authorId.isNotEmpty)
+                  _iconBtn(
+                      Icons.person_outline_rounded, p.info, 'Autor', onAuthor),
+                _iconBtn(Icons.delete_outline_rounded, p.error, 'Eliminar',
+                    onDelete),
+              ],
+            ),
+          ),
+          if (clean.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+              child: Text(
+                clean.length > 200 ? '${clean.substring(0, 200)}…' : clean,
+                style: TextStyle(color: p.text, fontSize: 13.5, height: 1.45),
               ),
             ),
-          ],
-        ),
+          if (imageUrl != null && imageUrl.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.network(
+                  imageUrl,
+                  height: 130,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const SizedBox(),
+                ),
+              ),
+            ),
+          if (hasPollContent)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+              child: AdminStatusPill(
+                label: 'Incluye encuesta',
+                icon: Icons.poll_rounded,
+                color: p.purple,
+              ),
+            ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 9),
+            decoration: BoxDecoration(
+              color: p.surfaceSubtle,
+              border: Border(top: BorderSide(color: p.divider, width: 1)),
+            ),
+            child: Row(
+              children: [
+                AdaptiveIcon(Icons.favorite_rounded, size: 13, color: p.error),
+                const SizedBox(width: 4),
+                Text(
+                  '$likes',
+                  style: TextStyle(
+                    color: p.subtext,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                AdaptiveIcon(Icons.chat_bubble_rounded,
+                    size: 13, color: p.info),
+                const SizedBox(width: 4),
+                Text(
+                  '$comments',
+                  style: TextStyle(
+                    color: p.subtext,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  'Ver detalles',
+                  style: TextStyle(
+                    color: p.accent,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 2),
+                AdaptiveIcon(Icons.chevron_right_rounded,
+                    size: 15, color: p.accent),
+              ],
+            ),
+          ),
+        ],
       ),
-    );
-  }
-
-  Widget _miniTag(String emoji, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(emoji, style: const TextStyle(fontSize: 10)),
     );
   }
 
@@ -1187,12 +1099,10 @@ class _PostCard extends StatelessWidget {
   }
 }
 
-
 class _AdminCommentsSheet extends StatefulWidget {
   final String postId;
   final String postTitle;
-  const _AdminCommentsSheet(
-      {required this.postId, required this.postTitle});
+  const _AdminCommentsSheet({required this.postId, required this.postTitle});
 
   @override
   State<_AdminCommentsSheet> createState() => _AdminCommentsSheetState();
@@ -1224,25 +1134,33 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
   }
 
   Future<void> _deleteComment(String commentId) async {
+    final p = AdminPalette.of(context);
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: _surface,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Eliminar comentario',
-            style: TextStyle(color: _text, fontWeight: FontWeight.bold)),
-        content: const Text(
-            '¿Estás seguro de que deseas eliminar este comentario? Esta acción no se puede deshacer.',
-            style: TextStyle(color: _sub)),
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: adminDialogShape(p),
+        title: Text('Eliminar comentario',
+            style: TextStyle(
+                color: p.text, fontWeight: FontWeight.w700, fontSize: 16)),
+        content: Text(
+          '¿Estás seguro de que deseas eliminar este comentario? Esta acción no se puede deshacer.',
+          style: TextStyle(color: p.subtext, fontSize: 13.5),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
+            child: Text('Cancelar', style: TextStyle(color: p.subtext)),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: FilledButton.styleFrom(
+              backgroundColor: p.error,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10)),
+            ),
             child: const Text('Eliminar'),
           ),
         ],
@@ -1258,9 +1176,9 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
     try {
       await ApiService.deleteComment(commentId);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Comentario eliminado correctamente 🗑️'),
-          backgroundColor: Colors.redAccent,
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: const Text('Comentario eliminado correctamente'),
+          backgroundColor: p.error,
           behavior: SnackBarBehavior.floating,
         ));
       }
@@ -1269,7 +1187,7 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
         setState(() => _comments = backup);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Error al eliminar: $e'),
-          backgroundColor: Colors.red,
+          backgroundColor: p.error,
           behavior: SnackBarBehavior.floating,
         ));
       }
@@ -1278,105 +1196,93 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final p = AdminPalette.of(context);
     return Container(
       constraints:
           BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.75),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                  color: _border, borderRadius: BorderRadius.circular(2)),
+          AdminSheetHeader(
+            title: 'Comentarios (${_comments.length})',
+            trailing: IconButton(
+              icon: AdaptiveIcon(Icons.refresh_rounded,
+                  color: p.subtext, size: 19),
+              onPressed: _loadComments,
             ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const AdaptiveIcon(Icons.chat_bubble_rounded,
-                  color: AppTheme.primaryColor, size: 20),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text('Comentarios (${_comments.length})',
-                    style: const TextStyle(
-                        color: _text,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16)),
-              ),
-              IconButton(
-                icon: const AdaptiveIcon(Icons.refresh_rounded, color: _sub, size: 18),
-                onPressed: _loadComments,
-              ),
-            ],
           ),
           const SizedBox(height: 12),
           Expanded(
             child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                        color: AppTheme.primaryColor))
+                ? Center(child: CircularProgressIndicator(color: p.accent))
                 : _comments.isEmpty
-                    ? const Center(
-                        child: Text('Esta publicación no tiene comentarios',
-                            style: TextStyle(color: _sub)))
+                    ? const AdminEmptyState(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        title: 'Sin comentarios',
+                        subtitle: 'Esta publicación no tiene comentarios.',
+                      )
                     : ListView.builder(
                         itemCount: _comments.length,
                         itemBuilder: (ctx, i) {
                           final c = _comments[i];
-                          final username = c.username.isNotEmpty
-                              ? c.username
-                              : 'usuario';
+                          final username =
+                              c.username.isNotEmpty ? c.username : 'usuario';
                           final text = c.content;
                           final commentId = c.id;
 
-                          return Container(
+                          return AdminCard(
                             margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: _border),
-                            ),
+                            padding: const EdgeInsets.all(11),
+                            color: p.surfaceSubtle,
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 CircleAvatar(
                                   radius: 14,
-                                  backgroundColor: AppTheme.primaryColor
-                                      .withValues(alpha: 0.2),
+                                  backgroundColor:
+                                      p.accent.withValues(alpha: 0.14),
                                   child: Text(
-                                      username[0].toUpperCase(),
-                                      style: const TextStyle(
-                                          color: AppTheme.primaryColor,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 11)),
+                                    username[0].toUpperCase(),
+                                    style: TextStyle(
+                                      color: p.accent,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 11,
+                                    ),
+                                  ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text('@$username',
-                                          style: const TextStyle(
-                                              color: AppTheme.primaryColor,
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 12)),
+                                      Text(
+                                        '@$username',
+                                        style: TextStyle(
+                                          color: p.text,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
                                       const SizedBox(height: 2),
-                                      Text(text,
-                                          style: const TextStyle(
-                                              color: _text, fontSize: 12)),
+                                      Text(
+                                        text,
+                                        style: TextStyle(
+                                          color: p.subtext,
+                                          fontSize: 12.5,
+                                          height: 1.35,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
                                 IconButton(
-                                  icon: const AdaptiveIcon(
-                                      Icons.delete_outline_rounded,
-                                      color: Colors.redAccent,
-                                      size: 18),
+                                  icon: AdaptiveIcon(
+                                    Icons.delete_outline_rounded,
+                                    color: p.error,
+                                    size: 18,
+                                  ),
                                   onPressed: () => _deleteComment(commentId),
                                   padding: EdgeInsets.zero,
                                   constraints: const BoxConstraints(

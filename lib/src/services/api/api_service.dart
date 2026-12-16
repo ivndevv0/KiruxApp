@@ -1301,45 +1301,121 @@ class ApiService {
 
   static Future<Map<String, dynamic>> requestEmailChange(
       String newEmail) async {
-    final headers = await _authHeaders();
-    final resp = await http
-        .post(
-          Uri.parse('$_base/api/profiles/request-email-change'),
-          headers: headers,
-          body: jsonEncode({'newEmail': newEmail.trim().toLowerCase()}),
-        )
-        .timeout(const Duration(seconds: 15));
+    try {
+      final headers = await _authHeaders();
+      final resp = await http
+          .post(
+            Uri.parse('$_base/api/profiles/request-email-change'),
+            headers: headers,
+            body: jsonEncode({'newEmail': newEmail.trim().toLowerCase()}),
+          )
+          .timeout(const Duration(seconds: 20));
 
-    final data = jsonDecode(resp.body) as Map<String, dynamic>? ?? {};
-    if (resp.statusCode == 200) {
-      return {'success': true, 'message': data['message'] ?? 'Código enviado'};
-    } else {
+      final rawBody = resp.body.trim();
+      Map<String, dynamic> data = {};
+      if (rawBody.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawBody);
+          if (decoded is Map<String, dynamic>) {
+            data = decoded;
+          }
+        } catch (_) {
+          if (resp.statusCode >= 500 || rawBody.startsWith('<')) {
+            return {
+              'success': false,
+              'error':
+                  'El servidor de correo no respondió correctamente (HTTP ${resp.statusCode}). Inténtalo de nuevo.',
+            };
+          }
+          return {
+            'success': false,
+            'error': 'Respuesta no válida del servidor (HTTP ${resp.statusCode})',
+          };
+        }
+      }
+
+      if (resp.statusCode == 200) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Código enviado'
+        };
+      } else {
+        return {
+          'success': false,
+          'error': data['error']?.toString() ??
+              'Error al enviar código (HTTP ${resp.statusCode})'
+        };
+      }
+    } on TimeoutException {
       return {
         'success': false,
-        'error': data['error'] ?? 'Error al enviar código'
+        'error':
+            'Tiempo de espera agotado al enviar el correo. Inténtalo de nuevo.',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'error': 'Error de conexión al enviar el código: $e',
       };
     }
   }
 
   static Future<Map<String, dynamic>> confirmEmailChange(
       String newEmail, String code) async {
-    final headers = await _authHeaders();
-    final resp = await http
-        .post(
-          Uri.parse('$_base/api/profiles/confirm-email-change'),
-          headers: headers,
-          body: jsonEncode(
-              {'newEmail': newEmail.trim().toLowerCase(), 'code': code.trim()}),
-        )
-        .timeout(const Duration(seconds: 15));
+    try {
+      final headers = await _authHeaders();
+      final resp = await http
+          .post(
+            Uri.parse('$_base/api/profiles/confirm-email-change'),
+            headers: headers,
+            body: jsonEncode({
+              'newEmail': newEmail.trim().toLowerCase(),
+              'code': code.trim()
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
 
-    final data = jsonDecode(resp.body) as Map<String, dynamic>? ?? {};
-    if (resp.statusCode == 200) {
-      return {'success': true, 'email': data['email'] ?? newEmail};
-    } else {
+      final rawBody = resp.body.trim();
+      Map<String, dynamic> data = {};
+      if (rawBody.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawBody);
+          if (decoded is Map<String, dynamic>) {
+            data = decoded;
+          }
+        } catch (_) {
+          if (resp.statusCode >= 500 || rawBody.startsWith('<')) {
+            return {
+              'success': false,
+              'error':
+                  'El servidor no respondió correctamente (HTTP ${resp.statusCode}). Inténtalo de nuevo.',
+            };
+          }
+          return {
+            'success': false,
+            'error': 'Respuesta no válida del servidor (HTTP ${resp.statusCode})',
+          };
+        }
+      }
+
+      if (resp.statusCode == 200) {
+        return {'success': true, 'email': data['email'] ?? newEmail};
+      } else {
+        return {
+          'success': false,
+          'error': data['error']?.toString() ?? 'Código incorrecto o expirado'
+        };
+      }
+    } on TimeoutException {
       return {
         'success': false,
-        'error': data['error'] ?? 'Código incorrecto o expirado'
+        'error':
+            'Tiempo de espera agotado al verificar el código. Inténtalo de nuevo.',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'error': 'Error de conexión al verificar el código: $e',
       };
     }
   }
@@ -3126,7 +3202,7 @@ class ApiService {
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode(reqBody),
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 20));
 
       final rawBody = resp.body.trim();
       dynamic decoded;
@@ -3174,6 +3250,12 @@ class ApiService {
               data['error'] ?? 'No se pudo enviar el correo de recuperación'
         };
       }
+    } on TimeoutException {
+      return {
+        'success': false,
+        'error':
+            'Tiempo de espera agotado al enviar el correo de recuperación. Inténtalo de nuevo.'
+      };
     } catch (e) {
       return {
         'success': false,
@@ -3192,7 +3274,7 @@ class ApiService {
             body: jsonEncode(
                 {'email': email.trim().toLowerCase(), 'code': code.trim()}),
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 20));
 
       final rawBody = resp.body.trim();
       dynamic decoded;
@@ -3246,7 +3328,7 @@ class ApiService {
               'newPassword': newPassword,
             }),
           )
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 20));
 
       final rawBody = resp.body.trim();
       dynamic decoded;

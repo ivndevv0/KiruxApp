@@ -74,20 +74,20 @@ class AppColors extends ThemeExtension<AppColors> {
     isDark: false,
     bg: Color(0xFFFFFFFF),
     surface: Color(0xFFFFFFFF),
-    card: Color(0xFFF7F9F9),
-    cardElevated: Color(0xFFEFF3F4),
+    card: Color(0xFFF7F9FA),
+    cardElevated: Color(0xFFEFF3F5),
     text: Color(0xFF0F1419),
     subtext: Color(0xFF536471),
-    border: Color(0xFFCFD9DE),
-    divider: Color(0xFFEFF3F4),
-    inputBg: Color(0xFFF7F9F9),
+    border: Color(0x140F1419),
+    divider: Color(0x0F0F1419),
+    inputBg: Color(0xFFF7F9FA),
     primary: Color(0xFF10D466),
     primaryDark: Color(0xFF0B9850),
     primaryLight: Color(0xFFA8F1C7),
     secondary: Color(0xFF833AB4),
     accent: Color(0xFF10D466),
     navBg: Color(0xFFFFFFFF),
-    chipBg: Color(0xFFE2F6E9),
+    chipBg: Color(0xFFF0F4F6),
     primaryGradient: LinearGradient(
       colors: [Color(0xFF1ADD75), Color(0xFF10D466)],
       begin: Alignment.topLeft,
@@ -100,21 +100,16 @@ class AppColors extends ThemeExtension<AppColors> {
     ),
     cardShadow: [
       BoxShadow(
-        color: Color(0x0F000000),
-        blurRadius: 16,
-        offset: Offset(0, 4),
-      ),
-      BoxShadow(
-        color: Color(0x08000000),
-        blurRadius: 6,
-        offset: Offset(0, 2),
+        color: Color(0x0A000000),
+        blurRadius: 14,
+        offset: Offset(0, 3),
       ),
     ],
     glowShadow: [
       BoxShadow(
-        color: Color(0x3310D466),
-        blurRadius: 18,
-        offset: Offset(0, 6),
+        color: Color(0x1F10D466),
+        blurRadius: 12,
+        offset: Offset(0, 4),
       ),
     ],
   );
@@ -123,21 +118,21 @@ class AppColors extends ThemeExtension<AppColors> {
     themeKey: 'dark',
     isDark: true,
     bg: Color(0xFF000000),
-    surface: Color(0xFF000000),
-    card: Color(0xFF050A07),
-    cardElevated: Color(0xFF0A140F),
-    text: Color(0xFFF2FFF6),
-    subtext: Color(0xFF7FBF96),
-    border: Color(0xFF10D466),
-    divider: Color(0xFF0F3B24),
-    inputBg: Color(0xFF050A07),
+    surface: Color(0xFF0A0C0F),
+    card: Color(0xFF111418),
+    cardElevated: Color(0xFF181C22),
+    text: Color(0xFFF5F7FA),
+    subtext: Color(0xFF8B98A5),
+    border: Color(0x14FFFFFF),
+    divider: Color(0x0FFFFFFF),
+    inputBg: Color(0xFF111418),
     primary: Color(0xFF10D466),
     primaryDark: Color(0xFF0B9E4B),
     primaryLight: Color(0xFF8DEEB5),
     secondary: Color(0xFF12E06B),
-    accent: Color(0xFF12E06B),
+    accent: Color(0xFF10D466),
     navBg: Color(0xFF000000),
-    chipBg: Color(0xFF050A07),
+    chipBg: Color(0xFF161A20),
     primaryGradient: LinearGradient(
       colors: [Color(0xFF12E06B), Color(0xFF10D466)],
       begin: Alignment.topLeft,
@@ -150,16 +145,16 @@ class AppColors extends ThemeExtension<AppColors> {
     ),
     cardShadow: [
       BoxShadow(
-        color: Color(0x99000000),
-        blurRadius: 20,
-        offset: Offset(0, 8),
+        color: Color(0x3D000000),
+        blurRadius: 14,
+        offset: Offset(0, 4),
       ),
     ],
     glowShadow: [
       BoxShadow(
-        color: Color(0x3810D466),
-        blurRadius: 20,
-        offset: Offset(0, 6),
+        color: Color(0x1F10D466),
+        blurRadius: 12,
+        offset: Offset(0, 4),
       ),
     ],
   );
@@ -167,24 +162,24 @@ class AppColors extends ThemeExtension<AppColors> {
   static const AppColors midnight = AppColors(
     themeKey: 'midnight',
     isDark: true,
-    bg: Color(0xFF030712),
-    surface: Color(0xFF0A0F24),
-    card: Color(0xFF0F1738),
-    cardElevated: Color(0xFF16224E),
+    bg: Color(0xFF060913),
+    surface: Color(0xFF0B1020),
+    card: Color(0xFF10162A),
+    cardElevated: Color(0xFF17203A),
     text: Color(0xFFF1F5F9),
-    subtext: Color(0xFF94A3B8),
-    border: Color(0xFF1E2E5C),
-    divider: Color(0xFF131F40),
-    inputBg: Color(0xFF050917),
-    primary: Color(0xFF0369A1),
-    primaryDark: Color(0xFF075985),
-    primaryLight: Color(0xFF7DD3FC),
+    subtext: Color(0xFF8D9CB2),
+    border: Color(0x14FFFFFF),
+    divider: Color(0x0FFFFFFF),
+    inputBg: Color(0xFF10162A),
+    primary: Color(0xFF38BDF8),
+    primaryDark: Color(0xFF0284C7),
+    primaryLight: Color(0xFFBAE6FD),
     secondary: Color(0xFF818CF8),
     accent: Color(0xFF60A5FA),
-    navBg: Color(0xFF030712),
-    chipBg: Color(0xFF101C42),
+    navBg: Color(0xFF060913),
+    chipBg: Color(0xFF141C33),
     primaryGradient: LinearGradient(
-      colors: [Color(0xFF0369A1), Color(0xFF4338CA)],
+      colors: [Color(0xFF38BDF8), Color(0xFF6366F1)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
@@ -195,16 +190,16 @@ class AppColors extends ThemeExtension<AppColors> {
     ),
     cardShadow: [
       BoxShadow(
-        color: Color(0x66030712),
-        blurRadius: 18,
+        color: Color(0x3D030712),
+        blurRadius: 14,
         offset: Offset(0, 4),
       ),
     ],
     glowShadow: [
       BoxShadow(
-        color: Color(0x6638BDF8),
-        blurRadius: 22,
-        offset: Offset(0, 6),
+        color: Color(0x1F38BDF8),
+        blurRadius: 12,
+        offset: Offset(0, 4),
       ),
     ],
   );
@@ -212,44 +207,44 @@ class AppColors extends ThemeExtension<AppColors> {
   static const AppColors cyberpunk = AppColors(
     themeKey: 'cyberpunk',
     isDark: true,
-    bg: Color(0xFF07080C),
-    surface: Color(0xFF10121A),
-    card: Color(0xFF151824),
-    cardElevated: Color(0xFF1E2233),
+    bg: Color(0xFF090A0F),
+    surface: Color(0xFF0F1118),
+    card: Color(0xFF151821),
+    cardElevated: Color(0xFF1D212E),
     text: Color(0xFFF8FAFC),
-    subtext: Color(0xFFFFE600),
-    border: Color(0xFF2C3147),
-    divider: Color(0xFF1C2030),
-    inputBg: Color(0xFF0B0C12),
-    primary: Color(0xFFFFE600),
-    primaryDark: Color(0xFFE6CF00),
-    primaryLight: Color(0xFFFFF176),
-    secondary: Color(0xFFFF007F),
-    accent: Color(0xFF00F0FF),
-    navBg: Color(0xFF07080C),
-    chipBg: Color(0xFF1A1D2B),
+    subtext: Color(0xFF94A0B8),
+    border: Color(0x14FFFFFF),
+    divider: Color(0x0FFFFFFF),
+    inputBg: Color(0xFF151821),
+    primary: Color(0xFFF5D90A),
+    primaryDark: Color(0xFFD4B800),
+    primaryLight: Color(0xFFFEF08A),
+    secondary: Color(0xFFFF2E93),
+    accent: Color(0xFF22D3EE),
+    navBg: Color(0xFF090A0F),
+    chipBg: Color(0xFF191D29),
     primaryGradient: LinearGradient(
-      colors: [Color(0xFFFFE600), Color(0xFFFF007F)],
+      colors: [Color(0xFFF5D90A), Color(0xFFFF2E93)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
     accentGradient: LinearGradient(
-      colors: [Color(0xFF00F0FF), Color(0xFFFFE600)],
+      colors: [Color(0xFF22D3EE), Color(0xFFF5D90A)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
     cardShadow: [
       BoxShadow(
-        color: Color(0x35FFE600),
-        blurRadius: 16,
+        color: Color(0x3D000000),
+        blurRadius: 14,
         offset: Offset(0, 4),
       ),
     ],
     glowShadow: [
       BoxShadow(
-        color: Color(0x66FFE600),
-        blurRadius: 24,
-        offset: Offset(0, 6),
+        color: Color(0x1FF5D90A),
+        blurRadius: 12,
+        offset: Offset(0, 4),
       ),
     ],
   );
@@ -257,24 +252,24 @@ class AppColors extends ThemeExtension<AppColors> {
   static const AppColors sunset = AppColors(
     themeKey: 'sunset',
     isDark: true,
-    bg: Color(0xFF120914),
-    surface: Color(0xFF1D1022),
-    card: Color(0xFF291530),
-    cardElevated: Color(0xFF381C42),
-    text: Color(0xFFFFF1F2),
-    subtext: Color(0xFFFDA4AF),
-    border: Color(0xFF4C2257),
-    divider: Color(0xFF36163F),
-    inputBg: Color(0xFF0E0610),
+    bg: Color(0xFF0F0A10),
+    surface: Color(0xFF161018),
+    card: Color(0xFF1D1520),
+    cardElevated: Color(0xFF261C2B),
+    text: Color(0xFFFAF5F7),
+    subtext: Color(0xFFA899A6),
+    border: Color(0x14FFFFFF),
+    divider: Color(0x0FFFFFFF),
+    inputBg: Color(0xFF1D1520),
     primary: Color(0xFFFF6B4A),
     primaryDark: Color(0xFFE04825),
-    primaryLight: Color(0xFFFFA07A),
-    secondary: Color(0xFF9D4EDD),
+    primaryLight: Color(0xFFFFB09C),
+    secondary: Color(0xFFC084FC),
     accent: Color(0xFFFFB703),
-    navBg: Color(0xFF120914),
-    chipBg: Color(0xFF301639),
+    navBg: Color(0xFF0F0A10),
+    chipBg: Color(0xFF231927),
     primaryGradient: LinearGradient(
-      colors: [Color(0xFFFF7A00), Color(0xFFFF2E93), Color(0xFF9D4EDD)],
+      colors: [Color(0xFFFF7A00), Color(0xFFFF6B4A)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
@@ -285,16 +280,16 @@ class AppColors extends ThemeExtension<AppColors> {
     ),
     cardShadow: [
       BoxShadow(
-        color: Color(0x40FF6B4A),
-        blurRadius: 16,
+        color: Color(0x3D000000),
+        blurRadius: 14,
         offset: Offset(0, 4),
       ),
     ],
     glowShadow: [
       BoxShadow(
-        color: Color(0x80FF6B4A),
-        blurRadius: 24,
-        offset: Offset(0, 6),
+        color: Color(0x1FFF6B4A),
+        blurRadius: 12,
+        offset: Offset(0, 4),
       ),
     ],
   );
@@ -302,24 +297,24 @@ class AppColors extends ThemeExtension<AppColors> {
   static const AppColors aurora = AppColors(
     themeKey: 'aurora',
     isDark: true,
-    bg: Color(0xFF021418),
-    surface: Color(0xFF052229),
-    card: Color(0xFF0A303A),
-    cardElevated: Color(0xFF10404D),
-    text: Color(0xFFE6FFFA),
-    subtext: Color(0xFF5EEAD4),
-    border: Color(0xFF134E5E),
-    divider: Color(0xFF0E3B47),
-    inputBg: Color(0xFF021014),
+    bg: Color(0xFF061013),
+    surface: Color(0xFF0B181C),
+    card: Color(0xFF112126),
+    cardElevated: Color(0xFF182C33),
+    text: Color(0xFFF0FDFA),
+    subtext: Color(0xFF8CA8AB),
+    border: Color(0x14FFFFFF),
+    divider: Color(0x0FFFFFFF),
+    inputBg: Color(0xFF112126),
     primary: Color(0xFF14B8A6),
     primaryDark: Color(0xFF0D9488),
-    primaryLight: Color(0xFF5EEAD4),
+    primaryLight: Color(0xFF99F6E4),
     secondary: Color(0xFF38BDF8),
     accent: Color(0xFF10B981),
-    navBg: Color(0xFF021418),
-    chipBg: Color(0xFF0C3742),
+    navBg: Color(0xFF061013),
+    chipBg: Color(0xFF15272D),
     primaryGradient: LinearGradient(
-      colors: [Color(0xFF10B981), Color(0xFF14B8A6), Color(0xFF0284C7)],
+      colors: [Color(0xFF10B981), Color(0xFF14B8A6)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
@@ -330,16 +325,16 @@ class AppColors extends ThemeExtension<AppColors> {
     ),
     cardShadow: [
       BoxShadow(
-        color: Color(0x3514B8A6),
-        blurRadius: 16,
+        color: Color(0x3D000000),
+        blurRadius: 14,
         offset: Offset(0, 4),
       ),
     ],
     glowShadow: [
       BoxShadow(
-        color: Color(0x6614B8A6),
-        blurRadius: 24,
-        offset: Offset(0, 6),
+        color: Color(0x1F14B8A6),
+        blurRadius: 12,
+        offset: Offset(0, 4),
       ),
     ],
   );
@@ -347,22 +342,22 @@ class AppColors extends ThemeExtension<AppColors> {
   static const AppColors nebula = AppColors(
     themeKey: 'nebula',
     isDark: true,
-    bg: Color(0xFF090514),
-    surface: Color(0xFF130B26),
-    card: Color(0xFF1B1036),
-    cardElevated: Color(0xFF26164C),
-    text: Color(0xFFFDF4FF),
-    subtext: Color(0xFFD8B4FE),
-    border: Color(0xFF3B1F6E),
-    divider: Color(0xFF29154F),
-    inputBg: Color(0xFF070310),
+    bg: Color(0xFF0A0812),
+    surface: Color(0xFF110E1C),
+    card: Color(0xFF181426),
+    cardElevated: Color(0xFF211C33),
+    text: Color(0xFFFAF5FF),
+    subtext: Color(0xFF9F96B5),
+    border: Color(0x14FFFFFF),
+    divider: Color(0x0FFFFFFF),
+    inputBg: Color(0xFF181426),
     primary: Color(0xFFA855F7),
     primaryDark: Color(0xFF9333EA),
-    primaryLight: Color(0xFFC084FC),
+    primaryLight: Color(0xFFD8B4FE),
     secondary: Color(0xFFEC4899),
     accent: Color(0xFFF43F5E),
-    navBg: Color(0xFF090514),
-    chipBg: Color(0xFF231342),
+    navBg: Color(0xFF0A0812),
+    chipBg: Color(0xFF1E192E),
     primaryGradient: LinearGradient(
       colors: [Color(0xFFA855F7), Color(0xFFEC4899)],
       begin: Alignment.topLeft,
@@ -375,16 +370,16 @@ class AppColors extends ThemeExtension<AppColors> {
     ),
     cardShadow: [
       BoxShadow(
-        color: Color(0x35A855F7),
-        blurRadius: 16,
+        color: Color(0x3D000000),
+        blurRadius: 14,
         offset: Offset(0, 4),
       ),
     ],
     glowShadow: [
       BoxShadow(
-        color: Color(0x66A855F7),
-        blurRadius: 24,
-        offset: Offset(0, 6),
+        color: Color(0x1FA855F7),
+        blurRadius: 12,
+        offset: Offset(0, 4),
       ),
     ],
   );
@@ -392,24 +387,24 @@ class AppColors extends ThemeExtension<AppColors> {
   static const AppColors spring = AppColors(
     themeKey: 'spring',
     isDark: true,
-    bg: Color(0xFF04140D),
-    surface: Color(0xFF0A2218),
-    card: Color(0xFF0E3022),
-    cardElevated: Color(0xFF14402E),
-    text: Color(0xFFF0FDF4),
-    subtext: Color(0xFF86EFAC),
-    border: Color(0xFF166534),
-    divider: Color(0xFF0F3E28),
-    inputBg: Color(0xFF02100A),
+    bg: Color(0xFF07100C),
+    surface: Color(0xFF0D1914),
+    card: Color(0xFF13221C),
+    cardElevated: Color(0xFF1A2D25),
+    text: Color(0xFFF2FBF6),
+    subtext: Color(0xFF8DA69B),
+    border: Color(0x14FFFFFF),
+    divider: Color(0x0FFFFFFF),
+    inputBg: Color(0xFF13221C),
     primary: Color(0xFF10B981),
     primaryDark: Color(0xFF059669),
     primaryLight: Color(0xFF6EE7B7),
     secondary: Color(0xFFEC4899),
     accent: Color(0xFFF472B6),
-    navBg: Color(0xFF04140D),
-    chipBg: Color(0xFF0F3B27),
+    navBg: Color(0xFF07100C),
+    chipBg: Color(0xFF162820),
     primaryGradient: LinearGradient(
-      colors: [Color(0xFF10B981), Color(0xFFEC4899)],
+      colors: [Color(0xFF10B981), Color(0xFF34D399)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
@@ -419,34 +414,34 @@ class AppColors extends ThemeExtension<AppColors> {
       end: Alignment.bottomRight,
     ),
     cardShadow: [
-      BoxShadow(color: Color(0x3510B981), blurRadius: 16, offset: Offset(0, 4)),
+      BoxShadow(color: Color(0x3D000000), blurRadius: 14, offset: Offset(0, 4)),
     ],
     glowShadow: [
-      BoxShadow(color: Color(0x6610B981), blurRadius: 24, offset: Offset(0, 6)),
+      BoxShadow(color: Color(0x1F10B981), blurRadius: 12, offset: Offset(0, 4)),
     ],
   );
 
   static const AppColors autumn = AppColors(
     themeKey: 'autumn',
     isDark: true,
-    bg: Color(0xFF150A03),
-    surface: Color(0xFF221106),
-    card: Color(0xFF321A0A),
-    cardElevated: Color(0xFF43230E),
-    text: Color(0xFFFFFBEB),
-    subtext: Color(0xFFFCD34D),
-    border: Color(0xFF78350F),
-    divider: Color(0xFF451A03),
-    inputBg: Color(0xFF0E0602),
+    bg: Color(0xFF100B07),
+    surface: Color(0xFF18110C),
+    card: Color(0xFF211812),
+    cardElevated: Color(0xFF2B2018),
+    text: Color(0xFFFDF8F3),
+    subtext: Color(0xFFAD9D8E),
+    border: Color(0x14FFFFFF),
+    divider: Color(0x0FFFFFFF),
+    inputBg: Color(0xFF211812),
     primary: Color(0xFFF59E0B),
     primaryDark: Color(0xFFD97706),
     primaryLight: Color(0xFFFDE68A),
     secondary: Color(0xFFEA580C),
     accent: Color(0xFFFB923C),
-    navBg: Color(0xFF150A03),
-    chipBg: Color(0xFF3D1F0C),
+    navBg: Color(0xFF100B07),
+    chipBg: Color(0xFF261C15),
     primaryGradient: LinearGradient(
-      colors: [Color(0xFFF59E0B), Color(0xFFDC2626)],
+      colors: [Color(0xFFF59E0B), Color(0xFFEA580C)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
@@ -456,10 +451,10 @@ class AppColors extends ThemeExtension<AppColors> {
       end: Alignment.bottomRight,
     ),
     cardShadow: [
-      BoxShadow(color: Color(0x35F59E0B), blurRadius: 16, offset: Offset(0, 4)),
+      BoxShadow(color: Color(0x3D000000), blurRadius: 14, offset: Offset(0, 4)),
     ],
     glowShadow: [
-      BoxShadow(color: Color(0x66F59E0B), blurRadius: 24, offset: Offset(0, 6)),
+      BoxShadow(color: Color(0x1FF59E0B), blurRadius: 12, offset: Offset(0, 4)),
     ],
   );
 
@@ -614,58 +609,58 @@ class AppTheme {
   static const Duration animSlow = Duration(milliseconds: 350);
   static const Duration animSpring = Duration(milliseconds: 500);
 
-  static const Color lightBg = Color(0xFFF1FCF5);
-  static const Color lightSurface = Color(0xFFFCFFFD);
-  static const Color lightCard = Color(0xFFF6FCF8);
-  static const Color lightText = Color(0xFF17251B);
-  static const Color lightSubtext = Color(0xFF586B5D);
-  static const Color lightBorder = Color(0xFFCFE7D7);
-  static const Color lightDivider = Color(0xFFDFF0E5);
-  static const Color lightInputBg = Color(0xFFECF8F0);
+  static const Color lightBg = Color(0xFFFFFFFF);
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightCard = Color(0xFFF7F9FA);
+  static const Color lightText = Color(0xFF0F1419);
+  static const Color lightSubtext = Color(0xFF536471);
+  static const Color lightBorder = Color(0x140F1419);
+  static const Color lightDivider = Color(0x0F0F1419);
+  static const Color lightInputBg = Color(0xFFF7F9FA);
   static Color get lightInput => lightInputBg;
   static Color get accentColor => primaryColor;
 
-  static const Color darkBg = Color(0xFF0D1117);
-  static const Color darkSurface = Color(0xFF161B22);
-  static const Color darkCard = Color(0xFF161B22);
-  static const Color darkText = Color(0xFFF0F6FC);
-  static const Color darkSubtext = Color(0xFF8B949E);
-  static const Color darkBorder = Color(0xFF30363D);
-  static const Color darkDivider = Color(0xFF21262D);
-  static const Color darkInputBg = Color(0xFF0D1117);
-  static const Color darkNavBg = Color(0xFF0D1117);
+  static const Color darkBg = Color(0xFF000000);
+  static const Color darkSurface = Color(0xFF0A0C0F);
+  static const Color darkCard = Color(0xFF111418);
+  static const Color darkText = Color(0xFFF5F7FA);
+  static const Color darkSubtext = Color(0xFF8B98A5);
+  static const Color darkBorder = Color(0x14FFFFFF);
+  static const Color darkDivider = Color(0x0FFFFFFF);
+  static const Color darkInputBg = Color(0xFF111418);
+  static const Color darkNavBg = Color(0xFF000000);
   static Color get darkInput => darkInputBg;
 
-  static const Color midnightBg = Color(0xFF080C14);
-  static const Color midnightSurface = Color(0xFF0E1420);
-  static const Color midnightCard = Color(0xFF111827);
-  static const Color midnightText = Color(0xFFE2E8F5);
-  static const Color midnightSubtext = Color(0xFF7C8FA8);
-  static const Color midnightBorder = Color(0xFF1E2D42);
-  static const Color midnightDivider = Color(0xFF152235);
-  static const Color midnightInputBg = Color(0xFF080C14);
-  static const Color midnightNavBg = Color(0xFF080C14);
+  static const Color midnightBg = Color(0xFF060913);
+  static const Color midnightSurface = Color(0xFF0B1020);
+  static const Color midnightCard = Color(0xFF10162A);
+  static const Color midnightText = Color(0xFFF1F5F9);
+  static const Color midnightSubtext = Color(0xFF8D9CB2);
+  static const Color midnightBorder = Color(0x14FFFFFF);
+  static const Color midnightDivider = Color(0x0FFFFFFF);
+  static const Color midnightInputBg = Color(0xFF10162A);
+  static const Color midnightNavBg = Color(0xFF060913);
 
-  static const Color cyberpunkBg = Color(0xFF000000);
-  static const Color cyberpunkSurface = Color(0xFF0A0F0D);
-  static const Color cyberpunkCard = Color(0xFF0F1814);
-  static const Color cyberpunkText = Color(0xFFE6FFF2);
-  static const Color cyberpunkSubtext = Color(0xFF00E676);
-  static const Color cyberpunkBorder = Color(0xFF004D25);
-  static const Color cyberpunkDivider = Color(0xFF002914);
-  static const Color cyberpunkInputBg = Color(0xFF050A07);
-  static const Color cyberpunkNavBg = Color(0xFF000000);
+  static const Color cyberpunkBg = Color(0xFF090A0F);
+  static const Color cyberpunkSurface = Color(0xFF0F1118);
+  static const Color cyberpunkCard = Color(0xFF151821);
+  static const Color cyberpunkText = Color(0xFFF8FAFC);
+  static const Color cyberpunkSubtext = Color(0xFF94A0B8);
+  static const Color cyberpunkBorder = Color(0x14FFFFFF);
+  static const Color cyberpunkDivider = Color(0x0FFFFFFF);
+  static const Color cyberpunkInputBg = Color(0xFF151821);
+  static const Color cyberpunkNavBg = Color(0xFF090A0F);
 
-  static const Color sunsetBg = Color(0xFF0D0A1A);
-  static const Color sunsetSurface = Color(0xFF17122B);
-  static const Color sunsetCard = Color(0xFF1E1738);
-  static const Color sunsetText = Color(0xFFFDF2F8);
-  static const Color sunsetSubtext = Color(0xFFA78BFA);
-  static const Color sunsetBorder = Color(0xFF382A5E);
-  static const Color sunsetDivider = Color(0xFF281D45);
-  static const Color sunsetInputBg = Color(0xFF0D0A1A);
-  static const Color sunsetNavBg = Color(0xFF0D0A1A);
-  static const Color sunsetAccent = Color(0xFFFF5376);
+  static const Color sunsetBg = Color(0xFF0F0A10);
+  static const Color sunsetSurface = Color(0xFF161018);
+  static const Color sunsetCard = Color(0xFF1D1520);
+  static const Color sunsetText = Color(0xFFFAF5F7);
+  static const Color sunsetSubtext = Color(0xFFA899A6);
+  static const Color sunsetBorder = Color(0x14FFFFFF);
+  static const Color sunsetDivider = Color(0x0FFFFFFF);
+  static const Color sunsetInputBg = Color(0xFF1D1520);
+  static const Color sunsetNavBg = Color(0xFF0F0A10);
+  static const Color sunsetAccent = Color(0xFFFF6B4A);
 
   static ThemeData _buildTheme(AppColors colors) {
     final brightness = colors.isDark ? Brightness.dark : Brightness.light;
@@ -689,11 +684,11 @@ class AppTheme {
         backgroundColor: colors.surface,
         foregroundColor: colors.text,
         elevation: 0,
-        scrolledUnderElevation: 1,
+        scrolledUnderElevation: 0.5,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
         shadowColor:
-            Colors.black.withValues(alpha: colors.isDark ? 0.18 : 0.06),
+            Colors.black.withValues(alpha: colors.isDark ? 0.14 : 0.05),
         titleTextStyle: TextStyle(
           color: colors.text,
           fontSize: 20,
@@ -705,24 +700,20 @@ class AppTheme {
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: colors.navBg,
         selectedItemColor: colors.primary,
-        unselectedItemColor: colors.subtext.withValues(alpha: 0.7),
+        unselectedItemColor: colors.subtext.withValues(alpha: 0.72),
         type: BottomNavigationBarType.fixed,
-        elevation: 12,
+        elevation: 0,
         showSelectedLabels: false,
         showUnselectedLabels: false,
       ),
       cardTheme: CardThemeData(
         elevation: 0,
         color: colors.card,
-        shadowColor:
-            Colors.black.withValues(alpha: colors.isDark ? 0.45 : 0.08),
+        shadowColor: Colors.transparent,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(
-              color:
-                  colors.border.withValues(alpha: colors.isDark ? 0.72 : 0.9),
-              width: 1),
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: colors.border, width: 1),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -732,57 +723,56 @@ class AppTheme {
             color: colors.subtext.withValues(alpha: 0.65), fontSize: 14.5),
         labelStyle: TextStyle(color: colors.subtext, fontSize: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: colors.border.withValues(alpha: 0.78)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: colors.border.withValues(alpha: 0.78)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: colors.primary, width: 1.6),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colors.primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colors.error, width: 1.2),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(15),
-          borderSide: BorderSide(color: colors.error, width: 1.6),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: colors.error, width: 1.5),
         ),
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: colors.primary,
           foregroundColor: colors.onPrimary,
-          elevation: colors.isDark ? 3 : 0,
-          shadowColor: colors.primary.withValues(alpha: 0.35),
+          elevation: 0,
+          shadowColor: Colors.transparent,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             letterSpacing: -0.2,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: colors.primary,
-          side: BorderSide(
-              color: colors.primary.withValues(alpha: 0.6), width: 1.5),
+          foregroundColor: colors.text,
+          side: BorderSide(color: colors.border, width: 1),
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(14),
           ),
           textStyle: const TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             letterSpacing: -0.2,
           ),
         ),
@@ -836,23 +826,27 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: colors.chipBg,
+        selectedColor: colors.primary.withValues(alpha: 0.14),
         labelStyle: TextStyle(color: colors.subtext, fontSize: 13),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusRound),
         ),
         side: BorderSide(color: colors.border),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: colors.card,
         surfaceTintColor: Colors.transparent,
-        elevation: 12,
+        elevation: 6,
         shadowColor:
-            Colors.black.withValues(alpha: colors.isDark ? 0.38 : 0.12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            Colors.black.withValues(alpha: colors.isDark ? 0.35 : 0.08),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: colors.border),
+        ),
         titleTextStyle: TextStyle(
           color: colors.text,
-          fontSize: 20,
+          fontSize: 19,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.35,
         ),
@@ -872,15 +866,21 @@ class AppTheme {
         backgroundColor: colors.cardElevated,
         contentTextStyle: TextStyle(color: colors.text, fontSize: 14),
         actionTextColor: colors.primaryLight,
-        elevation: 8,
+        elevation: 4,
         insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: colors.border),
+        ),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: colors.cardElevated,
         surfaceTintColor: Colors.transparent,
-        elevation: 10,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        elevation: 6,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: colors.border),
+        ),
         textStyle: TextStyle(color: colors.text, fontSize: 14),
       ),
       tooltipTheme: TooltipThemeData(

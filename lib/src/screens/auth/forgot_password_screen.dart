@@ -93,40 +93,49 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     });
 
     HapticFeedback.lightImpact();
-    final res = await ApiService.sendRecoveryEmail(cleanInput, providedEmail: providedEmail);
+    try {
+      final res = await ApiService.sendRecoveryEmail(cleanInput, providedEmail: providedEmail);
 
-    if (!mounted) return;
-    setState(() => _isLoading = false);
+      if (!mounted) return;
 
-    if (res['needsEmail'] == true) {
-      setState(() {
-        _needsEmail = true;
-        _detectedUsername = res['username']?.toString() ?? cleanInput;
-        _errorMessage = null;
-      });
-      return;
-    }
+      if (res['needsEmail'] == true) {
+        setState(() {
+          _needsEmail = true;
+          _detectedUsername = res['username']?.toString() ?? cleanInput;
+          _errorMessage = null;
+        });
+        return;
+      }
 
-    if (res['success'] == true) {
-      HapticFeedback.mediumImpact();
-      _startCountdown();
-      final destinationEmail = res['targetEmail']?.toString() ?? providedEmail ?? cleanInput;
-      setState(() {
-        _effectiveEmail = destinationEmail;
-        _currentStep = 2;
-        _errorMessage = null;
-      });
+      if (res['success'] == true) {
+        HapticFeedback.mediumImpact();
+        _startCountdown();
+        final destinationEmail = res['targetEmail']?.toString() ?? providedEmail ?? cleanInput;
+        setState(() {
+          _effectiveEmail = destinationEmail;
+          _currentStep = 2;
+          _errorMessage = null;
+        });
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(res["message"]?.toString() ??
-              "Si la cuenta existe, enviaremos un código al correo asociado."),
-          backgroundColor: const Color(0xFF00C853),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } else {
-      setState(() => _errorMessage = res['error']?.toString() ?? 'Error al enviar código');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(res["message"]?.toString() ??
+                "Si la cuenta existe, enviaremos un código al correo asociado."),
+            backgroundColor: const Color(0xFF00C853),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } else {
+        setState(() => _errorMessage = res['error']?.toString() ?? 'Error al enviar código');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Error de conexión al enviar el código');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -145,20 +154,29 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     });
 
     HapticFeedback.lightImpact();
-    final res = await ApiService.verifyRecoveryCode(email: targetEmail, code: code);
+    try {
+      final res = await ApiService.verifyRecoveryCode(email: targetEmail, code: code);
 
-    if (!mounted) return;
-    setState(() => _isLoading = false);
+      if (!mounted) return;
 
-    if (res['success'] == true && res['resetToken'] != null) {
-      HapticFeedback.mediumImpact();
-      setState(() {
-        _resetToken = res['resetToken'];
-        _currentStep = 3;
-        _errorMessage = null;
-      });
-    } else {
-      setState(() => _errorMessage = res['error']?.toString() ?? 'Código no válido o expirado');
+      if (res['success'] == true && res['resetToken'] != null) {
+        HapticFeedback.mediumImpact();
+        setState(() {
+          _resetToken = res['resetToken'];
+          _currentStep = 3;
+          _errorMessage = null;
+        });
+      } else {
+        setState(() => _errorMessage = res['error']?.toString() ?? 'Código no válido o expirado');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Error de conexión al verificar el código');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -183,23 +201,32 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     });
 
     HapticFeedback.mediumImpact();
-    final res = await ApiService.resetPasswordWithCode(
-      email: targetEmail,
-      resetToken: _resetToken,
-      newPassword: newPass,
-    );
+    try {
+      final res = await ApiService.resetPasswordWithCode(
+        email: targetEmail,
+        resetToken: _resetToken,
+        newPassword: newPass,
+      );
 
-    if (!mounted) return;
-    setState(() => _isLoading = false);
+      if (!mounted) return;
 
-    if (res['success'] == true) {
-      HapticFeedback.heavyImpact();
-      setState(() {
-        _currentStep = 4;
-        _errorMessage = null;
-      });
-    } else {
-      setState(() => _errorMessage = res['error']?.toString() ?? 'No se pudo actualizar la contraseña');
+      if (res['success'] == true) {
+        HapticFeedback.heavyImpact();
+        setState(() {
+          _currentStep = 4;
+          _errorMessage = null;
+        });
+      } else {
+        setState(() => _errorMessage = res['error']?.toString() ?? 'No se pudo actualizar la contraseña');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _errorMessage = 'Error de conexión al actualizar la contraseña');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 

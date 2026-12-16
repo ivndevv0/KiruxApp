@@ -129,108 +129,83 @@ class _RegisterScreenState extends State<RegisterScreen>
     final colors = AppColors.of(context);
     return Scaffold(
       backgroundColor: colors.bg,
-      body: Stack(
-        children: [
-          Positioned(
-            top: -60, left: -60,
-            child: Container(
-              width: 220, height: 220,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(colors: [
-                  colors.primary.withValues(alpha: 0.15),
-                  Colors.transparent,
-                ]),
-              ),
-            ),
-          ),
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 28, vertical: 16),
-              child: FadeTransition(
-                opacity: _fadeAnim,
-                child: SlideTransition(
-                  position: _slideAnim,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+          child: FadeTransition(
+            opacity: _fadeAnim,
+            child: SlideTransition(
+              position: _slideAnim,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: colors.card,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: colors.border),
+                        ),
+                        child: AdaptiveIcon(
+                          Icons.arrow_back_ios_new_rounded,
+                          size: 16,
+                          color: colors.text,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Column(
                     children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: GestureDetector(
-                          onTap: () => Navigator.pop(context),
-                          child: Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: colors.card,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                  color: colors.border),
-                              boxShadow: colors.cardShadow,
-                            ),
-                            child: AdaptiveIcon(
-                                Icons.arrow_back_ios_new_rounded,
-                                size: 16,
-                                color: colors.text),
+                      Container(
+                        width: 64,
+                        height: 64,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: colors.border),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(17),
+                          child: Image.asset(
+                            'assets/images/favicon.png',
+                            width: 64,
+                            height: 64,
+                            fit: BoxFit.cover,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      Column(children: [
-                        Container(
-                          width: 72,
-                          height: 72,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(22),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(0xFF00C853).withValues(alpha: 0.35),
-                                blurRadius: 14,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(22),
-                            child: Image.asset(
-                              'assets/images/favicon.png',
-                              width: 72,
-                              height: 72,
-                              fit: BoxFit.cover,
-                            ),
-                          ),
+                      const SizedBox(height: 18),
+                      Text(
+                        'Crear cuenta',
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: colors.text,
+                          letterSpacing: -0.6,
                         ),
-                        const SizedBox(height: 16),
-                        Text('KIRUX',
-                            style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w900,
-                                color: colors.primary,
-                                letterSpacing: 6)),
-                        const SizedBox(height: 4),
-                        Text('Crear cuenta',
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w900,
-                              color: colors.text,
-                            )),
-                        const SizedBox(height: 4),
-                        Text('Únete a la comunidad Kirux',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: colors.subtext,
-                            )),
-                      ]),
-                      const SizedBox(height: 28),
-                      Container(
-                        padding: const EdgeInsets.all(22),
-                        decoration: BoxDecoration(
-                          color: colors.card,
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(
-                              color: colors.border),
-                          boxShadow: colors.cardShadow,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Únete a la comunidad Kirux',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: colors.subtext,
                         ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 28),
+                  Container(
+                    padding: const EdgeInsets.all(22),
+                    decoration: BoxDecoration(
+                      color: colors.card,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: colors.border),
+                    ),
                         child: Form(
                           key: _formKey,
                           child: Column(
@@ -463,8 +438,6 @@ class _RegisterScreenState extends State<RegisterScreen>
               ),
             ),
           ),
-        ],
-      ),
     );
   }
 }
