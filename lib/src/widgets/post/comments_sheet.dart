@@ -378,15 +378,6 @@ class _CommentsSheetState extends State<CommentsSheet> {
           ),
           child: Column(
             children: [
-              Container(
-                margin: const EdgeInsets.only(top: 12),
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.subtext.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(

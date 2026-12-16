@@ -195,18 +195,6 @@ class _AccountSwitcherSheetState extends State<AccountSwitcherSheet> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

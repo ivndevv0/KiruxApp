@@ -862,11 +862,9 @@ class AppTheme {
         backgroundColor: colors.surface,
         modalBackgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
-        showDragHandle: true,
-        dragHandleColor: colors.border,
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          side: BorderSide(color: colors.border.withValues(alpha: 0.65)),
+        showDragHandle: false,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(

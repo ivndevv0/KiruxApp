@@ -59,8 +59,13 @@ class UrlHelper {
           'eu-1.veyrohost.xyz',
           'us-1.veyrohost.xyz',
           'api.kirux.eu',
+          'node1.flamehosting.es',
         }.contains(parsedHost.host.toLowerCase())) {
-      clean = _urlForBackendPath(parsedHost.path,
+      var legacyPath = parsedHost.path;
+      if (legacyPath == '/kirux' || legacyPath.startsWith('/kirux/')) {
+        legacyPath = legacyPath.substring('/kirux'.length);
+      }
+      clean = _urlForBackendPath(legacyPath,
           query: parsedHost.hasQuery ? parsedHost.query : null,
           fragment: parsedHost.hasFragment ? parsedHost.fragment : null);
     }
