@@ -80,6 +80,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<PostModel> _displayedPostsCache = const [];
   bool _isLoading = true;
   bool _isFollowing = false;
+  bool _isRequested = false;
   bool _isTogglingFollow = false;
   bool _isAdmin = false;
   bool _isUploadingBanner = false;
@@ -195,6 +196,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ) ??
             const Color(0xFF00C853);
         _isFollowing = fetchedUser?.isFollowing ?? false;
+      _isRequested = fetchedUser?.isRequested ?? false;
         _isBlocked = fetchedUser?.isBlockedByMe ?? false;
         _isAdmin = fetchedUser?.isAdmin ?? false;
         _isLoading = false;
@@ -740,16 +742,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _toggleFollow() async {
     if (_user == null || _isTogglingFollow) return;
+    final wasRequested = _isRequested;
     setState(() => _isTogglingFollow = true);
     try {
-      await ApiService.toggleFollow(_user!.id);
-      setState(() => _isFollowing = !_isFollowing);
+      final res = await ApiService.toggleFollow(_user!.id);
+      final nowFollowing = res['following'] == true;
+      final nowRequested = res['requested'] == true;
+      if (mounted) {
+        setState(() {
+          _isFollowing = nowFollowing;
+          _isRequested = nowRequested;
+        });
+        if (nowRequested) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Solicitud de seguimiento enviada'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        } else if (wasRequested && !nowRequested && !nowFollowing) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Solicitud cancelada'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      }
       await _load();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Error: $e')));
+        ).showSnackBar(SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', ''))));
       }
     } finally {
       if (mounted) setState(() => _isTogglingFollow = false);
@@ -1910,13 +1936,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         final followButton = FilledButton(
                           style: FilledButton.styleFrom(
                             minimumSize: const Size.fromHeight(48),
-                            backgroundColor: colors.primary,
-                            foregroundColor: colors.onPrimary,
+                            backgroundColor: (_isFollowing || _isRequested)
+                                ? colors.card
+                                : colors.primary,
+                            foregroundColor: (_isFollowing || _isRequested)
+                                ? colors.text
+                                : colors.onPrimary,
+                            side: (_isFollowing || _isRequested)
+                                ? BorderSide(color: colors.border)
+                                : null,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
-                          onPressed: isLocked || _isBlocked || _isTogglingFollow
+                          onPressed: _isBlocked || _isTogglingFollow
                               ? null
                               : _toggleFollow,
                           child: _isTogglingFollow
@@ -1934,11 +1967,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     AdaptiveIcon(
                                       _isFollowing
                                           ? Icons.check_rounded
-                                          : Icons.person_add_alt_1_rounded,
+                                          : (_isRequested
+                                              ? Icons.schedule_rounded
+                                              : Icons.person_add_alt_1_rounded),
                                       size: 17,
                                     ),
                                     const SizedBox(width: 7),
-                                    Text(_isFollowing ? 'Siguiendo' : 'Seguir'),
+                                    Text(
+                                      _isFollowing
+                                          ? 'Siguiendo'
+                                          : (_isRequested
+                                              ? 'Solicitado'
+                                              : (isLocked
+                                                  ? 'Solicitar seguir'
+                                                  : 'Seguir')),
+                                    ),
                                   ],
                                 ),
                         );

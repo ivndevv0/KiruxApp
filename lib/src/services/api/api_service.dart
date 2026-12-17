@@ -1146,7 +1146,7 @@ class ApiService {
     }
   }
 
-  static Future<void> toggleFollow(String followingId) async {
+  static Future<Map<String, dynamic>> toggleFollow(String followingId) async {
     final resp = await ApiClient.authenticatedRequest(
       (headers) => http
           .post(
@@ -1158,14 +1158,80 @@ class ApiService {
     );
     _checkUnauthorized(resp);
     if (resp.statusCode != 200 && resp.statusCode != 201) {
-      throw Exception(
-          'No se pudo actualizar el seguimiento (${resp.statusCode})');
+      String msg = 'No se pudo actualizar el seguimiento (${resp.statusCode})';
+      try {
+        final d = jsonDecode(resp.body);
+        if (d is Map && d['error'] != null) msg = d['error'].toString();
+      } catch (_) {}
+      throw Exception(msg);
     }
+
+    Map<String, dynamic> decoded = {};
+    try {
+      final d = jsonDecode(resp.body);
+      if (d is Map) decoded = Map<String, dynamic>.from(d);
+    } catch (_) {}
 
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('$_prefProfileCachePrefix$followingId');
     } catch (_) {}
+    await invalidateProfileCache(followingId);
+    return decoded;
+  }
+
+  static Future<List<Map<String, dynamic>>> getFollowRequests() async {
+    try {
+      final resp = await ApiClient.authenticatedRequest(
+        (headers) => http
+            .get(Uri.parse('$_base/api/follow-requests'), headers: headers)
+            .timeout(const Duration(seconds: 10)),
+        json: false,
+      );
+      _checkUnauthorized(resp);
+      if (resp.statusCode != 200) return [];
+      final decoded = jsonDecode(resp.body);
+      final raw = decoded is Map ? (decoded['requests'] as List? ?? []) : [];
+      return raw.whereType<Map>().map((e) {
+        final m = Map<String, dynamic>.from(e);
+        m['avatar_url'] = _fixAvatar(m['avatar_url']?.toString());
+        return m;
+      }).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<void> acceptFollowRequest(String requesterId) async {
+    final resp = await ApiClient.authenticatedRequest(
+      (headers) => http
+          .post(
+            Uri.parse('$_base/api/follow-requests/${Uri.encodeComponent(requesterId)}/accept'),
+            headers: headers,
+            body: jsonEncode({}),
+          )
+          .timeout(const Duration(seconds: 10)),
+    );
+    _checkUnauthorized(resp);
+    if (resp.statusCode != 200 && resp.statusCode != 201) {
+      throw Exception('No se pudo aceptar la solicitud');
+    }
+  }
+
+  static Future<void> rejectFollowRequest(String requesterId) async {
+    final resp = await ApiClient.authenticatedRequest(
+      (headers) => http
+          .post(
+            Uri.parse('$_base/api/follow-requests/${Uri.encodeComponent(requesterId)}/reject'),
+            headers: headers,
+            body: jsonEncode({}),
+          )
+          .timeout(const Duration(seconds: 10)),
+    );
+    _checkUnauthorized(resp);
+    if (resp.statusCode != 200 && resp.statusCode != 201) {
+      throw Exception('No se pudo rechazar la solicitud');
+    }
   }
 
   static Future<void> invalidateProfileCache(String identifier) async {

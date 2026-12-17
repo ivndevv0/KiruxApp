@@ -113,6 +113,7 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen>
     with SingleTickerProviderStateMixin {
   List<NotificationModel> _notifs = [];
+  List<Map<String, dynamic>> _followRequests = [];
   bool _isLoading = true;
   late TabController _tabCtrl;
   Timer? _pollTimer;
@@ -145,8 +146,18 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       final auth = Provider.of<AuthService>(context, listen: false);
       final userId = auth.user?['id']?.toString();
       if (userId == null) return;
-      final data = await ApiService.getNotifications(userId);
-      if (mounted) setState(() => _notifs = List<NotificationModel>.of(data));
+      final results = await Future.wait<dynamic>([
+        ApiService.getNotifications(userId),
+        ApiService.getFollowRequests(),
+      ]);
+      final data = results[0] as List<NotificationModel>;
+      final reqs = results[1] as List<Map<String, dynamic>>;
+      if (mounted) {
+        setState(() {
+          _notifs = List<NotificationModel>.of(data);
+          _followRequests = reqs;
+        });
+      }
 
       await ApiService.markAllNotificationsAsRead(userId);
     } catch (e) {
@@ -213,6 +224,66 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         return _notifs.where((n) => n.isSystemNotification).toList();
       default:
         return _notifs;
+    }
+  }
+
+  Future<void> _acceptFollowRequest(String requesterId) async {
+    try {
+      await ApiService.acceptFollowRequest(requesterId);
+      if (mounted) {
+        setState(() {
+          _followRequests
+              .removeWhere((r) => r['requester_id']?.toString() == requesterId);
+          _notifs.removeWhere(
+              (n) => n.type == 'follow_request' && n.actorId == requesterId);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Solicitud aceptada'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo aceptar: $e'),
+            backgroundColor: AppTheme.errorColor,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _rejectFollowRequest(String requesterId) async {
+    try {
+      await ApiService.rejectFollowRequest(requesterId);
+      if (mounted) {
+        setState(() {
+          _followRequests
+              .removeWhere((r) => r['requester_id']?.toString() == requesterId);
+          _notifs.removeWhere(
+              (n) => n.type == 'follow_request' && n.actorId == requesterId);
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Solicitud rechazada'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('No se pudo rechazar: $e'),
+            backgroundColor: AppTheme.errorColor,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -286,6 +357,9 @@ class _NotificationsScreenState extends State<NotificationsScreen>
               children: [
                 _NotifList(
                   notifs: _filtered('todos'),
+                  followRequests: _followRequests,
+                  onAcceptRequest: _acceptFollowRequest,
+                  onRejectRequest: _rejectFollowRequest,
                   emptyMsg: 'No tienes notificaciones aún',
                   emptyIcon: Icons.notifications_none_rounded,
                   onDelete: _deleteNotif,
@@ -293,6 +367,9 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                 ),
                 _NotifList(
                   notifs: _filtered('social'),
+                  followRequests: _followRequests,
+                  onAcceptRequest: _acceptFollowRequest,
+                  onRejectRequest: _rejectFollowRequest,
                   emptyMsg: 'Sin actividad social reciente',
                   emptyIcon: Icons.people_outline_rounded,
                   onDelete: _deleteNotif,
@@ -361,6 +438,9 @@ class _TabBadge extends StatelessWidget {
 
 class _NotifList extends StatelessWidget {
   final List<NotificationModel> notifs;
+  final List<Map<String, dynamic>> followRequests;
+  final Future<void> Function(String requesterId)? onAcceptRequest;
+  final Future<void> Function(String requesterId)? onRejectRequest;
   final String emptyMsg;
   final IconData emptyIcon;
   final Function(NotificationModel) onDelete;
@@ -368,6 +448,9 @@ class _NotifList extends StatelessWidget {
 
   const _NotifList({
     required this.notifs,
+    this.followRequests = const [],
+    this.onAcceptRequest,
+    this.onRejectRequest,
     required this.emptyMsg,
     required this.emptyIcon,
     required this.onDelete,
@@ -377,7 +460,7 @@ class _NotifList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    if (notifs.isEmpty) {
+    if (notifs.isEmpty && followRequests.isEmpty) {
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -410,12 +493,15 @@ class _NotifList extends StatelessWidget {
         ),
       );
     }
+    final reqCount = followRequests.length;
+    final hasReqHeader = reqCount > 0;
+    final totalItems = (hasReqHeader ? 1 + reqCount : 0) + notifs.length;
     return RefreshIndicator(
       onRefresh: onRefresh,
       color: colors.primary,
       child: ListView.separated(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: notifs.length,
+        itemCount: totalItems,
         separatorBuilder: (_, __) => Divider(
           height: 1,
           indent: 76,
@@ -423,7 +509,116 @@ class _NotifList extends StatelessWidget {
           color: colors.divider,
         ),
         itemBuilder: (_, i) {
-          final notif = notifs[i];
+          if (hasReqHeader && i == 0) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+              child: Text(
+                'Solicitudes de seguimiento ($reqCount)',
+                style: TextStyle(
+                  color: colors.subtext,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            );
+          }
+          if (hasReqHeader && i <= reqCount) {
+            final req = followRequests[i - 1];
+            final rid = req['requester_id']?.toString() ?? '';
+            final username = req['username']?.toString() ?? 'usuario';
+            final fullName = req['full_name']?.toString() ?? username;
+            final avatar = req['avatar_url']?.toString() ?? '';
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ProfileScreen(userId: rid),
+                      ),
+                    ),
+                    child: UserAvatar(
+                      avatarUrl: avatar,
+                      username: username,
+                      radius: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ProfileScreen(userId: rid),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            fullName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.text,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            '@$username · Quiere seguirte',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.subtext,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () => onAcceptRequest?.call(rid),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      minimumSize: const Size(0, 34),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: const Text('Aceptar',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700)),
+                  ),
+                  const SizedBox(width: 6),
+                  OutlinedButton(
+                    onPressed: () => onRejectRequest?.call(rid),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.subtext,
+                      side: BorderSide(color: colors.border),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      minimumSize: const Size(0, 34),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: const Text('Rechazar',
+                        style: TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+            );
+          }
+          final notif = notifs[i - (hasReqHeader ? 1 + reqCount : 0)];
           return Dismissible(
             key: ValueKey(notif.id),
             direction: DismissDirection.endToStart,

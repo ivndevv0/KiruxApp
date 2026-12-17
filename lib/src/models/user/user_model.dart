@@ -130,6 +130,7 @@ class UserModel {
   final List<String> featuredBadgeIds;
   final int activityStreak;
   final bool isFollowing;
+  final bool isRequested;
   final int postsCount;
   final int followersCount;
   final int followingCount;
@@ -175,6 +176,7 @@ class UserModel {
     this.featuredBadgeIds = const [],
     this.activityStreak = 0,
     this.isFollowing = false,
+    this.isRequested = false,
     this.postsCount = 0,
     this.followersCount = 0,
     this.followingCount = 0,
@@ -347,6 +349,8 @@ class UserModel {
       featuredBadgeIds: _parseStringList(json['featured_badge_ids']),
       activityStreak: _parseInt(json['activity_streak']),
       isFollowing: _parseBool(json['isFollowing'] ?? json['is_following']),
+      isRequested: _parseBool(
+          json['isRequested'] ?? json['followRequestPending'] ?? json['is_requested']),
       postsCount: _parseInt(counts['posts'] ?? json['postsCount']),
       followersCount: _parseInt(counts['followers'] ?? json['followersCount']),
       followingCount: _parseInt(counts['following'] ?? json['followingCount']),
@@ -394,6 +398,7 @@ class UserModel {
     List<String>? featuredBadgeIds,
     int? activityStreak,
     bool? isFollowing,
+    bool? isRequested,
     int? postsCount,
     int? followersCount,
     int? followingCount,
@@ -439,6 +444,7 @@ class UserModel {
       featuredBadgeIds: featuredBadgeIds ?? this.featuredBadgeIds,
       activityStreak: activityStreak ?? this.activityStreak,
       isFollowing: isFollowing ?? this.isFollowing,
+      isRequested: isRequested ?? this.isRequested,
       postsCount: postsCount ?? this.postsCount,
       followersCount: followersCount ?? this.followersCount,
       followingCount: followingCount ?? this.followingCount,
