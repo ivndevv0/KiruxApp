@@ -487,6 +487,108 @@ class _ClipPageState extends State<_ClipPage> {
     }
   }
 
+  Future<void> _repostClip() async {
+    final clip = widget.clip;
+    final opinionCtrl = TextEditingController();
+    final title = (clip.edit.title?.trim().isNotEmpty == true)
+        ? clip.edit.title!.trim()
+        : (clip.caption.trim().isNotEmpty ? clip.caption.trim() : 'Clip');
+    await widget.open(() async {
+      final result = await showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: const Color(0xFF101411),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (ctx) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            18,
+            18,
+            MediaQuery.viewInsetsOf(ctx).bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Repostear clip',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '@${clip.username} · $title',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white60, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: opinionCtrl,
+                maxLines: 3,
+                maxLength: 400,
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  hintText: 'Añade tu opinión (opcional)…',
+                  hintStyle: const TextStyle(color: Colors.white38),
+                  filled: true,
+                  fillColor: const Color(0xFF181F1B),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, opinionCtrl.text.trim()),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF10D466),
+                  foregroundColor: const Color(0xFF021208),
+                  minimumSize: const Size.fromHeight(46),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text(
+                  'Repostear',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (result == null || !mounted) return;
+      try {
+        final repostBody = result.isNotEmpty
+            ? '[REPOST:${clip.id}] RT @${clip.username}:\n$title\n\n[Repost opinion]: $result'
+            : '[REPOST:${clip.id}] RT @${clip.username}:\n$title';
+        await ApiService.repostPost(clip.id, repostBody);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Clip reposteado'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No se pudo repostear el clip.')),
+          );
+        }
+      }
+    });
+    opinionCtrl.dispose();
+  }
+
   Future<void> _openOptionsSheet(bool canDelete) async {
     final clip = widget.clip;
     setState(() => _menuOpen = true);
@@ -494,6 +596,12 @@ class _ClipPageState extends State<_ClipPage> {
       context,
       title: 'Opciones del clip',
       options: [
+        const KiruxSheetOption<String>(
+          value: 'repost',
+          label: 'Repostear clip',
+          subtitle: 'Compártelo en tu perfil o añade tu opinión',
+          icon: Icons.repeat_rounded,
+        ),
         const KiruxSheetOption<String>(
           value: 'send',
           label: 'Enviar por mensajes',
@@ -522,7 +630,9 @@ class _ClipPageState extends State<_ClipPage> {
     if (value == null) return;
 
     await widget.open(() async {
-      if (value == 'send') {
+      if (value == 'repost') {
+        await _repostClip();
+      } else if (value == 'send') {
         await showSendToKiruxSheet(
           context,
           postId: clip.id,
@@ -922,6 +1032,16 @@ class _ClipPageState extends State<_ClipPage> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+              const SizedBox(height: 14),
+              IconButton(
+                onPressed: _repostClip,
+                icon: const AdaptiveIcon(
+                  Icons.repeat_rounded,
+                  color: Colors.white,
+                  size: 30,
+                ),
+                tooltip: 'Repostear clip',
+              ),
               const SizedBox(height: 14),
               IconButton(
                 onPressed: _bookmarkBusy ? null : _toggleBookmark,
