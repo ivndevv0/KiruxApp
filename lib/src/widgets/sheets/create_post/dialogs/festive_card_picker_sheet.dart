@@ -14,11 +14,9 @@ Future<void> showCreatePostFestiveCardPicker(
   required VoidCallback onClearTheme,
 }) async {
   final colors = AppColors.of(context);
-  int activeCategoryIndex = switch (currentTheme?.category) {
-    PostCardCategory.especiales => 1,
-    PostCardCategory.gradientes => 2,
-    _ => 0,
-  };
+  int activeCategoryIndex = currentTheme?.category == PostCardCategory.especiales
+      ? 1
+      : (currentTheme?.category == PostCardCategory.gradientes ? 2 : 0);
   PostCardTheme? localTheme = currentTheme;
   Uint8List? localCustomBytes = customCardImageBytes;
 
@@ -28,11 +26,11 @@ Future<void> showCreatePostFestiveCardPicker(
     isScrollControlled: true,
     builder: (ctx) => StatefulBuilder(
       builder: (context, setPickerState) {
-        final PostCardCategory activeCategory = switch (activeCategoryIndex) {
-          1 => PostCardCategory.especiales,
-          2 => PostCardCategory.gradientes,
-          _ => PostCardCategory.festividades,
-        };
+        final PostCardCategory activeCategory = activeCategoryIndex == 1
+            ? PostCardCategory.especiales
+            : (activeCategoryIndex == 2
+                ? PostCardCategory.gradientes
+                : PostCardCategory.festividades);
         final filteredThemes = PostCardTheme.allThemes
             .where((t) => t.category == activeCategory)
             .toList();
