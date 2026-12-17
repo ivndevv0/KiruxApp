@@ -13,38 +13,93 @@ TextStyle clipTextStyle({
   required int color,
   required double size,
 }) {
+  final baseColor = Color(color);
   String? fontFamily;
+  List<String>? fontFamilyFallback;
   FontWeight fontWeight = FontWeight.w800;
+  FontStyle fontStyle = FontStyle.normal;
   double letterSpacing = 0;
+  List<Shadow> shadows = const [
+    Shadow(color: Colors.black87, blurRadius: 6, offset: Offset(0, 2)),
+  ];
 
-  if (font == 'serif') {
-    fontFamily = 'serif';
+  if (font == 'italic') {
+    fontFamily = 'cursive';
+    fontFamilyFallback = const [
+      'Snell Roundhand',
+      'Bradley Hand',
+      'Georgia',
+      'serif',
+    ];
+    fontWeight = FontWeight.w600;
+    fontStyle = FontStyle.italic;
+    letterSpacing = 0.4;
+  } else if (font == 'retro') {
+    fontFamily = 'Courier';
+    fontFamilyFallback = const ['Courier New', 'monospace'];
+    fontWeight = FontWeight.w900;
+    letterSpacing = 1.8;
+    shadows = [
+      const Shadow(color: Colors.black, blurRadius: 0, offset: Offset(3, 3)),
+      Shadow(
+        color: baseColor.withValues(alpha: 0.45),
+        blurRadius: 8,
+        offset: const Offset(0, 0),
+      ),
+    ];
+  } else if (font == 'neon') {
     fontWeight = FontWeight.w700;
-  } else if (font == 'mono') {
-    fontFamily = 'monospace';
+    letterSpacing = 1.4;
+    shadows = [
+      Shadow(color: baseColor, blurRadius: 10, offset: Offset.zero),
+      Shadow(
+        color: baseColor.withValues(alpha: 0.85),
+        blurRadius: 24,
+        offset: Offset.zero,
+      ),
+      const Shadow(color: Colors.black54, blurRadius: 4, offset: Offset(0, 2)),
+    ];
+  } else if (font == 'serif') {
+    fontFamily = 'Georgia';
+    fontFamilyFallback = const ['Times New Roman', 'serif'];
     fontWeight = FontWeight.w700;
+    letterSpacing = 0.2;
+  } else if (font == 'serif_italic') {
+    fontFamily = 'Georgia';
+    fontFamilyFallback = const ['Times New Roman', 'serif'];
+    fontWeight = FontWeight.w600;
+    fontStyle = FontStyle.italic;
     letterSpacing = 0.6;
+  } else if (font == 'mono') {
+    fontFamily = 'Courier New';
+    fontFamilyFallback = const ['monospace'];
+    fontWeight = FontWeight.w700;
+    letterSpacing = 0.8;
   } else if (font == 'rounded') {
     fontWeight = FontWeight.w600;
     letterSpacing = 0.8;
   } else if (font == 'bold') {
     fontWeight = FontWeight.w900;
-    letterSpacing = -0.4;
-  } else if (font == 'condensed') {
-    fontWeight = FontWeight.w700;
-    letterSpacing = 2.0;
+    letterSpacing = -0.5;
+  } else if (font == 'poster' || font == 'condensed') {
+    fontWeight = FontWeight.w800;
+    letterSpacing = 3.0;
+  } else if (font == 'outline') {
+    fontWeight = FontWeight.w800;
+    letterSpacing = 0.3;
+    shadows = const [];
   }
 
   return TextStyle(
-    color: Color(color),
+    color: baseColor,
     fontSize: size,
     fontFamily: fontFamily,
+    fontFamilyFallback: fontFamilyFallback,
     fontWeight: fontWeight,
+    fontStyle: fontStyle,
     letterSpacing: letterSpacing,
     height: 1.18,
-    shadows: const [
-      Shadow(color: Colors.black87, blurRadius: 6, offset: Offset(0, 2)),
-    ],
+    shadows: shadows,
   );
 }
 
@@ -447,13 +502,25 @@ class _ClipPlayerState extends State<ClipPlayer> with WidgetsBindingObserver {
                       child: ConstrainedBox(
                         constraints:
                             BoxConstraints(maxWidth: box.maxWidth * .9),
-                        child: Text(
-                          text.text,
-                          textAlign: TextAlign.center,
-                          style: clipTextStyle(
-                            font: text.font,
-                            color: text.color,
-                            size: text.size,
+                        child: Container(
+                          padding: text.font == 'outline'
+                              ? const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 6)
+                              : EdgeInsets.zero,
+                          decoration: text.font == 'outline'
+                              ? BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.72),
+                                  borderRadius: BorderRadius.circular(10),
+                                )
+                              : null,
+                          child: Text(
+                            text.text,
+                            textAlign: TextAlign.center,
+                            style: clipTextStyle(
+                              font: text.font,
+                              color: text.color,
+                              size: text.size,
+                            ),
                           ),
                         ),
                       ),

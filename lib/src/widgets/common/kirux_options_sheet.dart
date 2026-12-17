@@ -32,16 +32,15 @@ Future<T?> showKiruxOptionsSheet<T>(
     context: context,
     backgroundColor: Colors.transparent,
     isScrollControlled: true,
-    useSafeArea: true,
+    useSafeArea: false,
     builder: (ctx) {
       final bottom = MediaQuery.paddingOf(ctx).bottom;
       return Container(
-        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        padding: EdgeInsets.fromLTRB(12, 10, 12, bottom + 10),
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(16, 10, 16, bottom + 14),
         decoration: BoxDecoration(
           color: colors.cardElevated,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: colors.border.withValues(alpha: 0.7)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -49,18 +48,18 @@ Future<T?> showKiruxOptionsSheet<T>(
           children: [
             Center(
               child: Container(
-                width: 38,
+                width: 40,
                 height: 4,
-                margin: const EdgeInsets.only(bottom: 10),
+                margin: const EdgeInsets.only(bottom: 12),
                 decoration: BoxDecoration(
-                  color: colors.border,
+                  color: colors.subtext.withValues(alpha: 0.35),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
             ),
             if (title != null && title.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(10, 2, 10, 10),
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
                 child: Text(
                   title,
                   style: TextStyle(
@@ -78,14 +77,14 @@ Future<T?> showKiruxOptionsSheet<T>(
                   borderRadius: BorderRadius.circular(14),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 13,
+                      horizontal: 10,
+                      vertical: 14,
                     ),
                     child: Row(
                       children: [
                         AdaptiveIcon(
                           opt.icon,
-                          size: 21,
+                          size: 22,
                           color: opt.destructive
                               ? Colors.redAccent
                               : (opt.color ?? colors.text),
@@ -102,7 +101,7 @@ Future<T?> showKiruxOptionsSheet<T>(
                                   color: opt.destructive
                                       ? Colors.redAccent
                                       : colors.text,
-                                  fontSize: 15,
+                                  fontSize: 15.5,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -113,7 +112,7 @@ Future<T?> showKiruxOptionsSheet<T>(
                                   opt.subtitle!,
                                   style: TextStyle(
                                     color: colors.subtext,
-                                    fontSize: 12,
+                                    fontSize: 12.5,
                                   ),
                                 ),
                               ],

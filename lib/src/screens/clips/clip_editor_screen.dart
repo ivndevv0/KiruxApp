@@ -1,11 +1,15 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import '../../models/post/clip_model.dart';
+import '../../services/api/api_client.dart';
+import '../../services/api/api_service.dart';
 import '../../services/media/clip_music_service.dart';
 import '../../services/media/clip_upload_service.dart';
 import '../../widgets/common/adaptive_icon.dart';
@@ -44,11 +48,15 @@ class ClipEditorScreen extends StatefulWidget {
 class _ClipEditorScreenState extends State<ClipEditorScreen> {
   static const List<Map<String, String>> _fontOptions = [
     {'id': 'default', 'label': 'Clásica'},
+    {'id': 'italic', 'label': 'Cursiva'},
+    {'id': 'retro', 'label': 'Retro'},
+    {'id': 'neon', 'label': 'Neón'},
+    {'id': 'serif', 'label': 'Editorial'},
+    {'id': 'serif_italic', 'label': 'Elegante'},
+    {'id': 'mono', 'label': 'Máquina'},
     {'id': 'bold', 'label': 'Gruesa'},
-    {'id': 'serif', 'label': 'Serif'},
-    {'id': 'mono', 'label': 'Mono'},
-    {'id': 'rounded', 'label': 'Suave'},
-    {'id': 'condensed', 'label': 'Espaciada'},
+    {'id': 'poster', 'label': 'Cartel'},
+    {'id': 'outline', 'label': 'Marco'},
   ];
 
   static const List<int> _textColors = [
@@ -1186,24 +1194,36 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
                           color: Colors.black45,
                           alignment: Alignment.center,
                           padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: TextField(
-                            controller: _textDraftCtrl,
-                            focusNode: _textFocus,
-                            maxLength: 160,
-                            maxLines: 4,
-                            minLines: 1,
-                            textAlign: TextAlign.center,
-                            cursorColor: const Color(0xFF10D466),
-                            style: clipTextStyle(
-                              font: _draftFont,
-                              color: _draftColor,
-                              size: _draftSize,
-                            ),
-                            decoration: const InputDecoration(
-                              hintText: 'Escribe algo…',
-                              hintStyle: TextStyle(color: Colors.white54),
-                              counterText: '',
-                              border: InputBorder.none,
+                          child: Container(
+                            padding: _draftFont == 'outline'
+                                ? const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 6)
+                                : EdgeInsets.zero,
+                            decoration: _draftFont == 'outline'
+                                ? BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.72),
+                                    borderRadius: BorderRadius.circular(12),
+                                  )
+                                : null,
+                            child: TextField(
+                              controller: _textDraftCtrl,
+                              focusNode: _textFocus,
+                              maxLength: 160,
+                              maxLines: 4,
+                              minLines: 1,
+                              textAlign: TextAlign.center,
+                              cursorColor: const Color(0xFF10D466),
+                              style: clipTextStyle(
+                                font: _draftFont,
+                                color: _draftColor,
+                                size: _draftSize,
+                              ),
+                              decoration: const InputDecoration(
+                                hintText: 'Escribe algo…',
+                                hintStyle: TextStyle(color: Colors.white54),
+                                counterText: '',
+                                border: InputBorder.none,
+                              ),
                             ),
                           ),
                         ),
@@ -1385,19 +1405,26 @@ class ClipPublishScreen extends StatefulWidget {
 }
 
 class _ClipPublishScreenState extends State<ClipPublishScreen> {
-  static const List<String> _suggestedTags = [
+  static const List<String> _fallbackTags = [
     '#kirux',
     '#clips',
     '#humor',
     '#gaming',
     '#musica',
     '#arte',
+    '#memes',
+    '#tecnologia',
   ];
 
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _tagCtrl = TextEditingController();
   final List<String> _hashtags = [];
+  List<Map<String, dynamic>> _catalogTags = [];
+  List<Map<String, dynamic>> _descSuggestions = [];
+  List<Map<String, dynamic>> _tagFieldSuggestions = [];
+  String? _activeDescToken;
+  Timer? _suggestDebounce;
   XFile? _coverFile;
 
   @override
@@ -1405,14 +1432,200 @@ class _ClipPublishScreenState extends State<ClipPublishScreen> {
     super.initState();
     _titleCtrl.text = widget.edit.title ?? '';
     _hashtags.addAll(widget.edit.hashtags);
+    _descCtrl.addListener(_onDescChanged);
+    _tagCtrl.addListener(_onTagFieldChanged);
+    unawaited(_loadTrendingHashtags());
   }
 
   @override
   void dispose() {
+    _suggestDebounce?.cancel();
+    _descCtrl.removeListener(_onDescChanged);
+    _tagCtrl.removeListener(_onTagFieldChanged);
     _titleCtrl.dispose();
     _descCtrl.dispose();
     _tagCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadTrendingHashtags() async {
+    try {
+      final trending = await ApiService.getTrendingHashtags();
+      final byKey = <String, Map<String, dynamic>>{};
+      for (final item in trending) {
+        final raw = (item['hashtag'] ?? item['tag'] ?? item['name'] ?? '')
+            .toString()
+            .trim()
+            .replaceFirst(RegExp(r'^#+'), '');
+        if (raw.isEmpty) continue;
+        final key = raw.toLowerCase();
+        byKey[key] = {
+          'tag': '#$raw',
+          'count': (item['count'] as num? ?? 0).toInt(),
+        };
+      }
+      for (final fb in _fallbackTags) {
+        final key = fb.substring(1).toLowerCase();
+        byKey.putIfAbsent(key, () => {'tag': fb, 'count': 0});
+      }
+      if (!mounted) return;
+      setState(() {
+        _catalogTags = byKey.values.toList();
+      });
+      _onTagFieldChanged();
+      _onDescChanged();
+    } catch (_) {
+      if (mounted && _catalogTags.isEmpty) {
+        setState(() {
+          _catalogTags = _fallbackTags
+              .map((t) => <String, dynamic>{'tag': t, 'count': 0})
+              .toList();
+        });
+      }
+    }
+  }
+
+  List<Map<String, dynamic>> _filterLocalTags(String query) {
+    final q = query.trim().replaceFirst(RegExp(r'^#+'), '').toLowerCase();
+    final source = _catalogTags.isNotEmpty
+        ? _catalogTags
+        : _fallbackTags
+            .map((t) => <String, dynamic>{'tag': t, 'count': 0})
+            .toList();
+    return source
+        .where((item) {
+          final tag = (item['tag'] ?? '').toString();
+          final clean = tag.replaceFirst(RegExp(r'^#+'), '').toLowerCase();
+          return q.isEmpty || clean.startsWith(q) || clean.contains(q);
+        })
+        .take(8)
+        .toList();
+  }
+
+  Future<void> _fetchRemoteHashtags(String query, bool forDesc) async {
+    final cleanQ = query.trim().replaceFirst(RegExp(r'^#+'), '');
+    if (cleanQ.isEmpty) return;
+    try {
+      final uri = Uri.parse('${ApiClient.baseUrl}/api/search/suggestions')
+          .replace(queryParameters: {'q': cleanQ, 'limit': '10'});
+      final resp = await ApiClient.authenticatedRequest(
+          (headers) => http.get(uri, headers: headers).timeout(const Duration(seconds: 6)));
+      if (resp.statusCode != 200 || !mounted) return;
+      final data = jsonDecode(resp.body);
+      final rawList = data is Map
+          ? (data['hashtags'] ?? data['tags'] ?? data['items'] ?? const [])
+          : const [];
+      if (rawList is! List) return;
+      final merged = <String, Map<String, dynamic>>{};
+      for (final item in rawList) {
+        final name = (item is Map
+                ? (item['hashtag'] ?? item['tag'] ?? item['name'] ?? '')
+                : item)
+            .toString()
+            .trim()
+            .replaceFirst(RegExp(r'^#+'), '');
+        if (name.isEmpty) continue;
+        final count = item is Map ? (item['count'] as num? ?? 0).toInt() : 0;
+        merged[name.toLowerCase()] = {'tag': '#$name', 'count': count};
+      }
+      for (final local in _filterLocalTags(cleanQ)) {
+        final key = (local['tag'] as String).substring(1).toLowerCase();
+        merged.putIfAbsent(key, () => local);
+      }
+      if (!mounted) return;
+      setState(() {
+        final list = merged.values.take(8).toList();
+        if (forDesc) {
+          if (_activeDescToken != null) _descSuggestions = list;
+        } else {
+          if (_tagCtrl.text.trim().isNotEmpty) _tagFieldSuggestions = list;
+        }
+      });
+    } catch (_) {}
+  }
+
+  void _onDescChanged() {
+    final text = _descCtrl.text;
+    final sel = _descCtrl.selection;
+    if (!sel.isValid || sel.baseOffset <= 0 || sel.baseOffset > text.length) {
+      if (_descSuggestions.isNotEmpty || _activeDescToken != null) {
+        setState(() {
+          _descSuggestions = [];
+          _activeDescToken = null;
+        });
+      }
+      return;
+    }
+    final before = text.substring(0, sel.baseOffset);
+    final match =
+        RegExp(r'(^|\s)(#[\p{L}\p{N}_]{0,24})$', unicode: true)
+            .firstMatch(before);
+    if (match == null) {
+      if (_descSuggestions.isNotEmpty || _activeDescToken != null) {
+        setState(() {
+          _descSuggestions = [];
+          _activeDescToken = null;
+        });
+      }
+      return;
+    }
+    final token = match.group(2)!;
+    final query = token.substring(1);
+    setState(() {
+      _activeDescToken = token;
+      _descSuggestions = _filterLocalTags(query);
+    });
+    _suggestDebounce?.cancel();
+    if (query.isNotEmpty) {
+      _suggestDebounce = Timer(
+        const Duration(milliseconds: 180),
+        () => _fetchRemoteHashtags(query, true),
+      );
+    }
+  }
+
+  void _applyDescHashtag(String tag) {
+    final token = _activeDescToken;
+    final text = _descCtrl.text;
+    final sel = _descCtrl.selection;
+    if (token != null &&
+        sel.isValid &&
+        sel.baseOffset >= token.length &&
+        sel.baseOffset <= text.length) {
+      final start = sel.baseOffset - token.length;
+      final replacement = '$tag ';
+      final updated = text.replaceRange(start, sel.baseOffset, replacement);
+      _descCtrl.value = TextEditingValue(
+        text: updated,
+        selection: TextSelection.collapsed(offset: start + replacement.length),
+      );
+    }
+    _addHashtag(tag, clearInput: false);
+    setState(() {
+      _descSuggestions = [];
+      _activeDescToken = null;
+    });
+  }
+
+  void _onTagFieldChanged() {
+    final raw = _tagCtrl.text.trim();
+    if (raw.isEmpty) {
+      if (_tagFieldSuggestions.isNotEmpty) {
+        setState(() => _tagFieldSuggestions = []);
+      }
+      return;
+    }
+    final query = raw.replaceFirst(RegExp(r'^#+'), '');
+    setState(() {
+      _tagFieldSuggestions = _filterLocalTags(query);
+    });
+    _suggestDebounce?.cancel();
+    if (query.isNotEmpty) {
+      _suggestDebounce = Timer(
+        const Duration(milliseconds: 180),
+        () => _fetchRemoteHashtags(query, false),
+      );
+    }
   }
 
   Future<void> _pickCover() async {
@@ -1434,7 +1647,7 @@ class _ClipPublishScreenState extends State<ClipPublishScreen> {
     }
   }
 
-  void _addHashtag(String raw) {
+  void _addHashtag(String raw, {bool clearInput = true}) {
     final parts = raw.split(RegExp(r'[\s,]+'));
     var changed = false;
     for (final part in parts) {
@@ -1451,10 +1664,75 @@ class _ClipPublishScreenState extends State<ClipPublishScreen> {
         changed = true;
       }
     }
-    if (changed) {
+    if (clearInput) {
+      _tagCtrl.clear();
+      _tagFieldSuggestions = [];
+    }
+    if (changed || clearInput) {
       setState(() {});
     }
-    _tagCtrl.clear();
+  }
+
+  Widget _buildHashtagSuggestionsBox(
+    List<Map<String, dynamic>> items,
+    void Function(String tag) onPick,
+  ) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141A17),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0)
+              const Divider(height: 1, color: Color(0xFF1E2622)),
+            InkWell(
+              onTap: () => onPick('${items[i]['tag']}'),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                child: Row(
+                  children: [
+                    const Text(
+                      '#',
+                      style: TextStyle(
+                        color: Color(0xFF10D466),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${items[i]['tag']}'.replaceFirst(RegExp(r'^#+'), ''),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (((items[i]['count'] as num?) ?? 0) > 0)
+                      Text(
+                        '${items[i]['count']} usos',
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 12,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   void _startBackgroundPublish() {
@@ -1654,7 +1932,7 @@ class _ClipPublishScreenState extends State<ClipPublishScreen> {
                                 fontSize: 14,
                               ),
                               decoration: InputDecoration(
-                                hintText: 'Cuenta de qué va este clip…',
+                                hintText: 'Cuenta de qué va este clip… (#hashtags)',
                                 hintStyle:
                                     const TextStyle(color: Colors.white38),
                                 counterStyle:
@@ -1672,6 +1950,10 @@ class _ClipPublishScreenState extends State<ClipPublishScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  _buildHashtagSuggestionsBox(
+                    _descSuggestions,
+                    _applyDescHashtag,
                   ),
                   const SizedBox(height: 20),
                   const Text(
@@ -1733,6 +2015,10 @@ class _ClipPublishScreenState extends State<ClipPublishScreen> {
                       ),
                     ],
                   ),
+                  _buildHashtagSuggestionsBox(
+                    _tagFieldSuggestions,
+                    (tag) => _addHashtag(tag),
+                  ),
                   if (_hashtags.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Wrap(
@@ -1759,7 +2045,12 @@ class _ClipPublishScreenState extends State<ClipPublishScreen> {
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
-                    children: _suggestedTags
+                    children: (_catalogTags.isNotEmpty
+                            ? _catalogTags
+                                .map((e) => '${e['tag']}')
+                                .take(8)
+                                .toList()
+                            : _fallbackTags)
                         .where((t) => !_hashtags
                             .any((e) => e.toLowerCase() == t.toLowerCase()))
                         .map((tag) => ActionChip(

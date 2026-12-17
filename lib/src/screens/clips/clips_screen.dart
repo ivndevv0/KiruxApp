@@ -465,6 +465,19 @@ class _ClipPageState extends State<_ClipPage> {
         auth.isCeo;
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
     final title = clip.edit.title?.trim() ?? '';
+    var bodyCaption = clip.caption.trim();
+    if (title.isNotEmpty && bodyCaption.startsWith(title)) {
+      bodyCaption = bodyCaption.substring(title.length).trim();
+    }
+    final displayTags = clip.edit.hashtags;
+    if (displayTags.isNotEmpty) {
+      final tagsLine = displayTags.join(' ');
+      if (bodyCaption.endsWith(tagsLine)) {
+        bodyCaption = bodyCaption
+            .substring(0, bodyCaption.length - tagsLine.length)
+            .trim();
+      }
+    }
 
     return Stack(
       fit: StackFit.expand,
@@ -513,30 +526,60 @@ class _ClipPageState extends State<_ClipPage> {
                   '@${clip.username}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 17,
+                    fontSize: 16,
+                    color: Colors.white70,
                   ),
                 ),
               ),
-              if (title.isNotEmpty && !clip.caption.startsWith(title)) ...[
-                const SizedBox(height: 5),
+              if (title.isNotEmpty) ...[
+                const SizedBox(height: 4),
                 Text(
                   title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    height: 1.15,
+                    shadows: [
+                      Shadow(
+                        color: Colors.black87,
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
                   ),
                 ),
               ],
-              if (clip.caption.isNotEmpty) ...[
-                const SizedBox(height: 5),
+              if (bodyCaption.isNotEmpty) ...[
+                const SizedBox(height: 6),
                 Text(
-                  clip.caption,
-                  maxLines: 4,
+                  bodyCaption,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 14.5),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14.5,
+                    height: 1.25,
+                  ),
+                ),
+              ],
+              if (displayTags.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  children: displayTags
+                      .map((tag) => Text(
+                            tag,
+                            style: const TextStyle(
+                              color: Color(0xFF10D466),
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ))
+                      .toList(),
                 ),
               ],
               if (clip.edit.musicTitle != null &&
