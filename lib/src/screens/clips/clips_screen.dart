@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -383,6 +384,27 @@ class _ClipPageState extends State<_ClipPage> {
   late bool _bookmarked = widget.clip.bookmarked;
   late int _bookmarks = widget.clip.bookmarkCount;
   bool _busy = false, _bookmarkBusy = false, _menuOpen = false;
+  Offset? _heartOffset;
+  bool _showHeart = false;
+  Timer? _heartTimer;
+
+  @override
+  void dispose() {
+    _heartTimer?.cancel();
+    super.dispose();
+  }
+
+  void _handleDoubleTapLike() {
+    HapticFeedback.mediumImpact();
+    _heartTimer?.cancel();
+    setState(() => _showHeart = true);
+    _heartTimer = Timer(const Duration(milliseconds: 650), () {
+      if (mounted) setState(() => _showHeart = false);
+    });
+    if (!_liked) {
+      _like();
+    }
+  }
 
   @override
   void didUpdateWidget(covariant _ClipPage oldWidget) {
@@ -704,11 +726,43 @@ class _ClipPageState extends State<_ClipPage> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ClipPlayer(
-          source: clip.videoUrl,
-          edit: clip.edit,
-          active: widget.active && !_menuOpen,
+        GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onDoubleTapDown: (details) => _heartOffset = details.localPosition,
+          onDoubleTap: _handleDoubleTapLike,
+          child: ClipPlayer(
+            source: clip.videoUrl,
+            edit: clip.edit,
+            active: widget.active && !_menuOpen,
+          ),
         ),
+        if (_heartOffset != null)
+          Positioned(
+            left: _heartOffset!.dx - 46,
+            top: _heartOffset!.dy - 46,
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _showHeart ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 220),
+                child: AnimatedScale(
+                  scale: _showHeart ? 1.12 : 0.45,
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutBack,
+                  child: const Icon(
+                    Icons.favorite_rounded,
+                    size: 92,
+                    color: Color(0xFFFF3B6B),
+                    shadows: [
+                      Shadow(
+                        color: Colors.black54,
+                        blurRadius: 18,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         const IgnorePointer(
           child: DecoratedBox(
             decoration: BoxDecoration(

@@ -71,6 +71,17 @@ jobs:
                   'kotlin {\n',
                   1,
               )
+          if "useLegacyPackaging = true" not in text:
+              text = text.replace(
+                  "\n    buildTypes {\n",
+                  "\n    packaging {\n"
+                  "        jniLibs {\n"
+                  "            useLegacyPackaging = true\n"
+                  "        }\n"
+                  "    }\n\n"
+                  "    buildTypes {\n",
+                  1,
+              )
           if "isCoreLibraryDesugaringEnabled = true" not in text or "desugar_jdk_libs:2.1.4" not in text:
               print("warning: desugaring not applied")
           path.write_text(text)
@@ -96,7 +107,7 @@ jobs:
         run: dart run flutter_launcher_icons
 
       - name: Compile APK
-        run: flutter build apk --release
+        run: flutter build apk --release --target-platform android-arm64,android-arm --obfuscate --split-debug-info=build/debug-info
 
       - name: Verify APK package and signature
         shell: bash

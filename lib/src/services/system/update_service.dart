@@ -680,7 +680,18 @@ class UpdateService {
       versionCode: versionCode,
     );
 
-    final tempDir = await getTemporaryDirectory();
+    final supportDir = await getApplicationSupportDirectory();
+    final updatesDir = Directory('${supportDir.path}/updates');
+    if (!await updatesDir.exists()) {
+      await updatesDir.create(recursive: true);
+    }
+    try {
+      await for (final entity in updatesDir.list()) {
+        if (entity is File && entity.path.toLowerCase().endsWith('.apk')) {
+          await entity.delete().catchError((_) => entity);
+        }
+      }
+    } catch (_) {}
     final errors = <String>[];
 
     for (var index = 0; index < candidates.length; index++) {
@@ -689,7 +700,7 @@ class UpdateService {
           ? ' (servidor ${index + 1}/${candidates.length})'
           : '';
       final savePath =
-          '${tempDir.path}/kirux_update_${DateTime.now().millisecondsSinceEpoch}_$index.apk';
+          '${updatesDir.path}/kirux_update_${DateTime.now().millisecondsSinceEpoch}_$index.apk';
 
       try {
         onProgress?.call(0.0, 'Conectando con el servidor$suffix...');
@@ -1150,22 +1161,38 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
 
   Future<void> _installApk(String filePath) async {
     try {
+      final apkFile = File(filePath);
+      if (!await apkFile.exists() || await apkFile.length() == 0) {
+        if (mounted) {
+          setState(() {
+            _downloadedFilePath = null;
+            _downloadError = null;
+          });
+        }
+        await _requestPermissionsAndDownload();
+        return;
+      }
+      final resolvedPath = apkFile.absolute.path;
       if (Platform.isAndroid) {
         final granted = await UpdateService.ensureInstallPermission(context);
         if (!granted) return;
-        final result =
-            await const MethodChannel('kirux/updates').invokeMethod<String>(
-          'installApk',
-          {'apkPath': filePath},
-        );
-        if (result == 'needs_permission' && mounted) {
-          setState(() => _downloadStatus =
-              'Concede permiso para instalar aplicaciones a Kirux y vuelve a abrir el archivo descargado.');
+        try {
+          final result =
+              await const MethodChannel('kirux/updates').invokeMethod<String>(
+            'installApk',
+            {'apkPath': resolvedPath, 'path': resolvedPath},
+          );
+          if (result == 'needs_permission' && mounted) {
+            setState(() => _downloadStatus =
+                'Concede permiso para instalar aplicaciones a Kirux y vuelve a abrir el archivo descargado.');
+          }
+          return;
+        } catch (channelError) {
+          debugPrint('[UpdateService] Native installApk fallback: $channelError');
         }
-        return;
       }
       final res = await OpenFilex.open(
-        filePath,
+        resolvedPath,
         type: 'application/vnd.android.package-archive',
       );
       if (res.type != ResultType.done && mounted) {

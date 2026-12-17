@@ -85,15 +85,25 @@ class MainActivity : FlutterActivity() {{
             .setMethodCallHandler {{ call, result ->
                 when (call.method.lowercase()) {{
                     "installapk" -> {{
-                        val apkPath = call.argument<String>("apkPath")
-                        if (apkPath.isNullOrBlank()) {{
+                        val rawPath = call.argument<String>("apkPath") ?: call.argument<String>("path")
+                        if (rawPath.isNullOrBlank()) {{
                             result.error("INVALID_PATH", "Ruta del APK vacía", null)
                             return@setMethodCallHandler
                         }}
                         try {{
-                            val file = File(apkPath)
-                            if (!file.exists()) {{
-                                result.error("NOT_FOUND", "No se encontró el archivo APK", null)
+                            val cleaned = rawPath.removePrefix("file://").trim()
+                            var file = File(cleaned)
+                            if (!file.exists() || file.length() == 0L) {{
+                                val fallbackDir = File(filesDir, "updates")
+                                val latest = fallbackDir.listFiles()
+                                    ?.filter {{ it.isFile && it.name.endsWith(".apk", ignoreCase = true) && it.length() > 0L }}
+                                    ?.maxByOrNull {{ it.lastModified() }}
+                                if (latest != null) {{
+                                    file = latest
+                                }}
+                            }}
+                            if (!file.exists() || file.length() == 0L) {{
+                                result.error("NOT_FOUND", "No se encontró el archivo APK en $cleaned", null)
                                 return@setMethodCallHandler
                             }}
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
@@ -118,6 +128,7 @@ class MainActivity : FlutterActivity() {{
                                 setDataAndType(uri, "application/vnd.android.package-archive")
                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                             }}
                             startActivity(installIntent)
                             result.success("launched")
