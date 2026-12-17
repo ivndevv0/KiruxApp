@@ -32,9 +32,21 @@ class ClipsScreen extends StatefulWidget {
   State<ClipsScreen> createState() => _ClipsScreenState();
 }
 
+class _ClipInteractionState {
+  final bool liked;
+  final int likes;
+  final bool bookmarked;
+  final int bookmarks;
+  const _ClipInteractionState({
+    required this.liked,
+    required this.likes,
+    required this.bookmarked,
+    required this.bookmarks,
+  });
+}
+
 class _ClipsScreenState extends State<ClipsScreen> {
-  static final Map<String, ({bool liked, int likes, bool bookmarked, int bookmarks})>
-      _interactionCache = {};
+  static final Map<String, _ClipInteractionState> _interactionCache = {};
 
   final _pages = PageController();
   final List<ClipModel> _clips = [];
@@ -52,7 +64,7 @@ class _ClipsScreenState extends State<ClipsScreen> {
   }
 
   void _updateClipState(ClipModel updated) {
-    _interactionCache[updated.id] = (
+    _interactionCache[updated.id] = _ClipInteractionState(
       liked: updated.liked,
       likes: updated.likes,
       bookmarked: updated.bookmarked,

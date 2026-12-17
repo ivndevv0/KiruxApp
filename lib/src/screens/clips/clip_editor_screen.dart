@@ -1404,6 +1404,12 @@ class ClipPublishScreen extends StatefulWidget {
   State<ClipPublishScreen> createState() => _ClipPublishScreenState();
 }
 
+class _ScoredTag {
+  final Map<String, dynamic> item;
+  final int score;
+  const _ScoredTag(this.item, this.score);
+}
+
 class _ClipPublishScreenState extends State<ClipPublishScreen> {
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
@@ -1548,12 +1554,12 @@ class _ClipPublishScreenState extends State<ClipPublishScreen> {
     if (qNorm.isEmpty) {
       return _catalogTags.take(8).toList();
     }
-    final scored = <({Map<String, dynamic> item, int score})>[];
+    final scored = <_ScoredTag>[];
     for (final item in _catalogTags) {
       final tagKey = _normalizeTagKey((item['tag'] ?? '').toString());
       final score = _scoreHashtagRelation(qNorm, tagKey);
       if (score > 0) {
-        scored.add((item: item, score: score));
+        scored.add(_ScoredTag(item, score));
       }
     }
     scored.sort((a, b) {
@@ -2107,32 +2113,31 @@ class _ClipPublishScreenState extends State<ClipPublishScreen> {
                           .toList(),
                     ),
                   ],
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 6,
-                    children: (_catalogTags.isNotEmpty
-                            ? _catalogTags
-                                .map((e) => '${e['tag']}')
-                                .take(8)
-                                .toList()
-                            : _fallbackTags)
-                        .where((t) => !_hashtags
-                            .any((e) => e.toLowerCase() == t.toLowerCase()))
-                        .map((tag) => ActionChip(
-                              label: Text(
-                                tag,
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12.5,
+                  if (_tagCtrl.text.trim().isEmpty && _catalogTags.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: _catalogTags
+                          .map((e) => '${e['tag']}')
+                          .take(8)
+                          .where((t) => !_hashtags
+                              .any((e) => e.toLowerCase() == t.toLowerCase()))
+                          .map((tag) => ActionChip(
+                                label: Text(
+                                  tag,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 12.5,
+                                  ),
                                 ),
-                              ),
-                              backgroundColor: const Color(0xFF151B18),
-                              side: BorderSide.none,
-                              onPressed: () => _addHashtag(tag),
-                            ))
-                        .toList(),
-                  ),
+                                backgroundColor: const Color(0xFF151B18),
+                                side: BorderSide.none,
+                                onPressed: () => _addHashtag(tag),
+                              ))
+                          .toList(),
+                    ),
+                  ],
                 ],
               ),
             ),
