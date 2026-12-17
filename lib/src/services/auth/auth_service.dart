@@ -53,7 +53,11 @@ class AuthService extends ChangeNotifier {
           .contains(_profile?['role']?.toString().trim().toLowerCase());
   bool get isCeo =>
       _profile?['is_ceo'] == true ||
-      ['owner', 'ceo']
+      ['owner', 'ceo', 'co-ceo', 'co_ceo', 'founder', 'fundador']
+          .contains(_profile?['role']?.toString().trim().toLowerCase());
+  bool get isAdmin =>
+      _profile?['is_admin'] == true ||
+      ['admin', 'administrator', 'co_admin']
           .contains(_profile?['role']?.toString().trim().toLowerCase());
   bool get isMod =>
       _profile?['is_mod'] == true ||
@@ -61,6 +65,51 @@ class AuthService extends ChangeNotifier {
           .contains(_profile?['role']?.toString().trim().toLowerCase());
   bool get isBetaTester =>
       _profile?['is_betatester'] == true || _profile?['role'] == 'betatester';
+  bool get isStaff => canBypassMaintenanceMap(_profile);
+  bool get canBypassMaintenance => canBypassMaintenanceMap(_profile);
+
+  static bool _truthyFlag(dynamic value) {
+    if (value == true || value == 1) return true;
+    if (value is String) {
+      final s = value.trim().toLowerCase();
+      return s == 'true' || s == '1' || s == 't' || s == 'yes';
+    }
+    return false;
+  }
+
+  static const Set<String> _maintenanceBypassRoles = {
+    'founder',
+    'fundador',
+    'owner',
+    'ceo',
+    'co-ceo',
+    'co_ceo',
+    'admin',
+    'administrator',
+    'co_admin',
+    'developer',
+    'dev',
+    'mod',
+    'moderator',
+    'staff',
+  };
+
+  static bool canBypassMaintenanceMap(Map<String, dynamic>? profile) {
+    if (profile == null) return false;
+    if (_truthyFlag(profile['is_staff']) ||
+        _truthyFlag(profile['is_admin']) ||
+        _truthyFlag(profile['is_ceo']) ||
+        _truthyFlag(profile['is_founder']) ||
+        _truthyFlag(profile['is_dev']) ||
+        _truthyFlag(profile['is_mod'])) {
+      return true;
+    }
+    final role = profile['role']?.toString().trim().toLowerCase() ?? '';
+    final staffRole =
+        profile['staff_role']?.toString().trim().toLowerCase() ?? '';
+    return _maintenanceBypassRoles.contains(role) ||
+        _maintenanceBypassRoles.contains(staffRole);
+  }
 
   List<SavedAccount> get savedAccounts => _accounts.all;
   bool get canAddAccount => _accounts.canAddMore;

@@ -1075,6 +1075,184 @@ class AdminApi {
     }
   }
 
+  static Future<Map<String, dynamic>> setMaintenanceMode(
+    bool enabled,
+    String message,
+  ) async {
+    final trimmedMessage = message.trim();
+    final resp = await ApiClient.authenticatedRequest(
+      (headers) => http
+          .post(
+            Uri.parse('$_base/api/admin/maintenance'),
+            headers: headers,
+            body: jsonEncode({
+              'enabled': enabled,
+              'message': trimmedMessage,
+            }),
+          )
+          .timeout(const Duration(seconds: 12)),
+    );
+    _checkUnauthorized(resp);
+
+    if (resp.statusCode == 404 || resp.statusCode == 405) {
+      final fallbackResp = await ApiClient.authenticatedRequest(
+        (headers) => http
+            .post(
+              Uri.parse('$_base/api/admin/settings'),
+              headers: headers,
+              body: jsonEncode({
+                'maintenance': {
+                  'enabled': enabled,
+                  'message': trimmedMessage,
+                },
+              }),
+            )
+            .timeout(const Duration(seconds: 12)),
+      );
+      _checkUnauthorized(fallbackResp);
+      if (fallbackResp.statusCode < 200 || fallbackResp.statusCode >= 300) {
+        String err =
+            'Error al actualizar mantenimiento (${fallbackResp.statusCode})';
+        try {
+          final parsed = jsonDecode(fallbackResp.body);
+          if (parsed is Map && parsed['error'] != null) {
+            err = parsed['error'].toString();
+          }
+        } catch (_) {}
+        throw Exception(err);
+      }
+      logAuditEvent(
+        action: 'maintenance_update',
+        details: enabled
+            ? 'Mantenimiento activado: $trimmedMessage'
+            : 'Mantenimiento desactivado',
+      );
+      return {'success': true, 'enabled': enabled, 'message': trimmedMessage};
+    }
+
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+      String err = 'Error al actualizar mantenimiento (${resp.statusCode})';
+      try {
+        final parsed = jsonDecode(resp.body);
+        if (parsed is Map && parsed['error'] != null) {
+          err = parsed['error'].toString();
+        }
+      } catch (_) {}
+      throw Exception(err);
+    }
+
+    logAuditEvent(
+      action: 'maintenance_update',
+      details: enabled
+          ? 'Mantenimiento activado: $trimmedMessage'
+          : 'Mantenimiento desactivado',
+    );
+    try {
+      final decoded = jsonDecode(resp.body);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {}
+    return {'success': true, 'enabled': enabled, 'message': trimmedMessage};
+  }
+
+  static Future<Map<String, dynamic>> grantEmeralds({
+    required String identifier,
+    required int amount,
+    String? reason,
+  }) async {
+    final cleanId = identifier.trim();
+    if (cleanId.isEmpty) {
+      throw Exception('Debes indicar un @usuario o ID válido');
+    }
+    if (amount == 0) {
+      throw Exception('La cantidad de esmeraldas debe ser distinta de 0');
+    }
+    final cleanReason = reason?.trim();
+    final resp = await ApiClient.authenticatedRequest(
+      (headers) => http
+          .post(
+            Uri.parse('$_base/api/admin/emeralds/grant'),
+            headers: headers,
+            body: jsonEncode({
+              'identifier': cleanId,
+              'amount': amount,
+              if (cleanReason != null && cleanReason.isNotEmpty)
+                'reason': cleanReason,
+            }),
+          )
+          .timeout(const Duration(seconds: 15)),
+    );
+    _checkUnauthorized(resp);
+    Map<String, dynamic> data = <String, dynamic>{};
+    try {
+      final decoded = jsonDecode(resp.body);
+      if (decoded is Map) data = Map<String, dynamic>.from(decoded);
+    } catch (_) {}
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+      final err = data['error']?.toString() ??
+          data['message']?.toString() ??
+          'No se pudieron aplicar esmeraldas (${resp.statusCode})';
+      throw Exception(err);
+    }
+    logAuditEvent(
+      action: 'grant_emeralds',
+      targetName: cleanId,
+      details: 'Esmeraldas: $amount${cleanReason != null && cleanReason.isNotEmpty ? ' ($cleanReason)' : ''}',
+    );
+    return data.isNotEmpty ? data : {'success': true, 'amount': amount};
+  }
+
+  static Future<Map<String, dynamic>> sendAdminEmail({
+    required String mode,
+    String? to,
+    required String subject,
+    required String message,
+  }) async {
+    final cleanSubject = subject.trim();
+    final cleanMessage = message.trim();
+    final cleanTo = to?.trim();
+    if (cleanSubject.isEmpty) {
+      throw Exception('El asunto es obligatorio');
+    }
+    if (cleanMessage.isEmpty) {
+      throw Exception('El mensaje es obligatorio');
+    }
+    if (mode != 'all' && (cleanTo == null || cleanTo.isEmpty)) {
+      throw Exception('Debes indicar un destinatario (@usuario o correo)');
+    }
+    final resp = await ApiClient.authenticatedRequest(
+      (headers) => http
+          .post(
+            Uri.parse('$_base/api/admin/send-email'),
+            headers: headers,
+            body: jsonEncode({
+              'mode': mode,
+              if (cleanTo != null && cleanTo.isNotEmpty) 'to': cleanTo,
+              'subject': cleanSubject,
+              'message': cleanMessage,
+            }),
+          )
+          .timeout(const Duration(seconds: 30)),
+    );
+    _checkUnauthorized(resp);
+    Map<String, dynamic> data = <String, dynamic>{};
+    try {
+      final decoded = jsonDecode(resp.body);
+      if (decoded is Map) data = Map<String, dynamic>.from(decoded);
+    } catch (_) {}
+    if (resp.statusCode < 200 || resp.statusCode >= 300) {
+      final err = data['error']?.toString() ??
+          data['message']?.toString() ??
+          'No se pudo enviar el correo (${resp.statusCode})';
+      throw Exception(err);
+    }
+    logAuditEvent(
+      action: 'send_admin_email',
+      targetName: mode == 'all' ? 'ALL_USERS' : cleanTo,
+      details: 'Asunto: $cleanSubject',
+    );
+    return data.isNotEmpty ? data : {'success': true};
+  }
+
   static Future<Map<String, dynamic>> adminForceAllUsersPasswordReset({
     String reason = 'Auditoría y política de seguridad obligatoria',
     bool notifyUsers = true,

@@ -74,13 +74,30 @@ class _MaintenanceScreenState extends State<MaintenanceScreen>
 
   Future<void> _checkAdmin() async {
     try {
+      final auth = AuthService.instance;
+      if (auth != null && auth.canBypassMaintenance) {
+        if (mounted) {
+          setState(() => _isAdmin = true);
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => const HomeScreen()),
+          );
+        }
+        return;
+      }
       final uid = await AuthService.getCurrentUserId();
       if (uid == null) return;
       final profile = await ApiService.getProfile(uid);
-      if (mounted) {
-        setState(() {
-          _isAdmin = profile.isMod || profile.isDev || profile.isCeo || profile.isStaff;
-        });
+      final canBypass = profile.canBypassMaintenance ||
+          profile.isMod ||
+          profile.isDev ||
+          profile.isCeo ||
+          profile.isAdmin ||
+          profile.isStaff;
+      if (mounted && canBypass) {
+        setState(() => _isAdmin = true);
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+        );
       }
     } catch (_) {}
   }

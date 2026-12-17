@@ -34,6 +34,16 @@ class _ConfigTabState extends State<AdminConfigTab>
   final _targetCodeCtrl = TextEditingController();
   final _targetChangelogCtrl = TextEditingController();
   final _targetApkUrlCtrl = TextEditingController();
+  final _emeraldUserCtrl = TextEditingController();
+  final _emeraldAmountCtrl = TextEditingController();
+  final _emeraldReasonCtrl = TextEditingController();
+  final _emailToCtrl = TextEditingController();
+  final _emailSubjectCtrl = TextEditingController();
+  final _emailMessageCtrl = TextEditingController();
+  String _emailMode = 'single';
+  bool _isSavingMaintenance = false;
+  bool _isGrantingEmeralds = false;
+  bool _isSendingEmail = false;
   bool _isPosting = false;
 
   @override
@@ -50,6 +60,12 @@ class _ConfigTabState extends State<AdminConfigTab>
     _targetCodeCtrl.dispose();
     _targetChangelogCtrl.dispose();
     _targetApkUrlCtrl.dispose();
+    _emeraldUserCtrl.dispose();
+    _emeraldAmountCtrl.dispose();
+    _emeraldReasonCtrl.dispose();
+    _emailToCtrl.dispose();
+    _emailSubjectCtrl.dispose();
+    _emailMessageCtrl.dispose();
     super.dispose();
   }
 
@@ -194,6 +210,222 @@ class _ConfigTabState extends State<AdminConfigTab>
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _saveMaintenanceState() async {
+    if (_isSavingMaintenance) return;
+    final p = AdminPalette.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final enabled = _maintenance['enabled'] == true;
+    final msg = _maintenanceMsgCtrl.text.trim().isNotEmpty
+        ? _maintenanceMsgCtrl.text.trim()
+        : _defaultMaintenanceMsg;
+
+    setState(() {
+      _isSavingMaintenance = true;
+      _maintenance['message'] = msg;
+    });
+
+    try {
+      await ApiService.setMaintenanceMode(enabled, msg);
+      if (enabled) {
+        await ApiService.broadcastMaintenanceNotification(msg);
+      }
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(
+          content: Text(enabled
+              ? 'Modo mantenimiento activado correctamente'
+              : 'Modo mantenimiento desactivado correctamente'),
+          backgroundColor: enabled ? p.warning : p.success,
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(
+          content: Text(
+              'Error al guardar mantenimiento: ${e.toString().replaceFirst('Exception: ', '')}'),
+          backgroundColor: p.error,
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _isSavingMaintenance = false);
+    }
+  }
+
+  Future<void> _grantEmeralds() async {
+    if (_isGrantingEmeralds) return;
+    final p = AdminPalette.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final identifier = _emeraldUserCtrl.text.trim();
+    final amount = int.tryParse(_emeraldAmountCtrl.text.trim());
+    final reason = _emeraldReasonCtrl.text.trim();
+
+    if (identifier.isEmpty) {
+      messenger.showSnackBar(SnackBar(
+        content: const Text('Introduce un @usuario o ID válido'),
+        backgroundColor: p.warning,
+        behavior: SnackBarBehavior.floating,
+      ));
+      return;
+    }
+    if (amount == null || amount == 0) {
+      messenger.showSnackBar(SnackBar(
+        content: const Text('Introduce una cantidad numérica válida (ej. 500 o -200)'),
+        backgroundColor: p.warning,
+        behavior: SnackBarBehavior.floating,
+      ));
+      return;
+    }
+
+    setState(() => _isGrantingEmeralds = true);
+    try {
+      final res = await ApiService.grantEmeralds(
+        identifier: identifier,
+        amount: amount,
+        reason: reason.isEmpty ? null : reason,
+      );
+      _emeraldAmountCtrl.clear();
+      _emeraldReasonCtrl.clear();
+      final newBalance = res['balance'] ?? res['newBalance'] ?? res['emeralds'];
+      final target = res['username'] ?? identifier;
+      final sign = amount > 0 ? '+$amount' : '$amount';
+      final feedback = newBalance != null
+          ? 'Esmeraldas aplicadas ($sign) a $target · Saldo: $newBalance'
+          : 'Esmeraldas aplicadas ($sign) a $target';
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(
+          content: Text(feedback),
+          backgroundColor: p.success,
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(
+          content: Text(
+              'Error: ${e.toString().replaceFirst('Exception: ', '')}'),
+          backgroundColor: p.error,
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _isGrantingEmeralds = false);
+    }
+  }
+
+  Future<void> _sendAdminEmail() async {
+    if (_isSendingEmail) return;
+    final p = AdminPalette.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final isAll = _emailMode == 'all';
+    final to = _emailToCtrl.text.trim();
+    final subject = _emailSubjectCtrl.text.trim();
+    final message = _emailMessageCtrl.text.trim();
+
+    if (!isAll && to.isEmpty) {
+      messenger.showSnackBar(SnackBar(
+        content: const Text('Introduce un @usuario o correo destinatario'),
+        backgroundColor: p.warning,
+        behavior: SnackBarBehavior.floating,
+      ));
+      return;
+    }
+    if (subject.isEmpty || message.isEmpty) {
+      messenger.showSnackBar(SnackBar(
+        content: const Text('Completa el asunto y el mensaje del correo'),
+        backgroundColor: p.warning,
+        behavior: SnackBarBehavior.floating,
+      ));
+      return;
+    }
+
+    if (isAll) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: p.surface,
+          surfaceTintColor: Colors.transparent,
+          shape: adminDialogShape(p),
+          title: Row(
+            children: [
+              AdaptiveIcon(Icons.mail_rounded, color: p.info, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Confirmar envío masivo',
+                  style: TextStyle(
+                    color: p.text,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            'Vas a enviar un correo con asunto "$subject" a TODOS los usuarios registrados con email en Kirux. ¿Deseas continuar?',
+            style: TextStyle(color: p.subtext, fontSize: 13.5, height: 1.45),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text('Cancelar', style: TextStyle(color: p.subtext)),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: p.info,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: const Text('Sí, enviar a todos'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
+    setState(() => _isSendingEmail = true);
+    try {
+      final res = await ApiService.sendAdminEmail(
+        mode: _emailMode,
+        to: isAll ? null : to,
+        subject: subject,
+        message: message,
+      );
+      _emailSubjectCtrl.clear();
+      _emailMessageCtrl.clear();
+      if (!isAll) _emailToCtrl.clear();
+      final sentCount = res['sent'] ?? res['count'];
+      final okMsg = isAll
+          ? (sentCount != null
+              ? 'Correo masivo enviado ($sentCount destinatarios)'
+              : 'Correo masivo enviado correctamente')
+          : 'Correo enviado correctamente a $to';
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(
+          content: Text(okMsg),
+          backgroundColor: p.success,
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(
+          content: Text(
+              'Error al enviar correo: ${e.toString().replaceFirst('Exception: ', '')}'),
+          backgroundColor: p.error,
+          behavior: SnackBarBehavior.floating,
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _isSendingEmail = false);
     }
   }
 
@@ -419,13 +651,23 @@ class _ConfigTabState extends State<AdminConfigTab>
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Activar mantenimiento global',
-                      style: TextStyle(
-                        color: p.text,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Activar mantenimiento global',
+                          style: TextStyle(
+                            color: p.text,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Los Founders y Admins podrán seguir accediendo a la app normalmente.',
+                          style: TextStyle(color: p.subtext, fontSize: 11.5),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -438,55 +680,22 @@ class _ConfigTabState extends State<AdminConfigTab>
                   Switch.adaptive(
                     value: maintenanceOn,
                     activeTrackColor: p.warning,
-                    onChanged: (v) async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      final msg = _maintenanceMsgCtrl.text.trim().isNotEmpty
-                          ? _maintenanceMsgCtrl.text.trim()
-                          : _defaultMaintenanceMsg;
+                    onChanged: (v) {
                       setState(() {
                         _maintenance['enabled'] = v;
-                        _maintenance['message'] = msg;
                       });
-                      try {
-                        await ApiService.saveAdminSettings({
-                          'modules': _modules,
-                          'maintenance': _maintenance,
-                          'app_update': _appUpdate,
-                          'security': _security,
-                        });
-                        if (v) {
-                          await ApiService.broadcastMaintenanceNotification(
-                              msg);
-                        }
-                        if (mounted) {
-                          messenger.showSnackBar(SnackBar(
-                            content: Text(v
-                                ? 'Mantenimiento global activado y notificación enviada'
-                                : 'Mantenimiento global desactivado'),
-                            backgroundColor: v ? p.warning : p.success,
-                            duration: const Duration(seconds: 3),
-                            behavior: SnackBarBehavior.floating,
-                          ));
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          setState(() => _maintenance['enabled'] = !v);
-                          messenger.showSnackBar(SnackBar(
-                            content: Text('Error al guardar mantenimiento: $e'),
-                            backgroundColor: p.error,
-                            duration: const Duration(seconds: 4),
-                            behavior: SnackBarBehavior.floating,
-                          ));
-                        }
-                      }
                     },
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Text(
-                'Mensaje de aviso (se enviará automáticamente al activar)',
-                style: TextStyle(color: p.subtext, fontSize: 12),
+                'Mensaje visible para los usuarios',
+                style: TextStyle(
+                  color: p.subtext,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 6),
               TextField(
@@ -497,6 +706,232 @@ class _ConfigTabState extends State<AdminConfigTab>
                 decoration: adminInputDecoration(
                   p,
                   hint: 'Mensaje visible para los usuarios...',
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed:
+                      _isSavingMaintenance ? null : _saveMaintenanceState,
+                  icon: _isSavingMaintenance
+                      ? SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: maintenanceOn ? Colors.black : p.onAccent,
+                          ),
+                        )
+                      : const AdaptiveIcon(Icons.save_rounded, size: 16),
+                  label: Text(
+                    _isSavingMaintenance ? 'Guardando...' : 'Guardar estado',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: maintenanceOn ? p.warning : p.accent,
+                    foregroundColor:
+                        maintenanceOn ? Colors.black : p.onAccent,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        AdminSectionHeader(
+          title: 'Añadir esmeraldas',
+          icon: Icons.diamond_rounded,
+          color: p.success,
+        ),
+        const SizedBox(height: 10),
+        AdminCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Concede o descuenta esmeraldas a cualquier usuario por @usuario o ID.',
+                style: TextStyle(color: p.subtext, fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: TextField(
+                      controller: _emeraldUserCtrl,
+                      style: TextStyle(color: p.text, fontSize: 13),
+                      decoration: adminInputDecoration(
+                        p,
+                        hint: '@usuario o ID',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: _emeraldAmountCtrl,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        signed: true,
+                      ),
+                      style: TextStyle(color: p.text, fontSize: 13),
+                      decoration: adminInputDecoration(
+                        p,
+                        hint: '500 / -200',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _emeraldReasonCtrl,
+                style: TextStyle(color: p.text, fontSize: 13),
+                decoration: adminInputDecoration(
+                  p,
+                  hint: 'Motivo (opcional)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _isGrantingEmeralds ? null : _grantEmeralds,
+                  icon: _isGrantingEmeralds
+                      ? const SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const AdaptiveIcon(Icons.diamond_rounded, size: 16),
+                  label: Text(
+                    _isGrantingEmeralds
+                        ? 'Aplicando...'
+                        : 'Aplicar esmeraldas',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.success,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 22),
+        AdminSectionHeader(
+          title: 'Enviar correo',
+          icon: Icons.mail_outline_rounded,
+          color: p.info,
+        ),
+        const SizedBox(height: 10),
+        AdminCard(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  AdminFilterPill(
+                    label: 'Usuario / Correo específico',
+                    icon: Icons.person_outline_rounded,
+                    active: _emailMode == 'single',
+                    onTap: () => setState(() => _emailMode = 'single'),
+                  ),
+                  AdminFilterPill(
+                    label: 'Todos los usuarios',
+                    icon: Icons.groups_outlined,
+                    active: _emailMode == 'all',
+                    onTap: () => setState(() => _emailMode = 'all'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (_emailMode == 'single') ...[
+                TextField(
+                  controller: _emailToCtrl,
+                  style: TextStyle(color: p.text, fontSize: 13),
+                  decoration: adminInputDecoration(
+                    p,
+                    hint: 'Destinatario (@usuario o correo@ejemplo.com)',
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              TextField(
+                controller: _emailSubjectCtrl,
+                style: TextStyle(color: p.text, fontSize: 13),
+                decoration: adminInputDecoration(
+                  p,
+                  hint: 'Asunto del correo',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _emailMessageCtrl,
+                maxLines: 4,
+                style: TextStyle(color: p.text, fontSize: 13),
+                decoration: adminInputDecoration(
+                  p,
+                  hint: 'Escribe el mensaje del correo...',
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _isSendingEmail ? null : _sendAdminEmail,
+                  icon: _isSendingEmail
+                      ? const SizedBox(
+                          width: 15,
+                          height: 15,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const AdaptiveIcon(Icons.send_rounded, size: 16),
+                  label: Text(
+                    _isSendingEmail
+                        ? 'Enviando...'
+                        : (_emailMode == 'all'
+                            ? 'Enviar correo a todos'
+                            : 'Enviar correo'),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: p.info,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                  ),
                 ),
               ),
             ],

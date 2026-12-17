@@ -3423,6 +3423,31 @@ class ApiService {
 
   static Future<Map<String, dynamic>> getMaintenanceStatus() =>
       AdminApi.getMaintenanceStatus();
+  static Future<Map<String, dynamic>> setMaintenanceMode(
+          bool enabled, String message) =>
+      AdminApi.setMaintenanceMode(enabled, message);
+  static Future<Map<String, dynamic>> grantEmeralds({
+    required String identifier,
+    required int amount,
+    String? reason,
+  }) =>
+      AdminApi.grantEmeralds(
+        identifier: identifier,
+        amount: amount,
+        reason: reason,
+      );
+  static Future<Map<String, dynamic>> sendAdminEmail({
+    required String mode,
+    String? to,
+    required String subject,
+    required String message,
+  }) =>
+      AdminApi.sendAdminEmail(
+        mode: mode,
+        to: to,
+        subject: subject,
+        message: message,
+      );
   static Future<List<Map<String, dynamic>>> getActiveAds() =>
       AdminApi.getActiveAds();
   static Future<Map<String, dynamic>>

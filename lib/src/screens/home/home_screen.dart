@@ -245,8 +245,18 @@ class _HomeScreenState extends State<HomeScreen>
     _maintenanceTimer = Timer.periodic(const Duration(minutes: 2), (_) async {
       if (!mounted) return;
       try {
+        final auth = Provider.of<AuthService>(context, listen: false);
+        if (auth.canBypassMaintenance ||
+            (_currentUser != null && _currentUser!.canBypassMaintenance)) {
+          return;
+        }
         final status = await ApiService.getMaintenanceStatus();
         if (status['enabled'] == true && mounted) {
+          // Double-check privileges before redirecting
+          if (auth.canBypassMaintenance ||
+              (_currentUser != null && _currentUser!.canBypassMaintenance)) {
+            return;
+          }
           final msg = status['message']?.toString() ?? '';
           await PushNotificationService.showLocalNotification(
             title: 'Kirux — Mantenimiento',

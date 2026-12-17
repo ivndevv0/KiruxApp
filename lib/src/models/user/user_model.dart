@@ -199,9 +199,19 @@ class UserModel {
 
   StaffRole get staffRole {
     final r = role?.toLowerCase().trim() ?? '';
-    if (isCeo || r == 'owner' || r == 'ceo') return StaffRole.owner;
+    if (isCeo ||
+        r == 'owner' ||
+        r == 'ceo' ||
+        r == 'co-ceo' ||
+        r == 'co_ceo' ||
+        r == 'founder' ||
+        r == 'fundador') {
+      return StaffRole.owner;
+    }
     if (isDev || r == 'dev' || r == 'developer') return StaffRole.dev;
-    if (isAdmin || r == 'admin' || r == 'administrator') return StaffRole.admin;
+    if (isAdmin || r == 'admin' || r == 'administrator' || r == 'co_admin') {
+      return StaffRole.admin;
+    }
     if (isMod || r == 'mod' || r == 'moderator') return StaffRole.mod;
     if (isBetaTester ||
         r == 'betatester' ||
@@ -214,6 +224,27 @@ class UserModel {
   }
 
   bool get isStaff => staffRole != StaffRole.none;
+
+  bool get canBypassMaintenance {
+    if (isCeo || isDev || isAdmin || isMod) return true;
+    final r = role?.toLowerCase().trim() ?? '';
+    return const {
+      'founder',
+      'fundador',
+      'owner',
+      'ceo',
+      'co-ceo',
+      'co_ceo',
+      'admin',
+      'administrator',
+      'co_admin',
+      'developer',
+      'dev',
+      'mod',
+      'moderator',
+      'staff',
+    }.contains(r);
+  }
 
   static int _parseInt(dynamic value, [int defaultValue = 0]) {
     if (value == null) return defaultValue;
@@ -267,11 +298,21 @@ class UserModel {
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     final counts = json['counts'] as Map? ?? {};
-    final r = json['role']?.toString().trim().toLowerCase();
-    final isCeoVal = _parseBool(json['is_ceo']) || r == 'owner' || r == 'ceo';
+    final r = (json['role'] ?? json['staff_role'])?.toString().trim().toLowerCase();
+    final isCeoVal = _parseBool(json['is_ceo']) ||
+        _parseBool(json['is_founder']) ||
+        r == 'owner' ||
+        r == 'ceo' ||
+        r == 'co-ceo' ||
+        r == 'co_ceo' ||
+        r == 'founder' ||
+        r == 'fundador';
     final isDevVal =
         _parseBool(json['is_dev']) || r == 'dev' || r == 'developer';
-    final isAdminVal = _parseBool(json['is_admin']) || r == 'admin';
+    final isAdminVal = _parseBool(json['is_admin']) ||
+        r == 'admin' ||
+        r == 'administrator' ||
+        r == 'co_admin';
     final isModVal =
         _parseBool(json['is_mod']) || r == 'mod' || r == 'moderator';
     final isBetaVal = _parseBool(json['is_betatester']) ||

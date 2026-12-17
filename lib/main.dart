@@ -329,27 +329,40 @@ class _StartupGateState extends State<StartupGate> {
   Future<void> _checkAuth() async {
     if (!mounted) return;
 
-    try {
-      final maintenance = await ApiService.getMaintenanceStatus();
-      if (maintenance['enabled'] == true && mounted) {
-        final msg = maintenance['message']?.toString() ?? '';
-        final dur = PerformanceService.instance.routeTransition;
-        Navigator.of(context).pushReplacement(
-          PageRouteBuilder(
-            pageBuilder: (_, __, ___) => MaintenanceScreen(message: msg),
-            transitionsBuilder: (_, anim, __, child) =>
-                FadeTransition(opacity: anim, child: child),
-            transitionDuration: dur,
-          ),
-        );
-        return;
-      }
-    } catch (_) {}
-    if (!mounted) return;
-
     final auth = Provider.of<AuthService>(context, listen: false);
     final isLoggedIn = await auth.checkLoggedIn();
+    if (!mounted) return;
 
+    bool bypassMaintenance = isLoggedIn && auth.canBypassMaintenance;
+    if (isLoggedIn && !bypassMaintenance) {
+      try {
+        final uid = auth.currentUserId;
+        if (uid != null && uid.isNotEmpty) {
+          final profile = await ApiService.getProfile(uid);
+          bypassMaintenance = profile.canBypassMaintenance || profile.isStaff;
+        }
+      } catch (_) {}
+    }
+    if (!mounted) return;
+
+    if (!bypassMaintenance) {
+      try {
+        final maintenance = await ApiService.getMaintenanceStatus();
+        if (maintenance['enabled'] == true && mounted) {
+          final msg = maintenance['message']?.toString() ?? '';
+          final dur = PerformanceService.instance.routeTransition;
+          Navigator.of(context).pushReplacement(
+            PageRouteBuilder(
+              pageBuilder: (_, __, ___) => MaintenanceScreen(message: msg),
+              transitionsBuilder: (_, anim, __, child) =>
+                  FadeTransition(opacity: anim, child: child),
+              transitionDuration: dur,
+            ),
+          );
+          return;
+        }
+      } catch (_) {}
+    }
     if (!mounted) return;
 
     final dur = PerformanceService.instance.routeTransition;
