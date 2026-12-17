@@ -7,7 +7,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:open_filex/open_filex.dart';
-import 'package:share_plus/share_plus.dart';
+import '../chat/send_to_kirux_sheet.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import '../../models/post/post_model.dart';
 import '../../models/user/user_model.dart';
@@ -216,14 +216,7 @@ class _PostCardState extends State<PostCard>
   }
 
   void _sharePost(PostModel post) {
-    if (widget.onShare != null) {
-      widget.onShare!();
-      return;
-    }
-    final text = post.cleanContent.isEmpty
-        ? 'Mira esta publicacion en Kirux: https://kirux.eu/post/${post.id}'
-        : '${post.cleanContent}\n\nhttps://kirux.eu/post/${post.id}';
-    SharePlus.instance.share(ShareParams(text: text));
+    showSendToKiruxSheet(context, postId: post.id, preview: post.cleanContent);
   }
 
   void _showImageViewer(BuildContext context, String imageUrl) {
@@ -704,6 +697,7 @@ class _PostCardState extends State<PostCard>
     final isOwner = post.isOwnPost ||
         (currentUser != null && currentUser.id == post.userId);
     final canDelete = isOwner ||
+        (currentUser?.isAdmin ?? false) ||
         (currentUser?.isMod ?? false) ||
         (currentUser?.isDev ?? false) ||
         (currentUser?.isCeo ?? false);
@@ -980,7 +974,9 @@ class _PostCardState extends State<PostCard>
                             borderRadius: BorderRadius.circular(16)),
                         color: colors.cardElevated,
                         onSelected: (val) {
-                          if (val == 'pin') {
+                          if (val == 'send') {
+                            _sharePost(post);
+                          } else if (val == 'pin') {
                             _togglePin();
                           } else if (val == 'edit') {
                             _editPost(context);
@@ -1002,6 +998,13 @@ class _PostCardState extends State<PostCard>
                           }
                         },
                         itemBuilder: (ctx) => [
+                          const PopupMenuItem(
+                              value: 'send',
+                              child: Row(children: [
+                                AdaptiveIcon(Icons.send, size: 18),
+                                SizedBox(width: 10),
+                                Text('Enviar por Mensajes de Kirux')
+                              ])),
                           if (imageMediaList.isNotEmpty ||
                               effectiveVideoUrl != null)
                             const PopupMenuItem(
@@ -1191,8 +1194,10 @@ class _PostCardState extends State<PostCard>
                                     height: 100,
                                     color: colors.inputBg,
                                     alignment: Alignment.center,
-                                    child: AdaptiveIcon(Icons.broken_image_rounded,
-                                        color: colors.subtext, size: 32),
+                                    child: AdaptiveIcon(
+                                        Icons.broken_image_rounded,
+                                        color: colors.subtext,
+                                        size: 32),
                                   ),
                                 ),
                               ),
@@ -1451,7 +1456,7 @@ class _PostCardState extends State<PostCard>
                             label: '',
                             tooltip: 'Explicar con Krix',
                             onTap: () {
-                              final postText = post.content ?? '';
+                              final postText = post.content;
                               Navigator.of(context).push(
                                 MaterialPageRoute(
                                   builder: (_) => KrixChatScreen(

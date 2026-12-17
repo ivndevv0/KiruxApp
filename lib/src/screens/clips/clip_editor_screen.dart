@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../../widgets/common/adaptive_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/post/clip_model.dart';
 import '../../services/api/clips_api.dart';
@@ -87,7 +88,7 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
                                     onPressed: () =>
                                         update(() => color = value),
                                     tooltip: 'Color de texto',
-                                    icon: Icon(
+                                    icon: AdaptiveIcon(
                                         color == value
                                             ? Icons.check_circle
                                             : Icons.circle,
@@ -231,12 +232,12 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
                       IconButton(
                           onPressed:
                               _publishing ? null : () => Navigator.pop(context),
-                          icon: const Icon(Icons.close),
+                          icon: const AdaptiveIcon(Icons.close),
                           tooltip: 'Descartar clip'),
                       Expanded(
                           child: TextButton.icon(
                               onPressed: _publishing ? null : _music,
-                              icon: const Icon(Icons.music_note,
+                              icon: const AdaptiveIcon(Icons.music_note,
                                   color: Colors.white),
                               label: Text(
                                   _edit.musicTitle ?? 'Añade una canción',
@@ -289,7 +290,7 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
                                                                 : entry.key);
                                                       }
                                                     },
-                                              icon: Icon(entry.value),
+                                              icon: AdaptiveIcon(entry.value),
                                               tooltip: entry.key),
                                           Text(entry.key,
                                               style: const TextStyle(
@@ -395,7 +396,8 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
                                                       _edit.musicTitle = null;
                                                     }),
                                             tooltip: 'Quitar música',
-                                            icon: const Icon(Icons.close))
+                                            icon:
+                                                const AdaptiveIcon(Icons.close))
                                       ]),
                                       if (_musicDuration > 0)
                                         Row(children: [
@@ -508,11 +510,11 @@ class _MusicPickerState extends State<_MusicPicker> {
                           fontSize: 20, fontWeight: FontWeight.w700))),
               IconButton(
                   onPressed: _loading ? null : _search,
-                  icon: const Icon(Icons.refresh),
+                  icon: const AdaptiveIcon(Icons.refresh),
                   tooltip: 'Actualizar canciones'),
               IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
+                  icon: const AdaptiveIcon(Icons.close),
                   tooltip: 'Cerrar búsqueda')
             ]),
             TextField(
@@ -523,7 +525,7 @@ class _MusicPickerState extends State<_MusicPicker> {
                     labelText: 'Canción o artista',
                     suffixIcon: IconButton(
                         onPressed: _search,
-                        icon: const Icon(Icons.search),
+                        icon: const AdaptiveIcon(Icons.search),
                         tooltip: 'Buscar'))),
             if (_loading) const LinearProgressIndicator(),
             if (_error != null)
@@ -534,11 +536,11 @@ class _MusicPickerState extends State<_MusicPicker> {
                     itemBuilder: (_, i) {
                       final track = _tracks[i];
                       return ListTile(
-                          leading: const Icon(Icons.music_note),
+                          leading: const AdaptiveIcon(Icons.music_note),
                           title: Text(track.title,
                               maxLines: 2, overflow: TextOverflow.ellipsis),
                           subtitle: Text(track.author),
-                          trailing: const Icon(Icons.add),
+                          trailing: const AdaptiveIcon(Icons.add),
                           onTap: () => Navigator.pop(context, track));
                     })),
           ])));

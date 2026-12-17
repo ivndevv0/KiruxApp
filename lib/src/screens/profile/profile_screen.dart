@@ -1951,6 +1951,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildProfileBadges(List<BadgeModel> badges, AppColors colors) {
+    if (badges.length > 1) {
+      return ExpansionTile(
+        key: ValueKey(
+            'equipped-badges-${badges.map((badge) => badge.id).join('-')}'),
+        tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+        childrenPadding: const EdgeInsets.only(bottom: 8),
+        title: Text('Insignias equipadas (${badges.length})',
+            style: TextStyle(color: colors.text, fontWeight: FontWeight.w700)),
+        subtitle: Text(badges.map((badge) => badge.name).join(' · '),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: colors.subtext, fontSize: 12)),
+        iconColor: colors.primary,
+        collapsedIconColor: colors.subtext,
+        children: [
+          for (final badge in badges)
+            Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: _ProfileBadgeInfoCard(
+                    key: ValueKey('badge-${badge.id}'),
+                    badge: badge,
+                    colors: colors))
+        ],
+      );
+    }
     final badge = badges.first;
     return _ProfileBadgeInfoCard(
       key: ValueKey('badge-${badge.id}'),

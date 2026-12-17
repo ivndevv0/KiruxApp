@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../common/adaptive_icon.dart';
 import 'package:video_player/video_player.dart';
 import '../../models/post/clip_model.dart';
 import '../../services/media/clip_music_service.dart';
@@ -204,7 +205,7 @@ class _ClipPlayerState extends State<ClipPlayer> with WidgetsBindingObserver {
               if (_paused)
                 const IgnorePointer(
                     child: Center(
-                        child: Icon(Icons.play_arrow_rounded,
+                        child: AdaptiveIcon(Icons.play_arrow_rounded,
                             color: Colors.white70, size: 72))),
               ...widget.edit.texts.map((text) => Positioned(
                   left: text.x * box.maxWidth,

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:provider/provider.dart';
+import '../../services/auth/auth_service.dart';
+import '../../widgets/common/adaptive_icon.dart';
+import '../../widgets/chat/send_to_kirux_sheet.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import '../../models/post/clip_model.dart';
 import '../../services/api/api_service.dart';
@@ -11,7 +14,8 @@ import 'clip_editor_screen.dart';
 
 class ClipsScreen extends StatefulWidget {
   final bool active;
-  const ClipsScreen({super.key, required this.active});
+  final String? initialClipId;
+  const ClipsScreen({super.key, required this.active, this.initialClipId});
   @override
   State<ClipsScreen> createState() => _ClipsScreenState();
 }
@@ -52,7 +56,8 @@ class _ClipsScreenState extends State<ClipsScreen> {
       _error = null;
     });
     try {
-      final page = await ClipsApi.feed(before: refresh ? null : _next);
+      final page = await ClipsApi.feed(
+          before: refresh ? null : _next, postId: widget.initialClipId);
       if (mounted)
         setState(() {
           if (refresh) {
@@ -97,14 +102,14 @@ class _ClipsScreenState extends State<ClipsScreen> {
               actions: [
                 IconButton(
                     onPressed: _loading ? null : () => _load(refresh: true),
-                    icon: const Icon(Icons.refresh),
+                    icon: const AdaptiveIcon(Icons.refresh),
                     tooltip: 'Actualizar clips'),
                 IconButton(
                     onPressed: () => _open(() async {
                           if (await openClipEditor(context) == true)
                             await _load(refresh: true);
                         }),
-                    icon: const Icon(Icons.add),
+                    icon: const AdaptiveIcon(Icons.add),
                     tooltip: 'Crear clip'),
               ]),
           body: Padding(
@@ -118,8 +123,10 @@ class _ClipsScreenState extends State<ClipsScreen> {
                               : Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                      const Icon(Icons.video_library_outlined,
-                                          color: Colors.white70, size: 44),
+                                      const AdaptiveIcon(
+                                          Icons.video_library_outlined,
+                                          color: Colors.white70,
+                                          size: 44),
                                       const SizedBox(height: 16),
                                       Text(
                                           _error == null
@@ -160,7 +167,21 @@ class _ClipsScreenState extends State<ClipsScreen> {
                                   _visible &&
                                   !_overlayOpen &&
                                   index == _current,
-                              open: _open)),
+                              open: _open,
+                              onDeleted: () {
+                                setState(() {
+                                  _clips.removeAt(index);
+                                  _current = _current.clamp(0,
+                                      _clips.isEmpty ? 0 : _clips.length - 1);
+                                });
+                                WidgetsBinding.instance
+                                    .addPostFrameCallback((_) {
+                                  if (mounted &&
+                                      _pages.hasClients &&
+                                      _clips.isNotEmpty)
+                                    _pages.jumpToPage(_current);
+                                });
+                              })),
                       if (_loading)
                         const Align(
                             alignment: Alignment.topCenter,
@@ -181,11 +202,13 @@ class _ClipPage extends StatefulWidget {
   final ClipModel clip;
   final bool active;
   final Future<void> Function(Future<void> Function()) open;
+  final VoidCallback onDeleted;
   const _ClipPage(
       {super.key,
       required this.clip,
       required this.active,
-      required this.open});
+      required this.open,
+      required this.onDeleted});
   @override
   State<_ClipPage> createState() => _ClipPageState();
 }
@@ -193,7 +216,7 @@ class _ClipPage extends StatefulWidget {
 class _ClipPageState extends State<_ClipPage> {
   late bool _liked = widget.clip.liked;
   late int _likes = widget.clip.likes;
-  bool _busy = false;
+  bool _busy = false, _menuOpen = false;
   Future<void> _like() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -216,8 +239,17 @@ class _ClipPageState extends State<_ClipPage> {
   @override
   Widget build(BuildContext context) {
     final clip = widget.clip;
+    final auth = context.watch<AuthService>();
+    final canDelete = auth.currentUserId == clip.userId ||
+        auth.isAdmin ||
+        auth.isMod ||
+        auth.isDev ||
+        auth.isCeo;
     return Stack(fit: StackFit.expand, children: [
-      ClipPlayer(source: clip.videoUrl, edit: clip.edit, active: widget.active),
+      ClipPlayer(
+          source: clip.videoUrl,
+          edit: clip.edit,
+          active: widget.active && !_menuOpen),
       const IgnorePointer(
           child: DecoratedBox(
               decoration: BoxDecoration(
@@ -268,8 +300,10 @@ class _ClipPageState extends State<_ClipPage> {
           child: Column(children: [
             IconButton(
                 onPressed: _busy ? null : _like,
-                icon: Icon(_liked ? Icons.favorite : Icons.favorite_border,
-                    color: _liked ? Colors.redAccent : Colors.white, size: 32),
+                icon: AdaptiveIcon(
+                    _liked ? Icons.favorite : Icons.favorite_border,
+                    color: _liked ? Colors.redAccent : Colors.white,
+                    size: 32),
                 tooltip: _liked ? 'Quitar Me gusta' : 'Me gusta'),
             Text('$_likes', style: const TextStyle(color: Colors.white)),
             const SizedBox(height: 16),
@@ -282,19 +316,70 @@ class _ClipPageState extends State<_ClipPage> {
                           builder: (_) => CommentsSheet(
                               postId: clip.id, postAuthorId: clip.userId));
                     }),
-                icon: const Icon(Icons.chat_bubble_outline,
+                icon: const AdaptiveIcon(Icons.chat_bubble_outline,
                     color: Colors.white, size: 30),
                 tooltip: 'Comentarios'),
             const SizedBox(height: 16),
-            IconButton(
-                onPressed: () => widget.open(() async {
-                      await SharePlus.instance.share(ShareParams(
-                          text:
-                              'https://backend.kirux.eu/share/post/${clip.id}'));
-                    }),
-                icon:
-                    const Icon(Icons.ios_share, color: Colors.white, size: 30),
-                tooltip: 'Compartir clip'),
+            PopupMenuButton<String>(
+              tooltip: 'Opciones del clip',
+              onOpened: () => setState(() => _menuOpen = true),
+              onCanceled: () => setState(() => _menuOpen = false),
+              icon: const AdaptiveIcon(Icons.more_horiz_rounded,
+                  color: Colors.white, size: 30),
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                    value: 'send',
+                    child: Row(children: [
+                      AdaptiveIcon(Icons.send_rounded),
+                      SizedBox(width: 12),
+                      Text('Enviar por mensajes')
+                    ])),
+                if (canDelete)
+                  const PopupMenuItem(
+                      value: 'delete',
+                      child: Row(children: [
+                        AdaptiveIcon(Icons.delete_outline_rounded,
+                            color: Colors.redAccent),
+                        SizedBox(width: 12),
+                        Text('Eliminar clip')
+                      ])),
+              ],
+              onSelected: (value) {
+                setState(() => _menuOpen = false);
+                widget.open(() async {
+                  if (value == 'send') {
+                    await showSendToKiruxSheet(context,
+                        postId: clip.id, isClip: true, preview: clip.caption);
+                  } else if (value == 'delete' && canDelete) {
+                    final messenger = ScaffoldMessenger.of(context);
+                    final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                                title: const Text('¿Eliminar clip?'),
+                                content: const Text(
+                                    'El clip dejará de estar disponible en Kirux.'),
+                                actions: [
+                                  TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(ctx, false),
+                                      child: const Text('Cancelar')),
+                                  FilledButton(
+                                      onPressed: () => Navigator.pop(ctx, true),
+                                      child: const Text('Eliminar'))
+                                ]));
+                    if (confirmed != true || !mounted) return;
+                    try {
+                      await ApiService.deletePost(clip.id);
+                      if (mounted) widget.onDeleted();
+                    } catch (_) {
+                      if (mounted)
+                        messenger.showSnackBar(const SnackBar(
+                            content: Text('No se pudo eliminar el clip.')));
+                    }
+                  }
+                });
+              },
+            ),
           ])),
     ]);
   }

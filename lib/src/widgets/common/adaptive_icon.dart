@@ -3,6 +3,28 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 final Map<int, IconData> _cupertinoIconByMaterialCodePoint = {
+  Icons.add.codePoint: CupertinoIcons.add,
+  Icons.refresh.codePoint: CupertinoIcons.refresh,
+  Icons.video_library_outlined.codePoint: CupertinoIcons.play_rectangle,
+  Icons.video_library_rounded.codePoint: CupertinoIcons.play_rectangle_fill,
+  Icons.favorite.codePoint: CupertinoIcons.heart_fill,
+  Icons.favorite_border.codePoint: CupertinoIcons.heart,
+  Icons.chat_bubble_outline.codePoint: CupertinoIcons.chat_bubble,
+  Icons.music_note.codePoint: CupertinoIcons.music_note,
+  Icons.text_fields.codePoint: CupertinoIcons.textformat_size,
+  Icons.content_cut.codePoint: CupertinoIcons.scissors,
+  Icons.volume_up.codePoint: CupertinoIcons.volume_up,
+  Icons.speed.codePoint: CupertinoIcons.speedometer,
+  Icons.crop.codePoint: CupertinoIcons.crop,
+  Icons.fit_screen.codePoint: CupertinoIcons.resize,
+  Icons.shuffle.codePoint: CupertinoIcons.shuffle,
+  Icons.arrow_forward.codePoint: CupertinoIcons.arrow_right,
+  Icons.play_arrow.codePoint: CupertinoIcons.play_arrow,
+  Icons.play_circle_outline.codePoint: CupertinoIcons.play_circle,
+  Icons.send.codePoint: CupertinoIcons.paperplane,
+  Icons.group.codePoint: CupertinoIcons.person_2,
+  Icons.chevron_right.codePoint: CupertinoIcons.chevron_right,
+  Icons.circle.codePoint: CupertinoIcons.circle_fill,
   Icons.add_rounded.codePoint: CupertinoIcons.add,
   Icons.add_circle_outline.codePoint: CupertinoIcons.add_circled,
   Icons.add_circle_outline_rounded.codePoint: CupertinoIcons.add_circled,
@@ -134,7 +156,8 @@ final Map<int, IconData> _cupertinoIconByMaterialCodePoint = {
   Icons.visibility_rounded.codePoint: CupertinoIcons.eye,
   Icons.volume_off_rounded.codePoint: CupertinoIcons.volume_off,
   Icons.volume_up_rounded.codePoint: CupertinoIcons.volume_up,
-  Icons.warning_amber_rounded.codePoint: CupertinoIcons.exclamationmark_triangle,
+  Icons.warning_amber_rounded.codePoint:
+      CupertinoIcons.exclamationmark_triangle,
   Icons.warning_rounded.codePoint: CupertinoIcons.exclamationmark_triangle,
 };
 

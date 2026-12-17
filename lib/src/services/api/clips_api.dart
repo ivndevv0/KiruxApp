@@ -12,9 +12,13 @@ class ClipsPage {
 }
 
 class ClipsApi {
-  static Future<ClipsPage> feed({String? before}) async {
-    final uri = Uri.parse('${ApiClient.baseUrl}/api/clips').replace(
-        queryParameters: {'limit': '12', if (before != null) 'before': before});
+  static Future<ClipsPage> feed({String? before, String? postId}) async {
+    final uri =
+        Uri.parse('${ApiClient.baseUrl}/api/clips').replace(queryParameters: {
+      'limit': '12',
+      if (before != null) 'before': before,
+      if (postId != null) 'postId': postId
+    });
     final response = await ApiClient.authenticatedRequest((headers) =>
         http.get(uri, headers: headers).timeout(const Duration(seconds: 20)));
     ApiClient.checkUnauthorized(response);

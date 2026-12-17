@@ -5,6 +5,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 
 void main() {
+  testWidgets('clip tools use Cupertino glyphs on iOS', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      await tester.pumpWidget(const MaterialApp(
+          home: Row(children: [
+        AdaptiveIcon(Icons.video_library_outlined),
+        AdaptiveIcon(Icons.content_cut),
+        AdaptiveIcon(Icons.text_fields),
+        AdaptiveIcon(Icons.more_horiz_rounded),
+      ])));
+      expect(
+          tester.widgetList<Icon>(find.byType(Icon)).map((icon) => icon.icon), [
+        CupertinoIcons.play_rectangle,
+        CupertinoIcons.scissors,
+        CupertinoIcons.textformat_size,
+        CupertinoIcons.ellipsis,
+      ]);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
   testWidgets('uses native iOS glyphs for profile and account actions',
       (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
