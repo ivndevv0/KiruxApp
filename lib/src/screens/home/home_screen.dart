@@ -17,7 +17,6 @@ import '../../widgets/sheets/create_post_bottom_sheet.dart';
 import '../../widgets/post/post_card.dart';
 
 import '../../widgets/common/shimmer_loading.dart';
-import '../system/maintenance_screen.dart';
 import '../profile/profile_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../search/search_screen.dart';
@@ -27,6 +26,7 @@ import '../system/update_panel_screen.dart';
 import '../../services/system/app_refresh_service.dart';
 import '../../widgets/dialogs/offline_minigame_dialog.dart';
 import '../community/communities_screen.dart';
+import '../clips/clips_screen.dart';
 import 'feature_tour_screen.dart';
 import '../../widgets/navigation/home_bottom_nav.dart';
 import '../../widgets/navigation/kirux_drawer.dart';
@@ -45,7 +45,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
   List<PostModel> _posts = [];
 
@@ -74,13 +74,10 @@ class _HomeScreenState extends State<HomeScreen>
   final TextEditingController _repostController = TextEditingController();
   bool _dismissedEmailNotice = false;
   List<Map<String, dynamic>> _activeAds = [];
-  Timer? _maintenanceTimer;
-  bool _maintenanceNavigating = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _modeTabCtrl = TabController(length: 2, vsync: this);
     _feedScrollCtrl.addListener(_onFeedScroll);
     _modeTabCtrl.addListener(() async {
@@ -127,7 +124,6 @@ class _HomeScreenState extends State<HomeScreen>
       await _showFirstRunTour();
       if (!mounted) return;
 
-      _listenMaintenance();
       if (mounted) {
         _checkUpdateOnLaunch();
         UpdateService.listenRealtimeUpdates(context);
@@ -242,60 +238,6 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      unawaited(_checkMaintenanceStatus());
-    }
-  }
-
-  void _listenMaintenance() {
-    _maintenanceTimer?.cancel();
-    unawaited(_checkMaintenanceStatus());
-    _maintenanceTimer = Timer.periodic(
-      const Duration(seconds: 25),
-      (_) => unawaited(_checkMaintenanceStatus()),
-    );
-  }
-
-  Future<void> _checkMaintenanceStatus() async {
-    if (!mounted || _maintenanceNavigating) return;
-    try {
-      final auth = Provider.of<AuthService>(context, listen: false);
-      if (auth.canBypassMaintenance ||
-          (_currentUser != null && _currentUser!.canBypassMaintenance)) {
-        return;
-      }
-      final status = await ApiService.getMaintenanceStatus();
-      if (status['enabled'] == true && mounted && !_maintenanceNavigating) {
-        // Double-check privileges before redirecting
-        if (auth.canBypassMaintenance ||
-            (_currentUser != null && _currentUser!.canBypassMaintenance)) {
-          return;
-        }
-        _maintenanceNavigating = true;
-        _maintenanceTimer?.cancel();
-        _maintenanceTimer = null;
-        final msg = status['message']?.toString() ?? '';
-        unawaited(
-          PushNotificationService.showLocalNotification(
-            title: 'Kirux — Mantenimiento',
-            body: msg.isEmpty ? 'Kirux entrará en mantenimiento pronto' : msg,
-            payloadData: {'type': 'maintenance', 'message': msg},
-          ),
-        );
-        if (mounted) {
-          Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-            MaterialPageRoute(
-              builder: (_) => MaintenanceScreen(message: msg),
-            ),
-            (route) => false,
-          );
-        }
-      }
-    } catch (_) {}
-  }
-
   Future<void> _loadCurrentUser() async {
     try {
       final auth = Provider.of<AuthService>(context, listen: false);
@@ -407,9 +349,6 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _maintenanceTimer?.cancel();
-    _maintenanceTimer = null;
     AppRefreshService.instance.unregisterListener('home_feed');
     UpdateService.disposeRealtime();
     _modeTabCtrl.dispose();
@@ -481,8 +420,7 @@ class _HomeScreenState extends State<HomeScreen>
       }
 
       await _loadSeenFeedPosts(userId ?? '');
-      final cursorPagination =
-          requestFilter == 'recientes' ||
+      final cursorPagination = requestFilter == 'recientes' ||
           requestFilter == 'siguiendo' ||
           requestFilter == 'populares';
       final newPosts = await ApiService.getFeed(
@@ -494,9 +432,8 @@ class _HomeScreenState extends State<HomeScreen>
             : null,
         before: !refresh && cursorPagination ? _feedBefore : null,
         beforeId: !refresh && cursorPagination ? _feedBeforePostId : null,
-        beforeScore: !refresh && requestFilter == 'populares'
-            ? _feedBeforeScore
-            : null,
+        beforeScore:
+            !refresh && requestFilter == 'populares' ? _feedBeforeScore : null,
         limit: _feedPageSize,
         offset: !refresh && !cursorPagination ? _feedOffset : 0,
       );
@@ -536,8 +473,8 @@ class _HomeScreenState extends State<HomeScreen>
       final additions = refresh
           ? filteredPosts
           : filteredPosts
-                .where((post) => !_loadedFeedPostIds.contains(post.id))
-                .toList(growable: false);
+              .where((post) => !_loadedFeedPostIds.contains(post.id))
+              .toList(growable: false);
 
       setState(() {
         _isOfflineMode = false;
@@ -550,8 +487,7 @@ class _HomeScreenState extends State<HomeScreen>
           _loadedFeedPostIds.addAll(additions.map((post) => post.id));
           _posts.addAll(additions);
         }
-        _hasMore =
-            newPosts.length >= _feedPageSize &&
+        _hasMore = newPosts.length >= _feedPageSize &&
             (refresh || additions.isNotEmpty);
       });
       unawaited(_markFeedPostsSeen(userId ?? '', filteredPosts));
@@ -560,8 +496,7 @@ class _HomeScreenState extends State<HomeScreen>
       if (!mounted) return;
 
       final errStr = e.toString().toLowerCase();
-      final isOffline =
-          errStr.contains('socket') ||
+      final isOffline = errStr.contains('socket') ||
           errStr.contains('network') ||
           errStr.contains('timeout') ||
           errStr.contains('clientexception') ||
@@ -593,8 +528,7 @@ class _HomeScreenState extends State<HomeScreen>
 
       if (mounted) {
         final errStr = e.toString().toLowerCase();
-        final isOffline =
-            errStr.contains('socket') ||
+        final isOffline = errStr.contains('socket') ||
             errStr.contains('network') ||
             errStr.contains('timeout') ||
             errStr.contains('clientexception') ||
@@ -679,12 +613,9 @@ class _HomeScreenState extends State<HomeScreen>
             _posts[idx] = current;
           }
         });
-        final rawMsg = e
-            .toString()
-            .replaceFirst(RegExp(r'^Exception:\s*'), '')
-            .trim();
-        final cleanMsg =
-            rawMsg.isNotEmpty &&
+        final rawMsg =
+            e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '').trim();
+        final cleanMsg = rawMsg.isNotEmpty &&
                 !rawMsg.toLowerCase().contains('column') &&
                 !rawMsg.toLowerCase().contains('syntax')
             ? rawMsg
@@ -804,9 +735,8 @@ class _HomeScreenState extends State<HomeScreen>
                 ElevatedButton(
                   onPressed: () async {
                     final text = _repostController.text.trim();
-                    final opinion = text.isNotEmpty
-                        ? '\n\n[Repost opinion]: $text'
-                        : '';
+                    final opinion =
+                        text.isNotEmpty ? '\n\n[Repost opinion]: $text' : '';
                     final targetAuthor =
                         post.repostInfo?.originalAuthor ?? post.username;
                     final targetContent =
@@ -897,7 +827,8 @@ class _HomeScreenState extends State<HomeScreen>
         drawer: KiruxDrawer(
           currentUser: _currentUser,
           onProfileTap: () => setState(() => _currentIndex = 4),
-          onCommunitiesTap: () => setState(() => _currentIndex = 3),
+          onCommunitiesTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CommunitiesScreen())),
         ),
         resizeToAvoidBottomInset: false,
         body: IndexedStack(
@@ -910,7 +841,7 @@ class _HomeScreenState extends State<HomeScreen>
               userId: activeId,
             ),
             const UpdatePanelScreen(),
-            const CommunitiesScreen(),
+            ClipsScreen(active: _currentIndex == 3),
             ProfileScreen(
               key: ValueKey('profile_${activeId ?? "anon"}'),
               userId: activeId,
@@ -952,7 +883,7 @@ class _HomeScreenState extends State<HomeScreen>
         }
       },
       onCreatePostTap: _showCreatePost,
-      onCommunitiesTap: () => setState(() => _currentIndex = 3),
+      onClipsTap: () => setState(() => _currentIndex = 3),
       onProfileTap: () {
         if (_currentIndex == 4) {
           AppRefreshService.instance.triggerAutoRefresh(
@@ -991,7 +922,8 @@ class _HomeScreenState extends State<HomeScreen>
                   color: Color(0xFF00C853),
                   shape: BoxShape.circle,
                 ),
-                child: const AdaptiveIcon(Icons.check, color: Colors.white, size: 16),
+                child: const AdaptiveIcon(Icons.check,
+                    color: Colors.white, size: 16),
               ),
               const SizedBox(width: 12),
               const Expanded(
@@ -1114,7 +1046,10 @@ class _HomeScreenState extends State<HomeScreen>
                 onTap: () => _scaffoldKey.currentState?.openDrawer(),
                 child: UserAvatar(
                   imageUrl: _currentUser?.avatarUrl ??
-                      context.read<AuthService>().user?['avatar_url']?.toString(),
+                      context
+                          .read<AuthService>()
+                          .user?['avatar_url']
+                          ?.toString(),
                   username: _currentUser?.username ??
                       context.read<AuthService>().user?['username']?.toString(),
                   radius: 17,
@@ -1206,7 +1141,6 @@ class _HomeScreenState extends State<HomeScreen>
               const SizedBox(width: 6),
             ],
           ),
-
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
@@ -1226,47 +1160,47 @@ class _HomeScreenState extends State<HomeScreen>
                         scrollDirection: Axis.horizontal,
                         physics: const BouncingScrollPhysics(),
                         child: Row(
-                        children: [
-                          _buildFeedPill(
-                            colors: colors,
-                            label: 'Para ti',
-                            isSelected: _currentMode == 'publico' &&
-                                _currentFilter == 'algoritmo',
-                            onTap: () => _selectFeedPill(
-                              mode: 'publico',
-                              filter: 'algoritmo',
+                          children: [
+                            _buildFeedPill(
+                              colors: colors,
+                              label: 'Para ti',
+                              isSelected: _currentMode == 'publico' &&
+                                  _currentFilter == 'algoritmo',
+                              onTap: () => _selectFeedPill(
+                                mode: 'publico',
+                                filter: 'algoritmo',
+                              ),
                             ),
-                          ),
-                          _buildFeedPill(
-                            colors: colors,
-                            label: 'Siguiendo',
-                            isSelected: _currentMode == 'publico' &&
-                                _currentFilter == 'siguiendo',
-                            onTap: () => _selectFeedPill(
-                              mode: 'publico',
-                              filter: 'siguiendo',
+                            _buildFeedPill(
+                              colors: colors,
+                              label: 'Siguiendo',
+                              isSelected: _currentMode == 'publico' &&
+                                  _currentFilter == 'siguiendo',
+                              onTap: () => _selectFeedPill(
+                                mode: 'publico',
+                                filter: 'siguiendo',
+                              ),
                             ),
-                          ),
-                          _buildFeedPill(
-                            colors: colors,
-                            label: 'Anónimos',
-                            isSelected: _currentMode == 'anonimos',
-                            onTap: () => _selectFeedPill(
-                              mode: 'anonimos',
-                              filter: _currentFilter,
+                            _buildFeedPill(
+                              colors: colors,
+                              label: 'Anónimos',
+                              isSelected: _currentMode == 'anonimos',
+                              onTap: () => _selectFeedPill(
+                                mode: 'anonimos',
+                                filter: _currentFilter,
+                              ),
                             ),
-                          ),
-                          _buildFeedPill(
-                            colors: colors,
-                            label: 'Populares',
-                            isSelected: _currentMode == 'publico' &&
-                                _currentFilter == 'populares',
-                            onTap: () => _selectFeedPill(
-                              mode: 'publico',
-                              filter: 'populares',
+                            _buildFeedPill(
+                              colors: colors,
+                              label: 'Populares',
+                              isSelected: _currentMode == 'publico' &&
+                                  _currentFilter == 'populares',
+                              onTap: () => _selectFeedPill(
+                                mode: 'publico',
+                                filter: 'populares',
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
                         ),
                       ),
                     ),
@@ -1274,9 +1208,8 @@ class _HomeScreenState extends State<HomeScreen>
                   const SizedBox(width: 4),
                   IconButton(
                     tooltip: 'Actualizar publicaciones',
-                    onPressed: _isLoading
-                        ? null
-                        : () => _loadFeed(refresh: true),
+                    onPressed:
+                        _isLoading ? null : () => _loadFeed(refresh: true),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints.tightFor(
                       width: 36,
@@ -1298,8 +1231,7 @@ class _HomeScreenState extends State<HomeScreen>
           Consumer<AuthService>(
             builder: (context, auth, _) {
               final userEmail = auth.user?['email']?.toString() ?? '';
-              final hasRealEmail =
-                  userEmail.isNotEmpty &&
+              final hasRealEmail = userEmail.isNotEmpty &&
                   !userEmail.endsWith('@kirux.eu') &&
                   userEmail.contains('@');
               if (hasRealEmail || _dismissedEmailNotice) {
@@ -1310,11 +1242,9 @@ class _HomeScreenState extends State<HomeScreen>
               );
             },
           ),
-
           SliverToBoxAdapter(
             child: _buildNativeAdPost(colors, adIndex: 0),
           ),
-
           if (_isOfflineMode)
             SliverToBoxAdapter(
               child: Container(
@@ -1385,7 +1315,8 @@ class _HomeScreenState extends State<HomeScreen>
                     const SizedBox(width: 8),
                     ElevatedButton.icon(
                       onPressed: () => OfflineMinigameDialog.show(context),
-                      icon: const AdaptiveIcon(Icons.sports_esports_rounded, size: 15),
+                      icon: const AdaptiveIcon(Icons.sports_esports_rounded,
+                          size: 15),
                       label: const Text(
                         'Jugar 🎮',
                         style: TextStyle(
@@ -1410,7 +1341,6 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
               ),
             ),
-
           if (_isLoading && _posts.isEmpty)
             SliverList(
               delegate: SliverChildBuilderDelegate(
@@ -1485,9 +1415,8 @@ class _HomeScreenState extends State<HomeScreen>
                                   ),
                                 ),
                                 TextButton.icon(
-                                  onPressed: _isLoading
-                                      ? null
-                                      : () => _loadFeed(),
+                                  onPressed:
+                                      _isLoading ? null : () => _loadFeed(),
                                   icon: const AdaptiveIcon(
                                     Icons.refresh_rounded,
                                     size: 15,
@@ -1516,9 +1445,11 @@ class _HomeScreenState extends State<HomeScreen>
 
                 Widget? adWidget;
                 if (isAdsterraInterval) {
-                  adWidget = _buildAdsterraAdPost(colors, adIndex: position ~/ 21);
+                  adWidget =
+                      _buildAdsterraAdPost(colors, adIndex: position ~/ 21);
                 } else if (isAdsPanelInterval) {
-                  adWidget = _buildNativeAdPost(colors, adIndex: 1 + (position ~/ 21));
+                  adWidget =
+                      _buildNativeAdPost(colors, adIndex: 1 + (position ~/ 21));
                 }
 
                 return Column(
@@ -1550,24 +1481,24 @@ class _HomeScreenState extends State<HomeScreen>
     final title = _isOfflineMode
         ? 'No hay publicaciones guardadas'
         : _currentMode == 'anonimos'
-        ? 'Aún no hay publicaciones anónimas'
-        : _currentFilter == 'siguiendo'
-        ? 'Tu feed de Siguiendo está tranquilo'
-        : _currentFilter == 'recientes'
-        ? 'No hay publicaciones recientes'
-        : _currentFilter == 'populares'
-        ? 'Todavía no hay publicaciones populares'
-        : 'El feed está tranquilo';
+            ? 'Aún no hay publicaciones anónimas'
+            : _currentFilter == 'siguiendo'
+                ? 'Tu feed de Siguiendo está tranquilo'
+                : _currentFilter == 'recientes'
+                    ? 'No hay publicaciones recientes'
+                    : _currentFilter == 'populares'
+                        ? 'Todavía no hay publicaciones populares'
+                        : 'El feed está tranquilo';
     final description = _isOfflineMode
         ? 'Cuando vuelvas a tener conexión, podrás cargar las publicaciones nuevas.'
         : _currentFilter == 'siguiendo'
-        ? 'Sigue algunas cuentas y sus publicaciones aparecerán aquí.'
-        : 'Sé quien lo empiece: comparte algo con la comunidad.';
+            ? 'Sigue algunas cuentas y sus publicaciones aparecerán aquí.'
+            : 'Sé quien lo empiece: comparte algo con la comunidad.';
     final emptyIcon = _isOfflineMode
         ? Icons.cloud_off_rounded
         : _currentMode == 'anonimos'
-        ? Icons.masks_rounded
-        : Icons.dynamic_feed_rounded;
+            ? Icons.masks_rounded
+            : Icons.dynamic_feed_rounded;
 
     return Center(
       child: Padding(
@@ -1596,7 +1527,8 @@ class _HomeScreenState extends State<HomeScreen>
                       color: colors.primary.withValues(alpha: 0.25),
                     ),
                   ),
-                  child: AdaptiveIcon(emptyIcon, size: 34, color: colors.primary),
+                  child:
+                      AdaptiveIcon(emptyIcon, size: 34, color: colors.primary),
                 ),
                 const SizedBox(height: 18),
                 Text(
@@ -1947,9 +1879,8 @@ class _HomeScreenState extends State<HomeScreen>
                   onPressed: isSaving
                       ? null
                       : () async {
-                          final cleanEmail = emailCtrl.text
-                              .trim()
-                              .toLowerCase();
+                          final cleanEmail =
+                              emailCtrl.text.trim().toLowerCase();
                           if (cleanEmail.isEmpty ||
                               !cleanEmail.contains('@') ||
                               !cleanEmail.contains('.')) {
@@ -1965,8 +1896,8 @@ class _HomeScreenState extends State<HomeScreen>
                           try {
                             final fullName =
                                 auth.user?['full_name']?.toString() ??
-                                auth.user?['username']?.toString() ??
-                                '';
+                                    auth.user?['username']?.toString() ??
+                                    '';
                             final username =
                                 auth.user?['username']?.toString() ?? '';
 
@@ -2008,9 +1939,9 @@ class _HomeScreenState extends State<HomeScreen>
                             setSheetState(() {
                               isSaving = false;
                               errText = e.toString().replaceAll(
-                                'Exception: ',
-                                '',
-                              );
+                                    'Exception: ',
+                                    '',
+                                  );
                             });
                           }
                         },
@@ -2082,8 +2013,8 @@ class _HomeScreenState extends State<HomeScreen>
         (title.isNotEmpty ? title : 'Kirux Ads');
 
     final sponsorHandle = sponsorMap['username']?.toString() ?? 'kirux';
-    final avatarUrl = sponsorMap['avatar_url']?.toString() ??
-        ad['avatar_url']?.toString();
+    final avatarUrl =
+        sponsorMap['avatar_url']?.toString() ?? ad['avatar_url']?.toString();
     final isVerified = sponsorMap['is_verified'] == true ||
         ad['is_verified'] == true ||
         adId.startsWith('official_');
@@ -2106,7 +2037,8 @@ class _HomeScreenState extends State<HomeScreen>
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
             child: Row(
               children: [
-                AdaptiveIcon(Icons.campaign_rounded, size: 14, color: colors.primary),
+                AdaptiveIcon(Icons.campaign_rounded,
+                    size: 14, color: colors.primary),
                 const SizedBox(width: 5),
                 Text(
                   'Promocionado',
@@ -2326,8 +2258,7 @@ class _HomeScreenState extends State<HomeScreen>
         '';
     final rawBannerImg =
         _adsterraConfig?['banner_image_url']?.toString().trim() ?? '';
-    final rawBannerHtml =
-        _adsterraConfig?['banner_html']?.toString().trim() ??
+    final rawBannerHtml = _adsterraConfig?['banner_html']?.toString().trim() ??
         _adsterraConfig?['banner_code']?.toString().trim() ??
         '';
     final enabled = _adsterraConfig?['enabled'] != false;
@@ -2347,7 +2278,8 @@ class _HomeScreenState extends State<HomeScreen>
       if (match != null) targetUrl = match.group(0)!;
     }
     if (targetUrl.isEmpty) {
-      targetUrl = 'https://www.highperformanceformat.com/9a8b7c6d5e4f3a2b1c0d9e8f';
+      targetUrl =
+          'https://www.highperformanceformat.com/9a8b7c6d5e4f3a2b1c0d9e8f';
     }
 
     String bannerImg = rawBannerImg;
@@ -2380,7 +2312,8 @@ class _HomeScreenState extends State<HomeScreen>
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
             child: Row(
               children: [
-                AdaptiveIcon(Icons.public_rounded, size: 14, color: colors.primary),
+                AdaptiveIcon(Icons.public_rounded,
+                    size: 14, color: colors.primary),
                 const SizedBox(width: 5),
                 Text(
                   'Red Publicitaria · Adsterra',

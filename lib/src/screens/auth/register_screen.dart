@@ -1,3 +1,4 @@
+import '../../widgets/common/auth_crystal_background.dart';
 import 'package:flutter/material.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:provider/provider.dart';
@@ -129,7 +130,7 @@ class _RegisterScreenState extends State<RegisterScreen>
     final colors = AppColors.of(context);
     return Scaffold(
       backgroundColor: colors.bg,
-      body: SafeArea(
+      body: AuthCrystalBackground(child: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           child: FadeTransition(
@@ -438,6 +439,7 @@ class _RegisterScreenState extends State<RegisterScreen>
               ),
             ),
           ),
+      ),
     );
   }
 }

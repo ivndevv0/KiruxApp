@@ -1,3 +1,4 @@
+import '../../widgets/common/auth_crystal_background.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
@@ -759,8 +760,7 @@ class _LoginScreenState extends State<LoginScreen>
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => FocusScope.of(context).unfocus(),
-        child: ColoredBox(
-          color: colors.bg,
+        child: AuthCrystalBackground(
           child: SafeArea(
             child: FadeTransition(
               opacity: _fadeAnim,

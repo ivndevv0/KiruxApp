@@ -1,3 +1,4 @@
+import '../../screens/clips/clip_editor_screen.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -109,7 +110,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
   UserModel? _currentUser;
   bool _showThemeStrip = false;
   String? _selectedStickerUrl;
-
 
   late AnimationController _animCtrl;
   late Animation<double> _fadeAnim;
@@ -811,7 +811,8 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
           }
           final results = await Future.wait(batch.map((image) async {
             try {
-              final url = await ApiService.uploadImage(image, throwOnError: true);
+              final url =
+                  await ApiService.uploadImage(image, throwOnError: true);
               return _ImageUploadResult(url: url);
             } catch (error) {
               return _ImageUploadResult(error: error);
@@ -821,7 +822,8 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
             if (result.error != null) throw result.error!;
             final url = result.url;
             if (url == null || url.isEmpty) {
-              throw Exception('El servidor no devolvió la dirección de una imagen.');
+              throw Exception(
+                  'El servidor no devolvió la dirección de una imagen.');
             }
             uploadedUrls.add(url);
           }
@@ -1285,8 +1287,10 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                                               .withValues(alpha: 0.3),
                                           width: 1.2),
                                     ),
-                                    child: const AdaptiveIcon(Icons.close_rounded,
-                                        color: Colors.white, size: 17),
+                                    child: const AdaptiveIcon(
+                                        Icons.close_rounded,
+                                        color: Colors.white,
+                                        size: 17),
                                   ),
                                 ),
                               ),
@@ -1321,8 +1325,10 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                                         .withValues(alpha: 0.15),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const AdaptiveIcon(Icons.videocam_rounded,
-                                      color: Color(0xFFEF4444), size: 24),
+                                  child: const AdaptiveIcon(
+                                      Icons.videocam_rounded,
+                                      color: Color(0xFFEF4444),
+                                      size: 24),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -1358,8 +1364,8 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                                       _videoName = null;
                                     });
                                   },
-                                  icon:
-                                      const AdaptiveIcon(Icons.close_rounded, size: 20),
+                                  icon: const AdaptiveIcon(Icons.close_rounded,
+                                      size: 20),
                                   color: colors.subtext,
                                   tooltip: 'Quitar vídeo',
                                 ),
@@ -1400,9 +1406,10 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                                   child: Image.network(
                                     UrlHelper.fixMediaUrl(_selectedStickerUrl!),
                                     fit: BoxFit.contain,
-                                    errorBuilder: (_, __, ___) => const AdaptiveIcon(
-                                        Icons.broken_image_rounded,
-                                        size: 28),
+                                    errorBuilder: (_, __, ___) =>
+                                        const AdaptiveIcon(
+                                            Icons.broken_image_rounded,
+                                            size: 28),
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -1434,8 +1441,8 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                                     HapticFeedback.lightImpact();
                                     setState(() => _selectedStickerUrl = null);
                                   },
-                                  icon:
-                                      const AdaptiveIcon(Icons.close_rounded, size: 20),
+                                  icon: const AdaptiveIcon(Icons.close_rounded,
+                                      size: 20),
                                   color: colors.subtext,
                                   tooltip: 'Quitar sticker',
                                 ),
@@ -1625,22 +1632,34 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
             ),
             const SizedBox(width: 6),
             Expanded(
-              child: Text(
-                'Nueva publicación',
-                style: TextStyle(
-                  color: colors.text,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.3,
-                ),
-              ),
+              child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                value: 'post',
+                isExpanded: true,
+                items: const [
+                  DropdownMenuItem(value: 'post', child: Text('Publicación')),
+                  DropdownMenuItem(value: 'clip', child: Text('Clip'))
+                ],
+                onChanged: _isPosting
+                    ? null
+                    : (value) async {
+                        if (value != 'clip') return;
+                        FocusScope.of(context).unfocus();
+                        final posted = await openClipEditor(context);
+                        if (posted == true && mounted) {
+                          widget.onPosted?.call();
+                          Navigator.pop(context, true);
+                        }
+                      },
+              )),
             ),
             TextButton(
               onPressed: canPublish ? _publish : null,
               style: TextButton.styleFrom(
                 foregroundColor: colors.primary,
                 disabledForegroundColor: colors.subtext.withValues(alpha: .5),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 minimumSize: const Size(0, 36),
                 textStyle:
                     const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
@@ -1720,7 +1739,8 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (!_isAnonymous && _currentUser?.isVerified == true) ...[
+                      if (!_isAnonymous &&
+                          _currentUser?.isVerified == true) ...[
                         const SizedBox(width: 4),
                         AdaptiveIcon(Icons.verified_rounded,
                             color: colors.primary, size: 15),
@@ -2131,7 +2151,8 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AdaptiveIcon(icon, size: 16, color: isActive ? color : colors.subtext),
+            AdaptiveIcon(icon,
+                size: 16, color: isActive ? color : colors.subtext),
             const SizedBox(width: 5),
             Text(
               label,
@@ -2167,7 +2188,8 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
           children: [
             Row(
               children: [
-                AdaptiveIcon(Icons.palette_rounded, size: 14, color: colors.primary),
+                AdaptiveIcon(Icons.palette_rounded,
+                    size: 14, color: colors.primary),
                 const SizedBox(width: 6),
                 Text(
                   'Elige un fondo festivo o gradiente:',
@@ -2393,7 +2415,8 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      AdaptiveIcon(Icons.photo_rounded, size: 12, color: Colors.white),
+                      AdaptiveIcon(Icons.photo_rounded,
+                          size: 12, color: Colors.white),
                       SizedBox(width: 5),
                       Text(
                         'Foto Personalizada',
@@ -2766,8 +2789,8 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                   HapticFeedback.lightImpact();
                   setState(() => _showPollCreator = false);
                 },
-                child:
-                    AdaptiveIcon(Icons.close_rounded, color: colors.subtext, size: 18),
+                child: AdaptiveIcon(Icons.close_rounded,
+                    color: colors.subtext, size: 18),
               ),
             ],
           ),
@@ -2834,8 +2857,8 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
               if (_pollOptionControllers.length < 4)
                 TextButton.icon(
                   onPressed: _addPollOption,
-                  icon:
-                      AdaptiveIcon(Icons.add_rounded, size: 18, color: colors.primary),
+                  icon: AdaptiveIcon(Icons.add_rounded,
+                      size: 18, color: colors.primary),
                   label: Text(
                     'Añadir opción (${_pollOptionControllers.length}/4)',
                     style: TextStyle(

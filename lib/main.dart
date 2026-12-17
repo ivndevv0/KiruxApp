@@ -9,11 +9,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'src/screens/auth/login_screen.dart';
 import 'src/screens/home/home_screen.dart';
-import 'src/screens/system/maintenance_screen.dart';
+import 'src/widgets/common/maintenance_guard.dart';
 import 'src/services/auth/auth_service.dart';
 import 'src/services/theme/theme_provider.dart';
 import 'src/services/notifications/push_notification_service.dart';
-import 'src/services/api/api_service.dart';
 import 'src/services/system/performance_service.dart';
 import 'src/services/theme/seasonal_service.dart';
 import 'src/services/system/managed_media_service.dart';
@@ -185,7 +184,7 @@ class _KiruxAppState extends State<KiruxApp> with WidgetsBindingObserver {
         },
       ),
       builder: (context, child) {
-        Widget content = child ?? const SizedBox();
+        Widget content = MaintenanceGuard(child: child ?? const SizedBox());
         final media = MediaQuery.of(context);
         return ValueListenableBuilder<AccessibilityOptions>(
           valueListenable: AccessibilityPreferences.options,
@@ -331,38 +330,6 @@ class _StartupGateState extends State<StartupGate> {
 
     final auth = Provider.of<AuthService>(context, listen: false);
     final isLoggedIn = await auth.checkLoggedIn();
-    if (!mounted) return;
-
-    bool bypassMaintenance = isLoggedIn && auth.canBypassMaintenance;
-    if (isLoggedIn && !bypassMaintenance) {
-      try {
-        final uid = auth.currentUserId;
-        if (uid != null && uid.isNotEmpty) {
-          final profile = await ApiService.getProfile(uid);
-          bypassMaintenance = profile.canBypassMaintenance || profile.isStaff;
-        }
-      } catch (_) {}
-    }
-    if (!mounted) return;
-
-    if (!bypassMaintenance) {
-      try {
-        final maintenance = await ApiService.getMaintenanceStatus();
-        if (maintenance['enabled'] == true && mounted) {
-          final msg = maintenance['message']?.toString() ?? '';
-          final dur = PerformanceService.instance.routeTransition;
-          Navigator.of(context).pushReplacement(
-            PageRouteBuilder(
-              pageBuilder: (_, __, ___) => MaintenanceScreen(message: msg),
-              transitionsBuilder: (_, anim, __, child) =>
-                  FadeTransition(opacity: anim, child: child),
-              transitionDuration: dur,
-            ),
-          );
-          return;
-        }
-      } catch (_) {}
-    }
     if (!mounted) return;
 
     final dur = PerformanceService.instance.routeTransition;

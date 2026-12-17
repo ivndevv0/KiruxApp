@@ -18,7 +18,7 @@ void main() {
             onHomeTap: () {},
             onMessagesTap: () {},
             onCreatePostTap: () {},
-            onCommunitiesTap: () {},
+            onClipsTap: () {},
             onProfileTap: () {},
           ),
         ),
@@ -26,6 +26,8 @@ void main() {
     );
     await tester.pump();
 
+    expect(find.text('Clips'), findsOneWidget);
+    expect(find.text('Comunidades'), findsNothing);
     final navRect = tester.getRect(find.byType(HomeBottomNav));
     expect(navRect.top, greaterThan(700.0));
     expect(navRect.bottom, equals(844.0));

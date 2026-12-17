@@ -90,7 +90,7 @@ jobs:
         run: flutter pub get
 
       - name: Run focused Flutter tests
-        run: flutter test test/adaptive_icon_test.dart test/update_service_mirrors_test.dart
+        run: flutter test test/adaptive_icon_test.dart test/update_service_mirrors_test.dart test/maintenance_guard_test.dart test/home_bottom_nav_test.dart
 
       - name: Generate app launcher icons
         run: dart run flutter_launcher_icons

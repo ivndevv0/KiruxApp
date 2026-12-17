@@ -10,6 +10,7 @@ import 'tabs/admin_posts_tab.dart';
 import 'tabs/admin_reports_tab.dart';
 import 'tabs/admin_stickers_tab.dart';
 import 'tabs/admin_ads_tab.dart';
+import 'tabs/admin_requests_tab.dart';
 import 'tabs/admin_badges_tab.dart';
 import 'tabs/admin_logs_tab.dart';
 import 'tabs/admin_config_tab.dart';
@@ -125,6 +126,8 @@ class _AdminScreenState extends State<AdminScreen>
               icon: Icons.auto_awesome_rounded),
           _AdminTabItem(
               id: 'ads', label: 'Anuncios', icon: Icons.campaign_rounded),
+          _AdminTabItem(id: 'ad_requests', label: 'Solicitudes de anuncios', icon: Icons.playlist_add_check_rounded),
+          _AdminTabItem(id: 'verifications', label: 'Verificados', icon: Icons.verified_outlined),
           _AdminTabItem(
               id: 'badges',
               label: 'Insignias',
@@ -469,6 +472,10 @@ class _AdminScreenState extends State<AdminScreen>
           return const AdminReportsTab();
         case 'stickers':
           return const AdminStickersTab();
+        case 'ad_requests':
+          return const AdminRequestsTab(verification: false);
+        case 'verifications':
+          return const AdminRequestsTab(verification: true);
         case 'ads':
           return const AdminAdsTab();
         case 'badges':

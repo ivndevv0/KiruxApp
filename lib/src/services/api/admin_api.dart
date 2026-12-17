@@ -887,7 +887,7 @@ class AdminApi {
   static Future<Map<String, dynamic>> getMaintenanceStatus() async {
     try {
       final resp = await http
-          .get(Uri.parse('$_base/api/public/maintenance'))
+          .get(Uri.parse('$_base/api/public/maintenance?t=${DateTime.now().millisecondsSinceEpoch}'), headers: {'Cache-Control': 'no-cache'})
           .timeout(const Duration(seconds: 5));
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body) as Map<String, dynamic>;
@@ -896,8 +896,8 @@ class AdminApi {
             : data;
         if (m.containsKey('enabled')) {
           return {
-            'enabled': m['enabled'] == true,
-            'message': m['message']?.toString() ?? '',
+            'enabled': (data['enabled'] ?? m['enabled']) == true,
+            'message': (data['message'] ?? m['message'])?.toString() ?? '',
           };
         }
       }
@@ -916,7 +916,7 @@ class AdminApi {
       }
     } catch (_) {}
 
-    return {'enabled': false, 'message': ''};
+    throw Exception('No se pudo comprobar el estado de mantenimiento.');
   }
 
   static Future<void> saveAdminSettings(Map<String, dynamic> settings) async {

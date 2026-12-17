@@ -13,7 +13,7 @@ class HomeBottomNav extends StatelessWidget {
   final VoidCallback onHomeTap;
   final VoidCallback onMessagesTap;
   final VoidCallback onCreatePostTap;
-  final VoidCallback onCommunitiesTap;
+  final VoidCallback onClipsTap;
   final VoidCallback onProfileTap;
 
   const HomeBottomNav({
@@ -22,7 +22,7 @@ class HomeBottomNav extends StatelessWidget {
     required this.onHomeTap,
     required this.onMessagesTap,
     required this.onCreatePostTap,
-    required this.onCommunitiesTap,
+    required this.onClipsTap,
     required this.onProfileTap,
   });
 
@@ -108,11 +108,11 @@ class HomeBottomNav extends StatelessWidget {
                   ),
                   _CreatePostNavButton(onTap: onCreatePostTap),
                   _NavItem(
-                    icon: Icons.groups_outlined,
-                    activeIcon: Icons.groups_rounded,
-                    label: 'Comunidades',
+                    icon: Icons.video_library_outlined,
+                    activeIcon: Icons.video_library_rounded,
+                    label: 'Clips',
                     isActive: currentIndex == 3,
-                    onTap: onCommunitiesTap,
+                    onTap: onClipsTap,
                   ),
                   _NavItem(
                     icon: Icons.person_outline_rounded,
