@@ -34,7 +34,7 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
   final _edit = ClipEdit();
   final _caption = TextEditingController();
   final _requestId =
-      '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}';
+      '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(0x7fffffff)}';
   int _duration = 0;
   bool _publishing = false, _previewActive = true;
   String _tool = 'Recortar';
