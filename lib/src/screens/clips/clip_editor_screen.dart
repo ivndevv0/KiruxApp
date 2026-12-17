@@ -37,7 +37,7 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
       '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(0x7fffffff)}';
   int _duration = 0;
   bool _publishing = false, _previewActive = true;
-  String _tool = 'Recortar';
+  String _tool = '';
 
   @override
   void dispose() {
@@ -148,6 +148,12 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
 
   Future<void> _publish() async {
     if (_publishing || _duration == 0) return;
+    final length = _edit.endMs - _edit.startMs;
+    if (length < 1000 || length > 60000 || length / _edit.speed > 60000) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Ajusta el clip a un máximo de 60 segundos.')));
+      return;
+    }
     setState(() {
       _publishing = true;
       _previewActive = false;
@@ -191,173 +197,250 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
         canPop: !_publishing,
         child: Scaffold(
             backgroundColor: Colors.black,
-            appBar: AppBar(
-              backgroundColor: Colors.black,
-              foregroundColor: Colors.white,
-              title: const Text('Nuevo clip'),
-              leading: IconButton(
-                  onPressed: _publishing ? null : () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
-                  tooltip: 'Descartar clip'),
-              actions: [
-                TextButton(
-                    onPressed: _publishing || _duration == 0 ? null : _publish,
-                    child: Text(_publishing ? 'Publicando…' : 'Publicar'))
-              ],
-            ),
-            body: SafeArea(
-                child: Column(children: [
-              Expanded(
-                  child: Center(
-                      child: AspectRatio(
-                          aspectRatio: 9 / 16,
-                          child: ClipPlayer(
-                            source: widget.file.path,
-                            local: true,
-                            edit: _edit,
-                            active: _previewActive,
-                            onDuration: (duration) {
-                              if (mounted)
-                                setState(() {
-                                  _duration = duration.inMilliseconds;
-                                  _edit.endMs = min(_duration, 180000);
-                                });
-                            },
-                            onTextTap: _publishing ? null : _text,
-                            onTextMoved: _publishing
-                                ? null
-                                : (text, offset) => setState(() {
-                                      text.x = offset.dx;
-                                      text.y = offset.dy;
-                                    }),
-                          )))),
-              if (_publishing)
-                const LinearProgressIndicator(
-                    semanticsLabel: 'Publicando clip'),
-              SizedBox(
-                  height: 52,
-                  child: ListView(scrollDirection: Axis.horizontal, children: [
-                    for (final entry in <String, IconData>{
-                      'Recortar': Icons.content_cut,
-                      'Texto': Icons.text_fields,
-                      'Música': Icons.music_note,
-                      'Audio': Icons.volume_up,
-                      'Velocidad': Icons.speed,
-                      'Encuadre': Icons.crop
-                    }.entries)
-                      TextButton.icon(
-                          onPressed: _publishing
-                              ? null
-                              : () {
-                                  if (entry.key == 'Texto') {
-                                    _text();
-                                  } else if (entry.key == 'Música') {
-                                    _music();
-                                  } else if (entry.key == 'Encuadre') {
-                                    setState(() => _edit.cover = !_edit.cover);
-                                  } else {
-                                    setState(() => _tool = entry.key);
-                                  }
-                                },
-                          icon: Icon(entry.value, size: 20),
-                          label: Text(entry.key)),
-                  ])),
-              ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 180),
-                  child: SingleChildScrollView(
-                      child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Column(children: [
-                            if (_tool == 'Recortar' && _duration > 0) ...[
-                              Text(
-                                  '${_time(_edit.startMs)} — ${_time(_edit.endMs)} · ${((_edit.endMs - _edit.startMs) / 1000 / _edit.speed).toStringAsFixed(1)} s',
+            body: Stack(fit: StackFit.expand, children: [
+              ClipPlayer(
+                source: widget.file.path,
+                local: true,
+                edit: _edit,
+                active: _previewActive,
+                onDuration: (duration) {
+                  if (mounted)
+                    setState(() {
+                      _duration = duration.inMilliseconds;
+                      _edit.endMs = min(
+                          _duration, min(60000, (60000 * _edit.speed).floor()));
+                    });
+                },
+                onTextResized: _publishing
+                    ? null
+                    : (text, size) =>
+                        setState(() => text.size = size.clamp(12.0, 64.0)),
+                onTextTap: _publishing ? null : _text,
+                onTextMoved: _publishing
+                    ? null
+                    : (text, offset) => setState(() {
+                          text.x = offset.dx;
+                          text.y = offset.dy;
+                        }),
+              ),
+              SafeArea(
+                  child: Column(children: [
+                Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Row(children: [
+                      IconButton(
+                          onPressed:
+                              _publishing ? null : () => Navigator.pop(context),
+                          icon: const Icon(Icons.close),
+                          tooltip: 'Descartar clip'),
+                      Expanded(
+                          child: TextButton.icon(
+                              onPressed: _publishing ? null : _music,
+                              icon: const Icon(Icons.music_note,
+                                  color: Colors.white),
+                              label: Text(
+                                  _edit.musicTitle ?? 'Añade una canción',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style:
-                                      const TextStyle(color: Colors.white70)),
-                              RangeSlider(
-                                  values: RangeValues(_edit.startMs.toDouble(),
-                                      _edit.endMs.toDouble()),
-                                  max: _duration.toDouble(),
-                                  min: 0,
-                                  onChanged: _publishing
-                                      ? null
-                                      : (range) {
-                                          if (range.end - range.start >= 1000 &&
-                                              range.end - range.start <= 180000)
-                                            setState(() {
-                                              _edit.startMs =
-                                                  range.start.round();
-                                              _edit.endMs = range.end.round();
-                                            });
-                                        }),
-                            ],
-                            if (_tool == 'Velocidad')
-                              Wrap(
-                                  spacing: 8,
-                                  children: [.5, 1.0, 1.5, 2.0]
-                                      .map((speed) => ChoiceChip(
-                                          label: Text('${speed}×'),
-                                          selected: _edit.speed == speed,
-                                          onSelected: _publishing
-                                              ? null
-                                              : (_) => setState(
-                                                  () => _edit.speed = speed)))
-                                      .toList()),
-                            if (_tool == 'Audio') ...[
-                              _slider(
-                                  'Original',
-                                  _edit.originalVolume,
-                                  (v) =>
-                                      setState(() => _edit.originalVolume = v)),
-                              if (_edit.musicId != null) ...[
-                                _slider(
-                                    'Música',
-                                    _edit.musicVolume,
-                                    (v) =>
-                                        setState(() => _edit.musicVolume = v)),
-                                Row(children: [
-                                  Expanded(
-                                      child: Text(_edit.musicTitle ?? 'Música',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis)),
-                                  IconButton(
-                                      onPressed: _publishing
-                                          ? null
-                                          : () => setState(() {
-                                                _edit.musicId = null;
-                                                _edit.musicTitle = null;
+                                      const TextStyle(color: Colors.white)))),
+                      const SizedBox(width: 40)
+                    ])),
+                Expanded(
+                    child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (final entry in <String, IconData>{
+                                    'Texto': Icons.text_fields,
+                                    'Recortar': Icons.content_cut,
+                                    'Audio': Icons.volume_up,
+                                    'Velocidad': Icons.speed,
+                                    'Encuadre': Icons.crop
+                                  }.entries)
+                                    Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 4),
+                                        child: Column(children: [
+                                          IconButton.filledTonal(
+                                              style: IconButton.styleFrom(
+                                                  backgroundColor:
+                                                      Colors.black54,
+                                                  foregroundColor:
+                                                      Colors.white),
+                                              onPressed: _publishing
+                                                  ? null
+                                                  : () {
+                                                      if (entry.key ==
+                                                          'Texto') {
+                                                        _text();
+                                                      } else if (entry.key ==
+                                                          'Encuadre') {
+                                                        setState(() =>
+                                                            _edit.cover =
+                                                                !_edit.cover);
+                                                      } else {
+                                                        setState(() => _tool =
+                                                            _tool == entry.key
+                                                                ? ''
+                                                                : entry.key);
+                                                      }
+                                                    },
+                                              icon: Icon(entry.value),
+                                              tooltip: entry.key),
+                                          Text(entry.key,
+                                              style: const TextStyle(
+                                                  fontSize: 10,
+                                                  color: Colors.white))
+                                        ])),
+                                ])))),
+                if (_publishing)
+                  const LinearProgressIndicator(
+                      semanticsLabel: 'Publicando clip'),
+                Container(
+                    color: Colors.black87,
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 180),
+                        child: SingleChildScrollView(
+                            child: Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                child: Column(children: [
+                                  if (_tool == 'Recortar' && _duration > 0) ...[
+                                    Text(
+                                        '${_time(_edit.startMs)} — ${_time(_edit.endMs)} · ${((_edit.endMs - _edit.startMs) / 1000 / _edit.speed).toStringAsFixed(1)} s',
+                                        style: const TextStyle(
+                                            color: Colors.white70)),
+                                    RangeSlider(
+                                        values: RangeValues(
+                                            _edit.startMs.toDouble(),
+                                            _edit.endMs.toDouble()),
+                                        max: _duration.toDouble(),
+                                        min: 0,
+                                        onChanged: _publishing
+                                            ? null
+                                            : (range) {
+                                                final limit = min(
+                                                    60000,
+                                                    (60000 * _edit.speed)
+                                                        .floor());
+                                                var start = range.start.round(),
+                                                    end = range.end.round();
+                                                if (end - start > limit) {
+                                                  if ((start - _edit.startMs)
+                                                          .abs() >
+                                                      (end - _edit.endMs)
+                                                          .abs()) {
+                                                    end = min(_duration,
+                                                        start + limit);
+                                                  } else {
+                                                    start = max(0, end - limit);
+                                                  }
+                                                }
+                                                if (end - start >= 1000)
+                                                  setState(() {
+                                                    _edit.startMs = start;
+                                                    _edit.endMs = end;
+                                                  });
                                               }),
-                                      tooltip: 'Quitar música',
-                                      icon: const Icon(Icons.close))
-                                ]),
-                                if (_musicDuration > 0)
-                                  Row(children: [
-                                    Text('Desde ${_time(_edit.musicOffsetMs)}'),
-                                    Expanded(
-                                        child: Slider(
-                                            max: max(1, _musicDuration - 1000)
-                                                .toDouble(),
-                                            value:
-                                                _edit.musicOffsetMs.toDouble(),
-                                            onChanged: _publishing
+                                  ],
+                                  if (_tool == 'Velocidad')
+                                    Wrap(
+                                        spacing: 8,
+                                        children: [.5, 1.0, 1.5, 2.0]
+                                            .map((speed) => ChoiceChip(
+                                                label: Text('${speed}×'),
+                                                selected: _edit.speed == speed,
+                                                onSelected: _publishing
+                                                    ? null
+                                                    : (_) => setState(() {
+                                                          _edit.speed = speed;
+                                                          _edit.endMs = min(
+                                                              _edit.endMs,
+                                                              _edit.startMs +
+                                                                  min(
+                                                                      60000,
+                                                                      (60000 *
+                                                                              speed)
+                                                                          .floor()));
+                                                        })))
+                                            .toList()),
+                                  if (_tool == 'Audio') ...[
+                                    _slider(
+                                        'Original',
+                                        _edit.originalVolume,
+                                        (v) => setState(
+                                            () => _edit.originalVolume = v)),
+                                    if (_edit.musicId != null) ...[
+                                      _slider(
+                                          'Música',
+                                          _edit.musicVolume,
+                                          (v) => setState(
+                                              () => _edit.musicVolume = v)),
+                                      Row(children: [
+                                        Expanded(
+                                            child: Text(
+                                                _edit.musicTitle ?? 'Música',
+                                                maxLines: 1,
+                                                overflow:
+                                                    TextOverflow.ellipsis)),
+                                        IconButton(
+                                            onPressed: _publishing
                                                 ? null
-                                                : (v) => setState(() =>
-                                                    _edit.musicOffsetMs =
-                                                        v.round())))
+                                                : () => setState(() {
+                                                      _edit.musicId = null;
+                                                      _edit.musicTitle = null;
+                                                    }),
+                                            tooltip: 'Quitar música',
+                                            icon: const Icon(Icons.close))
+                                      ]),
+                                      if (_musicDuration > 0)
+                                        Row(children: [
+                                          Text(
+                                              'Desde ${_time(_edit.musicOffsetMs)}'),
+                                          Expanded(
+                                              child: Slider(
+                                                  max: max(1,
+                                                          _musicDuration - 1000)
+                                                      .toDouble(),
+                                                  value: _edit.musicOffsetMs
+                                                      .toDouble(),
+                                                  onChanged: _publishing
+                                                      ? null
+                                                      : (v) => setState(() =>
+                                                          _edit.musicOffsetMs =
+                                                              v.round())))
+                                        ]),
+                                    ],
+                                  ],
+                                  Row(children: [
+                                    Expanded(
+                                        child: TextField(
+                                            controller: _caption,
+                                            enabled: !_publishing,
+                                            maxLength: 500,
+                                            maxLines: 2,
+                                            minLines: 1,
+                                            decoration: const InputDecoration(
+                                                hintText:
+                                                    'Escribe una descripción…',
+                                                counterText: '',
+                                                border: InputBorder.none))),
+                                    const SizedBox(width: 8),
+                                    FilledButton(
+                                        onPressed: _publishing || _duration == 0
+                                            ? null
+                                            : _publish,
+                                        child: Text(_publishing
+                                            ? 'Publicando…'
+                                            : 'Publicar'))
                                   ]),
-                              ],
-                            ],
-                            TextField(
-                                controller: _caption,
-                                enabled: !_publishing,
-                                maxLength: 500,
-                                maxLines: 2,
-                                minLines: 1,
-                                decoration: const InputDecoration(
-                                    hintText: 'Escribe una descripción…',
-                                    counterText: '',
-                                    border: InputBorder.none)),
-                          ]))))
-            ]))),
+                                ])))))
+              ])),
+            ])),
       ));
 }
 
@@ -374,6 +457,12 @@ class _MusicPickerState extends State<_MusicPicker> {
   String? _error;
   int _generation = 0;
   @override
+  void initState() {
+    super.initState();
+    _search();
+  }
+
+  @override
   void dispose() {
     _generation++;
     _query.dispose();
@@ -381,14 +470,15 @@ class _MusicPickerState extends State<_MusicPicker> {
   }
 
   Future<void> _search() async {
-    if (_query.text.trim().isEmpty) return;
     final generation = ++_generation;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final tracks = await ClipMusicService.search(_query.text.trim());
+      final tracks = _query.text.trim().isEmpty
+          ? await ClipMusicService.recommended()
+          : await ClipMusicService.search(_query.text.trim());
       if (mounted && generation == _generation)
         setState(() {
           _tracks = tracks;
@@ -413,9 +503,13 @@ class _MusicPickerState extends State<_MusicPicker> {
           child: Column(children: [
             Row(children: [
               const Expanded(
-                  child: Text('Música de YouTube',
+                  child: Text('Añade una canción',
                       style: TextStyle(
                           fontSize: 20, fontWeight: FontWeight.w700))),
+              IconButton(
+                  onPressed: _loading ? null : _search,
+                  icon: const Icon(Icons.refresh),
+                  tooltip: 'Actualizar canciones'),
               IconButton(
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.close),

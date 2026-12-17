@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 class ClipMusicTrack {
@@ -28,6 +29,38 @@ class ClipMusicService {
     } finally {
       yt.close();
     }
+  }
+
+  static Future<List<ClipMusicTrack>> recommended() async {
+    final queries = [
+      'pop hits music',
+      'latin music canciones',
+      'indie music',
+      'lofi beats',
+      'dance music',
+      'reggaeton canciones',
+      'afrobeats music',
+      'rock songs',
+      'electronic music',
+      'rnb music'
+    ]..shuffle(Random());
+    final groups = await Future.wait(queries.take(4).map((query) async {
+      try {
+        return await search(query);
+      } catch (_) {
+        return <ClipMusicTrack>[];
+      }
+    }));
+    final unique = <String, ClipMusicTrack>{};
+    for (final tracks in groups) {
+      for (final track in tracks) {
+        unique[track.id] = track;
+      }
+    }
+    final result = unique.values.toList()..shuffle(Random());
+    if (result.isEmpty)
+      throw StateError('No se pudieron cargar las canciones.');
+    return result;
   }
 
   /// Resolve on each device; expiring YouTube stream URLs are never stored in a post.

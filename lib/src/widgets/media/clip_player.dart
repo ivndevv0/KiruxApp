@@ -13,6 +13,7 @@ class ClipPlayer extends StatefulWidget {
   final ValueChanged<Duration>? onDuration;
   final void Function(ClipText text, Offset position)? onTextMoved;
   final ValueChanged<ClipText>? onTextTap;
+  final void Function(ClipText text, double size)? onTextResized;
   const ClipPlayer(
       {super.key,
       required this.source,
@@ -21,7 +22,8 @@ class ClipPlayer extends StatefulWidget {
       this.active = true,
       this.onDuration,
       this.onTextMoved,
-      this.onTextTap});
+      this.onTextTap,
+      this.onTextResized});
   @override
   State<ClipPlayer> createState() => _ClipPlayerState();
 }
@@ -31,6 +33,7 @@ class _ClipPlayerState extends State<ClipPlayer> with WidgetsBindingObserver {
   String? _error, _musicId;
   bool _ready = false, _paused = false, _seeking = false, _foreground = true;
   int _audioGeneration = 0;
+  double _gestureTextSize = 28;
   bool get _playing => widget.active && !_paused && _foreground;
 
   @override
@@ -212,15 +215,29 @@ class _ClipPlayerState extends State<ClipPlayer> with WidgetsBindingObserver {
                         onTap: widget.onTextTap == null
                             ? null
                             : () => widget.onTextTap!(text),
-                        onPanUpdate: widget.onTextMoved == null
+                        onScaleStart: widget.onTextMoved == null
                             ? null
-                            : (details) => widget.onTextMoved!(
-                                text,
-                                Offset(
-                                    (text.x + details.delta.dx / box.maxWidth)
-                                        .clamp(.05, .95),
-                                    (text.y + details.delta.dy / box.maxHeight)
-                                        .clamp(.05, .95))),
+                            : (_) => _gestureTextSize = text.size,
+                        onScaleUpdate: widget.onTextMoved == null
+                            ? null
+                            : (details) {
+                                widget.onTextMoved!(
+                                    text,
+                                    Offset(
+                                        (text.x +
+                                                details.focalPointDelta.dx /
+                                                    box.maxWidth)
+                                            .clamp(.05, .95),
+                                        (text.y +
+                                                details.focalPointDelta.dy /
+                                                    box.maxHeight)
+                                            .clamp(.05, .95)));
+                                if (details.pointerCount > 1)
+                                  widget.onTextResized?.call(
+                                      text,
+                                      (_gestureTextSize * details.scale)
+                                          .clamp(12.0, 64.0));
+                              },
                         child: ConstrainedBox(
                             constraints:
                                 BoxConstraints(maxWidth: box.maxWidth * .9),

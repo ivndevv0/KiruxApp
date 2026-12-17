@@ -631,9 +631,7 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           AdaptiveIcon(
-                            isCopied
-                                ? Icons.check_rounded
-                                : Icons.copy_rounded,
+                            isCopied ? Icons.check_rounded : Icons.copy_rounded,
                             size: 14,
                             color: isCopied
                                 ? colors.primary
@@ -672,16 +670,16 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
         child: LiquidGlassSurface(
           borderRadius: 28,
           useNativeGlass: false,
-          tintColor: colors.isDark
-              ? const Color(0xCC111916)
-              : const Color(0xEBFFFFFF),
+          tintColor:
+              colors.isDark ? const Color(0xCC111916) : const Color(0xEBFFFFFF),
           borderColor: colors.isDark
               ? Colors.white.withValues(alpha: 0.11)
               : Colors.black.withValues(alpha: 0.08),
           padding: const EdgeInsets.fromLTRB(16, 5, 6, 5),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: colors.isDark ? 0.34 : 0.08),
+              color:
+                  Colors.black.withValues(alpha: colors.isDark ? 0.34 : 0.08),
               blurRadius: 20,
               offset: const Offset(0, 6),
             ),
@@ -802,130 +800,35 @@ class _KrixThinkingIndicatorState extends State<_KrixThinkingIndicator>
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final emerald = colors.primary;
-    const teal = Color(0xFF14B8A6);
-    const mint = Color(0xFF6EE7B7);
-
-    final pillBg = colors.isDark
-        ? const Color(0xCC0D1814)
-        : const Color(0xEBF2FBF6);
-    final borderCol = emerald.withValues(alpha: colors.isDark ? 0.28 : 0.24);
-
-    if (reduceMotion) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: pillBg,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: borderCol),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 18,
-              height: 16,
-              child: CustomPaint(
-                painter: _KrixLiquidWavePainter(
-                  progress: 0.25,
-                  primary: emerald,
-                  secondary: teal,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              'Pensando...',
-              style: TextStyle(
-                color: colors.text.withValues(alpha: 0.85),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
     return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) {
-        final t = _controller.value;
-        final phaseIndex = ((t * _phases.length).floor()) % _phases.length;
-        final label = _phases[phaseIndex];
-        final shimmerPos = (t * 2.0) % 1.0;
-
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 9, 16, 9),
-              decoration: BoxDecoration(
-                color: pillBg,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: borderCol, width: 1),
-                boxShadow: [
-                  BoxShadow(
-                    color: emerald.withValues(
-                      alpha: 0.12 + 0.08 * math.sin(t * 2 * math.pi),
-                    ),
-                    blurRadius: 18,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+        animation: _controller,
+        builder: (context, _) {
+          final progress = reduceMotion ? .25 : _controller.value;
+          final label = reduceMotion
+              ? _phases.first
+              : _phases[(progress * _phases.length).floor() % _phases.length];
+          return Semantics(
+              liveRegion: true,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
                   SizedBox(
-                    width: 18,
-                    height: 16,
-                    child: CustomPaint(
-                      painter: _KrixLiquidWavePainter(
-                        progress: t,
-                        primary: emerald,
-                        secondary: teal,
-                      ),
-                    ),
-                  ),
+                      width: 18,
+                      height: 16,
+                      child: CustomPaint(
+                          painter: _KrixLiquidWavePainter(
+                              progress: progress,
+                              primary: colors.primary,
+                              secondary: const Color(0xFF14B8A6)))),
                   const SizedBox(width: 10),
-                  ShaderMask(
-                    blendMode: BlendMode.srcIn,
-                    shaderCallback: (bounds) {
-                      final dx = (shimmerPos * 2.4) - 0.7;
-                      return LinearGradient(
-                        begin: Alignment(dx - 0.5, 0),
-                        end: Alignment(dx + 0.5, 0),
-                        colors: [
-                          colors.text.withValues(alpha: 0.55),
-                          colors.isDark ? mint : emerald,
-                          colors.text.withValues(alpha: 0.55),
-                        ],
-                      ).createShader(bounds);
-                    },
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 280),
-                      switchInCurve: Curves.easeOut,
-                      switchOutCurve: Curves.easeIn,
-                      child: Text(
-                        label,
-                        key: ValueKey(label),
-                        style: const TextStyle(
+                  Text(label,
+                      style: TextStyle(
+                          color: colors.subtext,
                           fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.1,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
+                          fontWeight: FontWeight.w600)),
+                ]),
+              ));
+        });
   }
 }
 

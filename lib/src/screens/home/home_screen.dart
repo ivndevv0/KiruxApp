@@ -27,6 +27,7 @@ import '../../services/system/app_refresh_service.dart';
 import '../../widgets/dialogs/offline_minigame_dialog.dart';
 import '../community/communities_screen.dart';
 import '../clips/clips_screen.dart';
+import '../clips/clip_editor_screen.dart';
 import 'feature_tour_screen.dart';
 import '../../widgets/navigation/home_bottom_nav.dart';
 import '../../widgets/navigation/kirux_drawer.dart';
@@ -898,6 +899,62 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _showCreatePost() async {
+    var clip = false;
+    final selection = await showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+          builder: (context, update) => Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text('¿Qué quieres compartir?',
+                          style: TextStyle(
+                              fontSize: 22, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 20),
+                      Icon(
+                          clip
+                              ? Icons.video_library_outlined
+                              : Icons.edit_note_rounded,
+                          size: 48),
+                      const SizedBox(height: 12),
+                      Text(
+                          clip
+                              ? 'Un vídeo de hasta 60 segundos'
+                              : 'Texto, fotos o una encuesta',
+                          textAlign: TextAlign.center),
+                      const SizedBox(height: 24),
+                      SegmentedButton<bool>(
+                          segments: const [
+                            ButtonSegment(
+                                value: false,
+                                label: Text('Publicación'),
+                                icon: Icon(Icons.edit_outlined)),
+                            ButtonSegment(
+                                value: true,
+                                label: Text('Clip'),
+                                icon: Icon(Icons.play_circle_outline)),
+                          ],
+                          selected: {
+                            clip
+                          },
+                          onSelectionChanged: (value) =>
+                              update(() => clip = value.first)),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                          onPressed: () => Navigator.pop(sheetContext, clip),
+                          child: const Text('Continuar')),
+                    ]),
+              )),
+    );
+    if (!mounted || selection == null) return;
+    if (selection) {
+      await openClipEditor(context);
+      return;
+    }
     final posted = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => CreatePostBottomSheet(
