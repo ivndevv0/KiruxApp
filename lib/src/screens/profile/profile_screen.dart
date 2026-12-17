@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/api/api_service.dart';
+import '../../services/api/emeralds_api.dart';
 import '../../models/user/user_model.dart';
 import '../../models/post/post_model.dart';
 import '../../models/badges/badge_model.dart';
@@ -49,6 +50,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   UserModel? _user;
   List<BadgeModel> _userBadges = const [];
+  Map<String, dynamic> _emeraldProfile = const <String, dynamic>{};
   int _badgeLoadGeneration = 0;
   List<PostModel> _posts = [];
   final Set<String> _likingPostIds = <String>{};
@@ -110,6 +112,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       _user = null;
       _userBadges = const [];
+      _emeraldProfile = const <String, dynamic>{};
       _badgeLoadGeneration++;
       _posts = [];
       _postsLoading = false;
@@ -172,8 +175,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       });
       if (fetchedUser != null) {
         _loadUserBadges(fetchedUser.id, isOwn: fetchedUser.id == currentId);
+        _loadEmeraldProfile(fetchedUser.id, generation);
       } else {
         _userBadges = const [];
+        _emeraldProfile = const <String, dynamic>{};
       }
       if (fetchedUser != null && mounted) await _loadPosts();
     } catch (e) {
@@ -182,6 +187,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
         setState(() => _isLoading = false);
       }
     }
+  }
+
+  Future<void> _loadEmeraldProfile(String userId, int generation) async {
+    try {
+      final data = await EmeraldsApi.getProfile(userId);
+      if (!mounted || generation != _profileLoadGeneration) return;
+      setState(() => _emeraldProfile = data);
+    } catch (e) {
+      debugPrint('Emerald profile load error: $e');
+    }
+  }
+
+  Color? _parseEmeraldHex(dynamic raw) {
+    final value = raw?.toString().trim() ?? '';
+    if (value.isEmpty) return null;
+    final clean = value.replaceFirst('#', '');
+    final parsed = int.tryParse(clean, radix: 16);
+    if (parsed == null) return null;
+    return clean.length == 6 ? Color(0xFF000000 | parsed) : Color(parsed);
+  }
+
+  String _emeraldStickerEmoji(Map<String, dynamic> sticker) {
+    final direct = sticker['emoji']?.toString().trim();
+    if (direct != null && direct.isNotEmpty) return direct;
+    final meta = sticker['metadata'] is Map
+        ? Map<String, dynamic>.from(sticker['metadata'] as Map)
+        : const <String, dynamic>{};
+    final metaEmoji = meta['emoji']?.toString().trim();
+    if (metaEmoji != null && metaEmoji.isNotEmpty) return metaEmoji;
+    final item = sticker['item'] is Map
+        ? Map<String, dynamic>.from(sticker['item'] as Map)
+        : const <String, dynamic>{};
+    final itemMeta = item['metadata'] is Map
+        ? Map<String, dynamic>.from(item['metadata'] as Map)
+        : const <String, dynamic>{};
+    final itemEmoji =
+        (itemMeta['emoji'] ?? item['icon'] ?? sticker['icon'])?.toString().trim();
+    if (itemEmoji != null && itemEmoji.isNotEmpty) return itemEmoji;
+    return '✦';
   }
 
   Future<void> _loadUserBadges(String userId, {required bool isOwn}) async {
@@ -1079,7 +1123,63 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ? constraints.maxWidth
               : (screenWidth - 32).clamp(280.0, 1200.0).toDouble();
 
+          final equipped = _emeraldProfile['equipped'] is Map
+              ? Map<String, dynamic>.from(_emeraldProfile['equipped'] as Map)
+              : _emeraldProfile;
+          final eqFrame = equipped['frame'] is Map
+              ? Map<String, dynamic>.from(equipped['frame'] as Map)
+              : null;
+          final eqTheme = equipped['theme'] is Map
+              ? Map<String, dynamic>.from(equipped['theme'] as Map)
+              : null;
+          final eqEffect = equipped['effect'] is Map
+              ? Map<String, dynamic>.from(equipped['effect'] as Map)
+              : null;
+          final eqFont = equipped['font'] is Map
+              ? Map<String, dynamic>.from(equipped['font'] as Map)
+              : null;
+          final eqStickers = equipped['stickers'] is List
+              ? (equipped['stickers'] as List)
+                  .whereType<Map>()
+                  .map((e) => Map<String, dynamic>.from(e))
+                  .toList()
+              : const <Map<String, dynamic>>[];
+
+          final eqFontMeta = eqFont?['metadata'] is Map
+              ? Map<String, dynamic>.from(eqFont!['metadata'] as Map)
+              : const <String, dynamic>{};
+          final equippedFontFamily =
+              eqFontMeta['fontFamily']?.toString().trim();
+
+          final eqFrameMeta = eqFrame?['metadata'] is Map
+              ? Map<String, dynamic>.from(eqFrame!['metadata'] as Map)
+              : const <String, dynamic>{};
+          final eqFrameColorsRaw = eqFrameMeta['colors'] is List
+              ? (eqFrameMeta['colors'] as List)
+              : const [];
+          final eqFrameColors = eqFrameColorsRaw
+              .map((c) => _parseEmeraldHex(c))
+              .whereType<Color>()
+              .toList();
+          final effectiveAvatarRingColor =
+              eqFrameColors.isNotEmpty ? eqFrameColors.first : _avatarRingColor;
+
+          final eqThemeMeta = eqTheme?['metadata'] is Map
+              ? Map<String, dynamic>.from(eqTheme!['metadata'] as Map)
+              : const <String, dynamic>{};
+          final eqThemeColorsRaw = eqThemeMeta['colors'] is List
+              ? (eqThemeMeta['colors'] as List)
+              : const [];
+          final eqThemeColors = eqThemeColorsRaw
+              .map((c) => _parseEmeraldHex(c))
+              .whereType<Color>()
+              .toList();
+
           final nameStyle = TextStyle(
+            fontFamily: (equippedFontFamily != null &&
+                    equippedFontFamily.isNotEmpty)
+                ? equippedFontFamily
+                : null,
             fontSize: titleFontSize,
             fontWeight: FontWeight.w900,
             color: textColor,
@@ -1186,6 +1286,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 errorWidget: (_, __, ___) =>
                                     _buildBannerFallback(colors),
                               )
+                            else if (eqThemeColors.isNotEmpty)
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: eqThemeColors.length > 1
+                                        ? eqThemeColors
+                                        : [
+                                            eqThemeColors.first,
+                                            eqThemeColors.first
+                                                .withValues(alpha: 0.45),
+                                          ],
+                                  ),
+                                ),
+                              )
                             else
                               Image.asset(
                                 'assets/images/profile-cover.png',
@@ -1193,6 +1309,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 cacheWidth: 1200,
                                 errorBuilder: (_, __, ___) =>
                                     _buildBannerFallback(colors),
+                              ),
+                            if (eqThemeColors.isNotEmpty)
+                              Positioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                height: 4,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: eqThemeColors.length > 1
+                                          ? eqThemeColors
+                                          : [
+                                              eqThemeColors.first,
+                                              colors.primary,
+                                            ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            if (eqEffect != null)
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: RadialGradient(
+                                        center: const Alignment(0.75, -0.6),
+                                        radius: 0.9,
+                                        colors: [
+                                          (eqThemeColors.isNotEmpty
+                                                  ? eqThemeColors.last
+                                                  : colors.primary)
+                                              .withValues(alpha: 0.28),
+                                          Colors.transparent,
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            for (final sticker in eqStickers)
+                              Positioned(
+                                left: (((sticker['x'] as num?)?.toDouble() ??
+                                            0.5) *
+                                        cardWidth)
+                                    .clamp(8.0, cardWidth - 36.0)
+                                    .toDouble(),
+                                top: (((sticker['y'] as num?)?.toDouble() ??
+                                            0.35) *
+                                        bannerHeight)
+                                    .clamp(8.0, bannerHeight - 40.0)
+                                    .toDouble(),
+                                child: IgnorePointer(
+                                  child: Transform.rotate(
+                                    angle: (((sticker['rotation'] as num?)
+                                                ?.toDouble() ??
+                                            0) *
+                                        math.pi /
+                                        180),
+                                    child: Text(
+                                      _emeraldStickerEmoji(sticker),
+                                      style: const TextStyle(fontSize: 28),
+                                    ),
+                                  ),
+                                ),
                               ),
                             if (isOwn)
                               Positioned(
@@ -1266,12 +1447,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 Container(
                                   width: avatarSize,
                                   height: avatarSize,
+                                  padding: EdgeInsets.all(
+                                      eqFrameColors.length > 1 ? 3.5 : 0),
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: _avatarRingColor,
-                                      width: 3.5,
-                                    ),
+                                    gradient: eqFrameColors.length > 1
+                                        ? LinearGradient(
+                                            begin: Alignment.topLeft,
+                                            end: Alignment.bottomRight,
+                                            colors: eqFrameColors,
+                                          )
+                                        : null,
+                                    border: eqFrameColors.length > 1
+                                        ? null
+                                        : Border.all(
+                                            color: effectiveAvatarRingColor,
+                                            width: 3.5,
+                                          ),
                                   ),
                                   child: ClipOval(
                                     child: user.avatarUrl.isNotEmpty
