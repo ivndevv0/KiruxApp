@@ -58,7 +58,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     if (_checking) return;
     setState(() => _checking = true);
     try {
-      final status = await ApiService.checkMaintenanceMode();
+      final status = await ApiService.getMaintenanceStatus();
       if (!mounted) return;
       if (status['enabled'] != true) {
         Navigator.of(context).pushReplacement(
