@@ -64,30 +64,76 @@ class ClipsApi {
     return raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
-  static Future<void> publish(
-      XFile file, ClipEdit edit, String caption, String requestId) async {
+  static Future<String> publish(
+    XFile file,
+    ClipEdit edit,
+    String caption,
+    String requestId, {
+    XFile? coverFile,
+    void Function(double progress)? onProgress,
+  }) async {
     final owner = await ApiClient.currentUserId;
-    final url = await ApiService.uploadVideo(file, throwOnError: true);
+    onProgress?.call(0.03);
+
+    if (coverFile != null) {
+      final uploadedCover = await ApiService.uploadImage(
+        coverFile,
+        throwOnError: true,
+        onSendProgress: (sent, total) {
+          if (total > 0) {
+            onProgress?.call(0.03 + (sent / total).clamp(0.0, 1.0) * 0.12);
+          }
+        },
+      );
+      if (uploadedCover != null && uploadedCover.isNotEmpty) {
+        edit.coverUrl = uploadedCover;
+      }
+    }
+
+    final videoStart = coverFile != null ? 0.15 : 0.05;
+    final videoSpan = coverFile != null ? 0.77 : 0.87;
+    onProgress?.call(videoStart);
+
+    final url = await ApiService.uploadVideo(
+      file,
+      throwOnError: true,
+      onSendProgress: (sent, total) {
+        if (total > 0) {
+          onProgress?.call(
+            videoStart + (sent / total).clamp(0.0, 1.0) * videoSpan,
+          );
+        }
+      },
+    );
     if (url == null || url.isEmpty) {
       throw Exception('No se pudo subir el vídeo.');
     }
     if (owner != await ApiClient.currentUserId) {
       throw StateError('La cuenta ha cambiado.');
     }
+
+    onProgress?.call(0.94);
     final response = await ApiClient.authenticatedRequest((headers) => http
         .post(Uri.parse('${ApiClient.baseUrl}/api/clips'),
             headers: headers,
             body: jsonEncode({
               'videoUrl': url,
               'caption': caption,
+              'title': edit.title,
+              'hashtags': edit.hashtags,
+              'coverUrl': edit.coverUrl,
               'edit': edit.toJson(),
               'requestId': requestId,
             }))
         .timeout(const Duration(seconds: 30)));
     ApiClient.checkUnauthorized(response);
+    final data = jsonDecode(response.body);
     if (response.statusCode != 200 && response.statusCode != 201) {
-      final data = jsonDecode(response.body);
-      throw Exception(data['error'] ?? 'No se pudo publicar el clip.');
+      throw Exception(data is Map
+          ? data['error'] ?? 'No se pudo publicar el clip.'
+          : 'No se pudo publicar el clip.');
     }
+    onProgress?.call(1.0);
+    return data is Map ? '${data['id'] ?? ''}' : '';
   }
 }

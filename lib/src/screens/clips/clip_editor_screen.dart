@@ -1,11 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import '../../models/post/clip_model.dart';
-import '../../services/api/clips_api.dart';
 import '../../services/media/clip_music_service.dart';
+import '../../services/media/clip_upload_service.dart';
 import '../../widgets/common/adaptive_icon.dart';
 import '../../widgets/media/clip_player.dart';
 
@@ -62,7 +64,6 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
   ];
 
   final _edit = ClipEdit();
-  final _caption = TextEditingController();
   final _textDraftCtrl = TextEditingController();
   final _textFocus = FocusNode();
   final _musicQueryCtrl = TextEditingController();
@@ -73,6 +74,7 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
   int _positionMs = 0;
   int _musicDuration = 30000;
   bool _publishing = false;
+  bool _inPublishStep = false;
   String _tool = '';
 
   // Inline text editor state
@@ -98,7 +100,6 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
   @override
   void dispose() {
     _stopAudition();
-    _caption.dispose();
     _textDraftCtrl.dispose();
     _textFocus.dispose();
     _musicQueryCtrl.dispose();
@@ -263,7 +264,7 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
     });
   }
 
-  Future<void> _publish() async {
+  Future<void> _goNextStep() async {
     if (_publishing || _duration == 0) return;
     if (_isEditingText) _commitTextEditor();
     await _stopAudition();
@@ -274,24 +275,23 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
       return;
     }
     setState(() {
-      _publishing = true;
       _tool = '';
+      _inPublishStep = true;
     });
-    try {
-      await ClipsApi.publish(
-        widget.file,
-        _edit,
-        _caption.text.trim(),
-        _requestId,
-      );
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('No se pudo publicar: $e')));
-      }
-    } finally {
-      if (mounted) setState(() => _publishing = false);
+    final started = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ClipPublishScreen(
+          file: widget.file,
+          edit: _edit,
+          requestId: _requestId,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (started == true) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() => _inPublishStep = false);
     }
   }
 
@@ -1132,6 +1132,7 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
                             local: true,
                             edit: _edit,
                             active: !_publishing &&
+                                !_inPublishStep &&
                                 _auditionTrackId == null,
                             forceContain: _isTrimming,
                             enableFramingGestures: _isFraming,
@@ -1300,35 +1301,58 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
                     else
                       Row(
                         children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _caption,
-                              enabled: !_publishing,
-                              maxLength: 500,
-                              maxLines: 2,
-                              minLines: 1,
-                              style: const TextStyle(color: Colors.white),
-                              decoration: const InputDecoration(
-                                hintText: 'Escribe una descripción…',
-                                hintStyle: TextStyle(color: Colors.white54),
-                                counterText: '',
-                                border: InputBorder.none,
+                          if (_duration > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF171D1A),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Text(
+                                '${((_edit.endMs - _edit.startMs) / 1000 / _edit.speed).clamp(0.0, 60.0).toStringAsFixed(1)} s',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
+                          const Spacer(),
                           FilledButton(
                             onPressed: _publishing || _duration == 0
                                 ? null
-                                : _publish,
+                                : _goNextStep,
                             style: FilledButton.styleFrom(
                               backgroundColor: const Color(0xFF10D466),
                               foregroundColor: Colors.black,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 26,
+                                vertical: 13,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
                             ),
-                            child: Text(
-                              _publishing ? 'Publicando…' : 'Publicar',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w800),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Siguiente',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                SizedBox(width: 6),
+                                AdaptiveIcon(
+                                  Icons.arrow_forward_rounded,
+                                  color: Colors.black,
+                                  size: 18,
+                                ),
+                              ],
                             ),
                           ),
                         ],
@@ -1338,6 +1362,449 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class ClipPublishScreen extends StatefulWidget {
+  final XFile file;
+  final ClipEdit edit;
+  final String requestId;
+
+  const ClipPublishScreen({
+    super.key,
+    required this.file,
+    required this.edit,
+    required this.requestId,
+  });
+
+  @override
+  State<ClipPublishScreen> createState() => _ClipPublishScreenState();
+}
+
+class _ClipPublishScreenState extends State<ClipPublishScreen> {
+  static const List<String> _suggestedTags = [
+    '#kirux',
+    '#clips',
+    '#humor',
+    '#gaming',
+    '#musica',
+    '#arte',
+  ];
+
+  final _titleCtrl = TextEditingController();
+  final _descCtrl = TextEditingController();
+  final _tagCtrl = TextEditingController();
+  final List<String> _hashtags = [];
+  XFile? _coverFile;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleCtrl.text = widget.edit.title ?? '';
+    _hashtags.addAll(widget.edit.hashtags);
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _descCtrl.dispose();
+    _tagCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickCover() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 88,
+        maxWidth: 1080,
+      );
+      if (picked != null && mounted) {
+        setState(() => _coverFile = picked);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('No se pudo elegir la portada: $e')),
+        );
+      }
+    }
+  }
+
+  void _addHashtag(String raw) {
+    final parts = raw.split(RegExp(r'[\s,]+'));
+    var changed = false;
+    for (final part in parts) {
+      final cleaned = part
+          .trim()
+          .replaceFirst(RegExp(r'^#+'), '')
+          .replaceAll(RegExp(r'[^\p{L}\p{N}_]', unicode: true), '');
+      if (cleaned.isEmpty || _hashtags.length >= 12) continue;
+      final tag = '#${cleaned.substring(0, min(32, cleaned.length))}';
+      final exists =
+          _hashtags.any((t) => t.toLowerCase() == tag.toLowerCase());
+      if (!exists) {
+        _hashtags.add(tag);
+        changed = true;
+      }
+    }
+    if (changed) {
+      setState(() {});
+    }
+    _tagCtrl.clear();
+  }
+
+  void _startBackgroundPublish() {
+    if (_tagCtrl.text.trim().isNotEmpty) {
+      _addHashtag(_tagCtrl.text);
+    }
+    final title = _titleCtrl.text.trim();
+    final desc = _descCtrl.text.trim();
+    widget.edit.title = title.isEmpty ? null : title;
+    widget.edit.hashtags = List<String>.from(_hashtags);
+
+    final captionParts = <String>[];
+    if (title.isNotEmpty) captionParts.add(title);
+    if (desc.isNotEmpty) captionParts.add(desc);
+    if (_hashtags.isNotEmpty) {
+      final existingLower = captionParts.join(' ').toLowerCase();
+      final missing = _hashtags
+          .where((t) => !existingLower.contains(t.toLowerCase()))
+          .toList();
+      if (missing.isNotEmpty) captionParts.add(missing.join(' '));
+    }
+    final combinedCaption = captionParts.join('\n').trim();
+    final safeCaption = combinedCaption.length > 500
+        ? combinedCaption.substring(0, 500)
+        : combinedCaption;
+
+    ClipUploadService.instance.startUpload(
+      videoFile: widget.file,
+      coverFile: _coverFile,
+      edit: widget.edit,
+      caption: safeCaption,
+      requestId: widget.requestId,
+    );
+    Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final hasCustomCover =
+        !kIsWeb && _coverFile != null && File(_coverFile!.path).existsSync();
+
+    return Theme(
+      data: ThemeData.dark().copyWith(
+        colorScheme: const ColorScheme.dark(
+          primary: Color(0xFF10D466),
+          secondary: Color(0xFF10D466),
+          surface: Color(0xFF0C100E),
+        ),
+      ),
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          title: const Text(
+            'Detalles del clip',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+        body: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+                children: [
+                  // Cover preview + Title side by side
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Column(
+                        children: [
+                          GestureDetector(
+                            onTap: _pickCover,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: Container(
+                                width: 104,
+                                height: 156,
+                                color: const Color(0xFF141A17),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    if (hasCustomCover)
+                                      Image.file(
+                                        File(_coverFile!.path),
+                                        fit: BoxFit.cover,
+                                      )
+                                    else
+                                      IgnorePointer(
+                                        child: ClipPlayer(
+                                          source: widget.file.path,
+                                          local: true,
+                                          edit: widget.edit,
+                                          active: false,
+                                        ),
+                                      ),
+                                    Positioned(
+                                      left: 0,
+                                      right: 0,
+                                      bottom: 0,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 6,
+                                          horizontal: 6,
+                                        ),
+                                        color: Colors.black.withValues(
+                                            alpha: 0.72),
+                                        child: const Text(
+                                          'Elegir portada',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (_coverFile != null)
+                            TextButton(
+                              onPressed: () =>
+                                  setState(() => _coverFile = null),
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.white60,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              child: const Text(
+                                'Usar vídeo',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Título',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: _titleCtrl,
+                              maxLength: 100,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Pon un título a tu clip…',
+                                hintStyle:
+                                    const TextStyle(color: Colors.white38),
+                                counterText: '',
+                                filled: true,
+                                fillColor: const Color(0xFF141A17),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide.none,
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'Descripción',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            TextField(
+                              controller: _descCtrl,
+                              maxLength: 350,
+                              maxLines: 4,
+                              minLines: 3,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Cuenta de qué va este clip…',
+                                hintStyle:
+                                    const TextStyle(color: Colors.white38),
+                                counterStyle:
+                                    const TextStyle(color: Colors.white38),
+                                filled: true,
+                                fillColor: const Color(0xFF141A17),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide.none,
+                                ),
+                                contentPadding: const EdgeInsets.all(14),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Hashtags',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _tagCtrl,
+                          textInputAction: TextInputAction.done,
+                          onSubmitted: _addHashtag,
+                          onChanged: (v) {
+                            if (v.endsWith(' ') || v.endsWith(',')) {
+                              _addHashtag(v);
+                            }
+                          },
+                          style: const TextStyle(color: Colors.white),
+                          decoration: InputDecoration(
+                            hintText: '#kirux #clips …',
+                            hintStyle: const TextStyle(color: Colors.white38),
+                            filled: true,
+                            fillColor: const Color(0xFF141A17),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide.none,
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: () => _addHashtag(_tagCtrl.text),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF1E2622),
+                          foregroundColor: const Color(0xFF10D466),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const Text(
+                          'Añadir',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_hashtags.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: _hashtags
+                          .map((tag) => InputChip(
+                                label: Text(
+                                  tag,
+                                  style: const TextStyle(
+                                    color: Color(0xFF10D466),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                backgroundColor: const Color(0xFF142119),
+                                deleteIconColor: Colors.white60,
+                                onDeleted: () =>
+                                    setState(() => _hashtags.remove(tag)),
+                              ))
+                          .toList(),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: _suggestedTags
+                        .where((t) => !_hashtags
+                            .any((e) => e.toLowerCase() == t.toLowerCase()))
+                        .map((tag) => ActionChip(
+                              label: Text(
+                                tag,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              backgroundColor: const Color(0xFF151B18),
+                              side: BorderSide.none,
+                              onPressed: () => _addHashtag(tag),
+                            ))
+                        .toList(),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: Color(0xFF0C100E),
+                border: Border(
+                  top: BorderSide(color: Color(0xFF1C231F), width: 1),
+                ),
+              ),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, bottomPadding + 12),
+              child: FilledButton(
+                onPressed: _startBackgroundPublish,
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF10D466),
+                  foregroundColor: Colors.black,
+                  minimumSize: const Size.fromHeight(50),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: const Text(
+                  'Publicar clip',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

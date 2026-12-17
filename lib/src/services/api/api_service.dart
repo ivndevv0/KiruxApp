@@ -2841,13 +2841,19 @@ class ApiService {
   }
 
   static Future<String?> uploadImage(dynamic imageFile,
-          {bool throwOnError = false}) =>
+          {bool throwOnError = false,
+          void Function(int sent, int total)? onSendProgress}) =>
       uploadToKiruxStorage(imageFile,
-          bucket: AppConfig.bucketPosts, throwOnError: throwOnError);
+          bucket: AppConfig.bucketPosts,
+          throwOnError: throwOnError,
+          onSendProgress: onSendProgress);
   static Future<String?> uploadVideo(dynamic videoFile,
-          {bool throwOnError = false}) =>
+          {bool throwOnError = false,
+          void Function(int sent, int total)? onSendProgress}) =>
       uploadToKiruxStorage(videoFile,
-          bucket: AppConfig.bucketPosts, throwOnError: throwOnError);
+          bucket: AppConfig.bucketPosts,
+          throwOnError: throwOnError,
+          onSendProgress: onSendProgress);
   static Future<String?> uploadAvatar(dynamic imageFile,
           {bool throwOnError = false,
           dio.CancelToken? cancelToken,

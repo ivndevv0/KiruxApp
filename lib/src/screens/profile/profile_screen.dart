@@ -10,6 +10,8 @@ import '../../services/auth/auth_service.dart';
 import '../../services/api/api_service.dart';
 import '../../services/api/clips_api.dart';
 import '../../services/api/emeralds_api.dart';
+import '../../services/media/clip_upload_service.dart';
+import '../../widgets/common/kirux_options_sheet.dart';
 import '../../models/user/user_model.dart';
 import '../../models/post/clip_model.dart';
 import '../../models/post/post_model.dart';
@@ -60,6 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<ClipModel> _userClips = [];
   bool _clipsLoading = false;
   int _clipsLoadGeneration = 0;
+  int _lastClipUploadCounter = 0;
   final Set<String> _likingPostIds = <String>{};
   bool _postsLoading = false;
   String? _postsLoadError;
@@ -91,6 +94,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    _lastClipUploadCounter = ClipUploadService.instance.completedCounter;
+    ClipUploadService.instance.addListener(_onClipUploadChanged);
     _profileScrollController.addListener(_onProfileScroll);
     _load();
     AppRefreshService.instance.registerListener(_refreshKey, () async {
@@ -98,8 +103,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
+  void _onClipUploadChanged() {
+    final c = ClipUploadService.instance.completedCounter;
+    if (c != _lastClipUploadCounter) {
+      _lastClipUploadCounter = c;
+      if (mounted && _user != null) {
+        unawaited(_loadUserClips(_user!.id));
+      }
+    }
+  }
+
   @override
   void dispose() {
+    ClipUploadService.instance.removeListener(_onClipUploadChanged);
     AppRefreshService.instance.unregisterListener(_refreshKey);
     _profileScrollController
       ..removeListener(_onProfileScroll)
@@ -1421,24 +1437,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               Positioned(
                                 right: 12,
                                 bottom: 12,
-                                child: PopupMenuButton<String>(
-                                  tooltip: 'Editar banner',
-                                  onSelected: (value) {
+                                child: GestureDetector(
+                                  onTap: () async {
+                                    final value =
+                                        await showKiruxOptionsSheet<String>(
+                                      context,
+                                      title: 'Banner del perfil',
+                                      options: [
+                                        const KiruxSheetOption<String>(
+                                          value: 'change',
+                                          label: 'Cambiar banner',
+                                          icon: Icons.photo_camera_rounded,
+                                        ),
+                                        if (bannerUrl != null &&
+                                            bannerUrl.isNotEmpty)
+                                          const KiruxSheetOption<String>(
+                                            value: 'remove',
+                                            label: 'Quitar banner',
+                                            icon: Icons.delete_outline_rounded,
+                                            destructive: true,
+                                          ),
+                                      ],
+                                    );
+                                    if (!mounted || value == null) return;
                                     if (value == 'change') _pickBanner();
                                     if (value == 'remove') _removeBanner();
                                   },
-                                  itemBuilder: (_) => [
-                                    const PopupMenuItem(
-                                      value: 'change',
-                                      child: Text('Cambiar banner'),
-                                    ),
-                                    if (bannerUrl != null &&
-                                        bannerUrl.isNotEmpty)
-                                      const PopupMenuItem(
-                                        value: 'remove',
-                                        child: Text('Quitar banner'),
-                                      ),
-                                  ],
                                   child: Container(
                                     width: 40,
                                     height: 40,
@@ -3034,7 +3058,9 @@ class _ProfileClipTileState extends State<_ProfileClipTile> {
   @override
   void initState() {
     super.initState();
-    _initThumb();
+    if (widget.clip.coverUrl.trim().isEmpty) {
+      _initThumb();
+    }
   }
 
   Future<void> _initThumb() async {
@@ -3080,7 +3106,19 @@ class _ProfileClipTileState extends State<_ProfileClipTile> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (_thumbReady && ctrl != null)
+              if (clip.coverUrl.trim().isNotEmpty)
+                CachedNetworkImage(
+                  imageUrl: clip.coverUrl.trim(),
+                  fit: BoxFit.cover,
+                  errorWidget: (_, __, ___) => const Center(
+                    child: AdaptiveIcon(
+                      Icons.play_arrow_rounded,
+                      color: Colors.white38,
+                      size: 32,
+                    ),
+                  ),
+                )
+              else if (_thumbReady && ctrl != null)
                 FittedBox(
                   fit: BoxFit.cover,
                   child: SizedBox(

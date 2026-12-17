@@ -7,7 +7,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:share_plus/share_plus.dart';
 import '../chat/send_to_kirux_sheet.dart';
+import '../common/kirux_options_sheet.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 import '../../models/post/post_model.dart';
 import '../../models/user/user_model.dart';
@@ -215,8 +217,60 @@ class _PostCardState extends State<PostCard>
     }
   }
 
-  void _sharePost(PostModel post) {
-    showSendToKiruxSheet(context, postId: post.id, preview: post.cleanContent);
+  Future<void> _sharePost(PostModel post) async {
+    final choice = await showKiruxOptionsSheet<String>(
+      context,
+      title: 'Compartir publicación',
+      options: const [
+        KiruxSheetOption<String>(
+          value: 'dm',
+          label: 'Enviar por mensajes (DMs)',
+          subtitle: 'Compártelo directamente en un chat de Kirux',
+          icon: Icons.send_rounded,
+        ),
+        KiruxSheetOption<String>(
+          value: 'link',
+          label: 'Compartir enlace',
+          subtitle: 'Enviar el enlace en otras apps',
+          icon: Icons.ios_share_rounded,
+        ),
+        KiruxSheetOption<String>(
+          value: 'copy',
+          label: 'Copiar enlace',
+          subtitle: 'Copiar URL de la publicación al portapapeles',
+          icon: Icons.link_rounded,
+        ),
+      ],
+    );
+    if (!mounted || choice == null) return;
+    final appLink = 'https://kirux.eu/post/${post.id}';
+    if (choice == 'dm') {
+      await showSendToKiruxSheet(
+        context,
+        postId: post.id,
+        preview: post.cleanContent,
+      );
+    } else if (choice == 'link') {
+      if (widget.onShare != null) {
+        widget.onShare!();
+      } else {
+        final text = post.cleanContent.isEmpty
+            ? appLink
+            : '${post.cleanContent}\n\n$appLink';
+        await SharePlus.instance.share(ShareParams(text: text));
+      }
+    } else if (choice == 'copy') {
+      await Clipboard.setData(ClipboardData(text: appLink));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Enlace copiado al portapapeles'),
+            behavior: SnackBarBehavior.floating,
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    }
   }
 
   void _showImageViewer(BuildContext context, String imageUrl) {
@@ -967,16 +1021,59 @@ class _PostCardState extends State<PostCard>
                           ],
                         ),
                       ),
-                      PopupMenuButton<String>(
+                      IconButton(
+                        tooltip: 'Opciones de la publicación',
                         icon: AdaptiveIcon(Icons.more_horiz_rounded,
                             color: subColor.withValues(alpha: 0.7), size: 20),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16)),
-                        color: colors.cardElevated,
-                        onSelected: (val) {
-                          if (val == 'send') {
-                            _sharePost(post);
-                          } else if (val == 'pin') {
+                        onPressed: () async {
+                          final options = <KiruxSheetOption<String>>[
+                            if (imageMediaList.isNotEmpty ||
+                                effectiveVideoUrl != null)
+                              const KiruxSheetOption<String>(
+                                value: 'download',
+                                label: 'Descargar',
+                                icon: Icons.download_rounded,
+                                color: Colors.lightBlueAccent,
+                              ),
+                            if (isOwner) ...[
+                              KiruxSheetOption<String>(
+                                value: 'pin',
+                                label: post.isPinned
+                                    ? 'Desfijar del perfil'
+                                    : 'Fijar en el perfil',
+                                icon: Icons.push_pin_rounded,
+                                color: colors.primary,
+                              ),
+                              const KiruxSheetOption<String>(
+                                value: 'edit',
+                                label: 'Editar publicación',
+                                icon: Icons.edit_rounded,
+                                color: Colors.blueAccent,
+                              ),
+                            ],
+                            if (canDelete)
+                              const KiruxSheetOption<String>(
+                                value: 'delete',
+                                label: 'Eliminar',
+                                icon: Icons.delete_outline_rounded,
+                                destructive: true,
+                              ),
+                            if (!isOwner)
+                              const KiruxSheetOption<String>(
+                                value: 'report',
+                                label: 'Reportar',
+                                icon: Icons.flag_outlined,
+                                color: Colors.orangeAccent,
+                              ),
+                          ];
+                          if (options.isEmpty) return;
+                          final val = await showKiruxOptionsSheet<String>(
+                            context,
+                            title: 'Opciones',
+                            options: options,
+                          );
+                          if (!mounted || val == null) return;
+                          if (val == 'pin') {
                             _togglePin();
                           } else if (val == 'edit') {
                             _editPost(context);
@@ -997,88 +1094,6 @@ class _PostCardState extends State<PostCard>
                             if (url != null) unawaited(_downloadPostMedia(url));
                           }
                         },
-                        itemBuilder: (ctx) => [
-                          const PopupMenuItem(
-                              value: 'send',
-                              child: Row(children: [
-                                AdaptiveIcon(Icons.send, size: 18),
-                                SizedBox(width: 10),
-                                Text('Enviar por Mensajes de Kirux')
-                              ])),
-                          if (imageMediaList.isNotEmpty ||
-                              effectiveVideoUrl != null)
-                            const PopupMenuItem(
-                              value: 'download',
-                              child: Row(
-                                children: [
-                                  AdaptiveIcon(Icons.download_rounded,
-                                      size: 18, color: Colors.lightBlueAccent),
-                                  SizedBox(width: 10),
-                                  Text('Descargar'),
-                                ],
-                              ),
-                            ),
-                          if (isOwner) ...[
-                            PopupMenuItem(
-                              value: 'pin',
-                              child: Row(
-                                children: [
-                                  AdaptiveIcon(Icons.push_pin_rounded,
-                                      size: 18, color: colors.primary),
-                                  const SizedBox(width: 10),
-                                  Text(
-                                      post.isPinned
-                                          ? 'Desfijar del perfil'
-                                          : 'Fijar en el perfil',
-                                      style: TextStyle(
-                                          color: colors.text, fontSize: 13)),
-                                ],
-                              ),
-                            ),
-                            PopupMenuItem(
-                              value: 'edit',
-                              child: Row(
-                                children: [
-                                  const AdaptiveIcon(Icons.edit_rounded,
-                                      size: 18, color: Colors.blueAccent),
-                                  const SizedBox(width: 10),
-                                  Text('Editar publicación',
-                                      style: TextStyle(
-                                          color: colors.text, fontSize: 13)),
-                                ],
-                              ),
-                            ),
-                          ],
-                          if (canDelete)
-                            const PopupMenuItem(
-                              value: 'delete',
-                              child: Row(
-                                children: [
-                                  AdaptiveIcon(Icons.delete_outline_rounded,
-                                      size: 18, color: Colors.redAccent),
-                                  SizedBox(width: 10),
-                                  Text('Eliminar',
-                                      style: TextStyle(
-                                          color: Colors.redAccent,
-                                          fontSize: 13)),
-                                ],
-                              ),
-                            ),
-                          if (!isOwner)
-                            PopupMenuItem(
-                              value: 'report',
-                              child: Row(
-                                children: [
-                                  const AdaptiveIcon(Icons.flag_outlined,
-                                      size: 18, color: Colors.orangeAccent),
-                                  const SizedBox(width: 10),
-                                  Text('Reportar',
-                                      style: TextStyle(
-                                          color: colors.text, fontSize: 13)),
-                                ],
-                              ),
-                            ),
-                        ],
                       ),
                     ],
                   ),

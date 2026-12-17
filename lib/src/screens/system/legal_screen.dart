@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
+import 'package:kirux/src/widgets/common/kirux_options_sheet.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
 
@@ -312,15 +313,33 @@ class _LegalScreenState extends State<LegalScreen> {
               }
             }),
           ),
-          PopupMenuButton<String>(
+          IconButton(
             tooltip: 'Más opciones',
             icon: AdaptiveIcon(Icons.unfold_more_rounded, color: colors.primary),
-            color: colors.cardElevated,
-            onSelected: (v) => v == 'expand' ? _expandAll() : _collapseAll(),
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 'expand', child: Text('Expandir todo', style: TextStyle(color: textColor))),
-              PopupMenuItem(value: 'collapse', child: Text('Contraer todo', style: TextStyle(color: textColor))),
-            ],
+            onPressed: () async {
+              final v = await showKiruxOptionsSheet<String>(
+                context,
+                title: 'Secciones',
+                options: const [
+                  KiruxSheetOption<String>(
+                    value: 'expand',
+                    label: 'Expandir todo',
+                    icon: Icons.unfold_more_rounded,
+                  ),
+                  KiruxSheetOption<String>(
+                    value: 'collapse',
+                    label: 'Contraer todo',
+                    icon: Icons.unfold_less_rounded,
+                  ),
+                ],
+              );
+              if (!mounted || v == null) return;
+              if (v == 'expand') {
+                _expandAll();
+              } else {
+                _collapseAll();
+              }
+            },
           ),
         ],
       ),

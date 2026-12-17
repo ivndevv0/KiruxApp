@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
+import 'package:kirux/src/widgets/common/kirux_options_sheet.dart';
 import '../../../models/user/user_model.dart';
 import '../../../services/api/api_service.dart';
 import '../../../widgets/common/sponsor_role_mark.dart';
@@ -421,30 +422,37 @@ class _UsersTabState extends State<AdminUsersTab>
                   ),
                 ),
               ),
-              PopupMenuButton<String>(
+              IconButton(
                 tooltip: 'Ordenar',
                 icon: AdaptiveIcon(Icons.sort_rounded,
                     color: p.subtext, size: 20),
-                color: p.surface,
-                shape: adminDialogShape(p),
-                onSelected: (s) => setState(() => _sort = s),
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'recent',
-                    child: Text('Más recientes',
-                        style: TextStyle(color: p.text, fontSize: 13)),
-                  ),
-                  PopupMenuItem(
-                    value: 'followers',
-                    child: Text('Más seguidores',
-                        style: TextStyle(color: p.text, fontSize: 13)),
-                  ),
-                  PopupMenuItem(
-                    value: 'alpha',
-                    child: Text('Alfabético A-Z',
-                        style: TextStyle(color: p.text, fontSize: 13)),
-                  ),
-                ],
+                onPressed: () async {
+                  final s = await showKiruxOptionsSheet<String>(
+                    context,
+                    title: 'Ordenar usuarios',
+                    options: [
+                      KiruxSheetOption<String>(
+                        value: 'recent',
+                        label: 'Más recientes',
+                        icon: Icons.schedule_rounded,
+                        selected: _sort == 'recent',
+                      ),
+                      KiruxSheetOption<String>(
+                        value: 'followers',
+                        label: 'Más seguidores',
+                        icon: Icons.people_rounded,
+                        selected: _sort == 'followers',
+                      ),
+                      KiruxSheetOption<String>(
+                        value: 'alpha',
+                        label: 'Alfabético A-Z',
+                        icon: Icons.sort_by_alpha_rounded,
+                        selected: _sort == 'alpha',
+                      ),
+                    ],
+                  );
+                  if (mounted && s != null) setState(() => _sort = s);
+                },
               ),
             ],
           ),

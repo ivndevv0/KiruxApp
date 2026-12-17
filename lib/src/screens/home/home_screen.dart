@@ -28,6 +28,7 @@ import '../../widgets/dialogs/offline_minigame_dialog.dart';
 import '../community/communities_screen.dart';
 import '../clips/clips_screen.dart';
 import '../clips/clip_editor_screen.dart';
+import '../../widgets/clips/clip_upload_banner.dart';
 import 'feature_tour_screen.dart';
 import '../../widgets/navigation/home_bottom_nav.dart';
 import '../../widgets/navigation/kirux_drawer.dart';
@@ -893,22 +894,34 @@ class _HomeScreenState extends State<HomeScreen>
               MaterialPageRoute(builder: (_) => const CommunitiesScreen())),
         ),
         resizeToAvoidBottomInset: false,
-        body: IndexedStack(
-          key: ValueKey('user_stack_${activeId ?? "anon"}'),
-          index: _currentIndex,
+        body: Stack(
           children: [
-            _buildFeedPage(),
-            DmsScreen(
-              key: ValueKey('dms_${activeId ?? "anon"}'),
-              userId: activeId,
+            IndexedStack(
+              key: ValueKey('user_stack_${activeId ?? "anon"}'),
+              index: _currentIndex,
+              children: [
+                _buildFeedPage(),
+                DmsScreen(
+                  key: ValueKey('dms_${activeId ?? "anon"}'),
+                  userId: activeId,
+                ),
+                const UpdatePanelScreen(),
+                ClipsScreen(active: _currentIndex == 3),
+                ProfileScreen(
+                  key: ValueKey('profile_${activeId ?? "anon"}'),
+                  userId: activeId,
+                  isMainTab: true,
+                  onBackToHome: () => setState(() => _currentIndex = 0),
+                ),
+              ],
             ),
-            const UpdatePanelScreen(),
-            ClipsScreen(active: _currentIndex == 3),
-            ProfileScreen(
-              key: ValueKey('profile_${activeId ?? "anon"}'),
-              userId: activeId,
-              isMainTab: true,
-              onBackToHome: () => setState(() => _currentIndex = 0),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: ClipUploadBanner(
+                onOpenClips: () => setState(() => _currentIndex = 3),
+              ),
             ),
           ],
         ),

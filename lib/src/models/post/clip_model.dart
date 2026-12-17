@@ -41,6 +41,8 @@ class ClipEdit {
   double originalVolume, musicVolume, speed;
   double scale, panX, panY;
   String? musicId, musicTitle, musicUrl, musicCover;
+  String? title, coverUrl;
+  List<String> hashtags;
   bool cover;
   final List<ClipText> texts;
 
@@ -58,9 +60,13 @@ class ClipEdit {
     this.musicTitle,
     this.musicUrl,
     this.musicCover,
+    this.title,
+    this.coverUrl,
+    List<String>? hashtags,
     this.cover = true,
     List<ClipText>? texts,
-  }) : texts = texts ?? [];
+  })  : hashtags = hashtags ?? [],
+        texts = texts ?? [];
 
   Map<String, dynamic> toJson() => {
         'startMs': startMs,
@@ -76,6 +82,9 @@ class ClipEdit {
         'musicTitle': musicTitle,
         'musicUrl': musicUrl,
         'musicCover': musicCover,
+        'title': title,
+        'coverUrl': coverUrl,
+        'hashtags': hashtags,
         'cover': cover,
         'texts': texts.map((t) => t.toJson()).toList(),
       };
@@ -94,6 +103,14 @@ class ClipEdit {
         musicTitle: j['musicTitle'] as String?,
         musicUrl: j['musicUrl'] as String?,
         musicCover: j['musicCover'] as String?,
+        title: j['title']?.toString(),
+        coverUrl: j['coverUrl'] != null
+            ? UrlHelper.fixMediaUrl(j['coverUrl'].toString())
+            : null,
+        hashtags: (j['hashtags'] as List? ?? const [])
+            .map((e) => e.toString().trim())
+            .where((e) => e.isNotEmpty)
+            .toList(),
         cover: j['cover'] != false,
         texts: (j['texts'] as List? ?? [])
             .map((t) => ClipText.fromJson(Map<String, dynamic>.from(t as Map)))
@@ -102,10 +119,10 @@ class ClipEdit {
 }
 
 class ClipModel {
-  final String id, userId, username, avatarUrl, videoUrl, caption;
+  final String id, userId, username, avatarUrl, videoUrl, coverUrl, caption;
   final ClipEdit edit;
-  final int likes, commentCount;
-  final bool liked;
+  final int likes, commentCount, bookmarkCount;
+  final bool liked, bookmarked;
 
   ClipModel.fromJson(Map<String, dynamic> j)
       : id = '${j['id']}',
@@ -113,10 +130,16 @@ class ClipModel {
         username = '${j['username'] ?? 'usuario'}',
         avatarUrl = UrlHelper.fixMediaUrl(j['avatar_url']?.toString()),
         videoUrl = UrlHelper.fixMediaUrl(j['video_url']?.toString()),
+        coverUrl = UrlHelper.fixMediaUrl(
+            (j['cover_url'] ?? (j['edit'] is Map ? j['edit']['coverUrl'] : null))
+                ?.toString()),
         caption = '${j['content'] ?? ''}',
         edit = ClipEdit.fromJson(
             Map<String, dynamic>.from(j['edit'] as Map? ?? {})),
         likes = (j['like_count'] as num? ?? 0).toInt(),
         commentCount = (j['comment_count'] as num? ?? 0).toInt(),
-        liked = j['user_has_liked'] == true || j['user_has_liked'] == 1;
+        bookmarkCount = (j['bookmark_count'] as num? ?? 0).toInt(),
+        liked = j['user_has_liked'] == true || j['user_has_liked'] == 1,
+        bookmarked =
+            j['user_has_bookmarked'] == true || j['user_has_bookmarked'] == 1;
 }

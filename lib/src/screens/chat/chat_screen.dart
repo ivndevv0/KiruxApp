@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
+import 'package:kirux/src/widgets/common/kirux_options_sheet.dart';
 import 'package:kirux/src/widgets/common/liquid_glass.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
@@ -2326,17 +2327,61 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   });
                 },
               ),
-              PopupMenuButton<String>(
+              IconButton(
+                tooltip: 'Opciones del chat',
                 icon: AdaptiveIcon(
                   Icons.more_horiz_rounded,
                   color: headerFg.withValues(alpha: 0.85),
                   size: 22,
                 ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                color: theme.isLight ? Colors.white : const Color(0xFF182026),
-                onSelected: (val) async {
+                onPressed: () async {
+                  final val = await showKiruxOptionsSheet<String>(
+                    context,
+                    title: 'Opciones del chat',
+                    options: [
+                      if (!widget.conversation.isGroup)
+                        const KiruxSheetOption<String>(
+                          value: 'view_profile',
+                          label: 'Ver perfil',
+                          icon: Icons.person_rounded,
+                        ),
+                      if (widget.conversation.isGroup)
+                        const KiruxSheetOption<String>(
+                          value: 'space_info',
+                          label: 'Gestionar grupo',
+                          icon: Icons.groups_rounded,
+                        ),
+                      KiruxSheetOption<String>(
+                        value: 'shared_media',
+                        label: _showSharedMediaOnly
+                            ? 'Ver todos los mensajes'
+                            : 'Archivos compartidos',
+                        icon: _showSharedMediaOnly
+                            ? Icons.forum_rounded
+                            : Icons.perm_media_rounded,
+                      ),
+                      KiruxSheetOption<String>(
+                        value: 'theme',
+                        label: 'Tema del chat',
+                        icon: Icons.palette_rounded,
+                        color: theme.primary,
+                      ),
+                      const KiruxSheetOption<String>(
+                        value: 'report',
+                        label: 'Reportar chat',
+                        icon: Icons.flag_rounded,
+                        destructive: true,
+                      ),
+                      if (!widget.conversation.isGroup)
+                        const KiruxSheetOption<String>(
+                          value: 'block_user',
+                          label: 'Bloquear usuario',
+                          icon: Icons.block_rounded,
+                          destructive: true,
+                        ),
+                    ],
+                  );
+                  if (!mounted || val == null) return;
                   if (val == 'theme') {
                     _showChatSettings(context);
                   } else if (val == 'report') {
@@ -2351,108 +2396,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     setState(
                         () => _showSharedMediaOnly = !_showSharedMediaOnly);
                   }
-                },
-                itemBuilder: (_) {
-                  final menuText =
-                      theme.isLight ? const Color(0xFF0F172A) : Colors.white;
-                  final menuIcon =
-                      theme.isLight ? const Color(0xFF475569) : Colors.white70;
-                  return [
-                    if (!widget.conversation.isGroup)
-                      PopupMenuItem(
-                        value: 'view_profile',
-                        child: Row(
-                          children: [
-                            AdaptiveIcon(Icons.person_rounded,
-                                color: menuIcon, size: 18),
-                            const SizedBox(width: 10),
-                            Text('Ver perfil',
-                                style: TextStyle(color: menuText)),
-                          ],
-                        ),
-                      ),
-                    if (widget.conversation.isGroup)
-                      PopupMenuItem(
-                        value: 'space_info',
-                        child: Row(
-                          children: [
-                            AdaptiveIcon(Icons.groups_rounded,
-                                color: menuIcon, size: 18),
-                            const SizedBox(width: 10),
-                            Text('Gestionar grupo',
-                                style: TextStyle(color: menuText)),
-                          ],
-                        ),
-                      ),
-                    PopupMenuItem(
-                      value: 'shared_media',
-                      child: Row(
-                        children: [
-                          AdaptiveIcon(
-                            _showSharedMediaOnly
-                                ? Icons.forum_rounded
-                                : Icons.perm_media_rounded,
-                            color: menuIcon,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            _showSharedMediaOnly
-                                ? 'Ver todos los mensajes'
-                                : 'Archivos compartidos',
-                            style: TextStyle(color: menuText),
-                          ),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'theme',
-                      child: Row(
-                        children: [
-                          AdaptiveIcon(Icons.palette_rounded,
-                              color: theme.primary, size: 18),
-                          const SizedBox(width: 10),
-                          Text('Tema del chat',
-                              style: TextStyle(color: menuText)),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuItem(
-                      value: 'report',
-                      child: Row(
-                        children: [
-                          AdaptiveIcon(Icons.flag_rounded,
-                              color: Colors.redAccent, size: 18),
-                          SizedBox(width: 10),
-                          Text(
-                            'Reportar chat',
-                            style: TextStyle(
-                              color: Colors.redAccent,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (!widget.conversation.isGroup)
-                      const PopupMenuItem(
-                        value: 'block_user',
-                        child: Row(
-                          children: [
-                            AdaptiveIcon(Icons.block_rounded,
-                                color: Color(0xFFFF3D71), size: 18),
-                            SizedBox(width: 10),
-                            Text(
-                              'Bloquear usuario',
-                              style: TextStyle(
-                                color: Color(0xFFFF3D71),
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ];
                 },
               ),
             ],

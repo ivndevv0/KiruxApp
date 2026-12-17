@@ -6,8 +6,10 @@ import '../../models/post/clip_model.dart';
 import '../../services/api/api_service.dart';
 import '../../services/api/clips_api.dart';
 import '../../services/auth/auth_service.dart';
+import '../../services/media/clip_upload_service.dart';
 import '../../widgets/chat/send_to_kirux_sheet.dart';
 import '../../widgets/common/adaptive_icon.dart';
+import '../../widgets/common/kirux_options_sheet.dart';
 import '../../widgets/media/clip_player.dart';
 import '../../widgets/post/comments_sheet.dart';
 import '../profile/profile_screen.dart';
@@ -38,12 +40,26 @@ class _ClipsScreenState extends State<ClipsScreen> {
       _visible = false;
   String? _next, _error;
   int _current = 0;
+  int _lastUploadCounter = 0;
   DateTime _lastBgCheck = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
   void initState() {
     super.initState();
+    _lastUploadCounter = ClipUploadService.instance.completedCounter;
+    ClipUploadService.instance.addListener(_onUploadStatusChanged);
     if (widget.active) _load(refresh: true);
+  }
+
+  void _onUploadStatusChanged() {
+    final counter = ClipUploadService.instance.completedCounter;
+    if (counter != _lastUploadCounter) {
+      _lastUploadCounter = counter;
+      if (mounted) {
+        _seenIds.clear();
+        unawaited(_load(refresh: true));
+      }
+    }
   }
 
   @override
@@ -51,13 +67,18 @@ class _ClipsScreenState extends State<ClipsScreen> {
     super.didUpdateWidget(oldWidget);
     if (widget.active && !_started) {
       _load(refresh: true);
-    } else if (widget.active && !oldWidget.active && _clips.isNotEmpty) {
-      unawaited(_fetchFreshSilently(force: true));
+    } else if (widget.active && !oldWidget.active) {
+      if (_clips.isEmpty) {
+        _load(refresh: true);
+      } else {
+        unawaited(_fetchFreshSilently(force: true));
+      }
     }
   }
 
   @override
   void dispose() {
+    ClipUploadService.instance.removeListener(_onUploadStatusChanged);
     _pages.dispose();
     super.dispose();
   }
@@ -121,13 +142,14 @@ class _ClipsScreenState extends State<ClipsScreen> {
           page.clips.where((c) => !existingIds.contains(c.id)).toList();
       if (fresh.isEmpty) return;
       setState(() {
-        // Insert new unseen clips right after the next upcoming clip so swiping discovers new uploads immediately
-        final insertAt = (_current + 2).clamp(0, _clips.length);
+        final insertAt = _clips.isEmpty
+            ? 0
+            : (_current + 1).clamp(0, _clips.length);
         _clips.insertAll(insertAt, fresh);
         if (page.next != null) _next = page.next;
       });
     } catch (_) {
-      // Silent background check; never interrupt playback
+      // Silent background check
     } finally {
       _bgFetching = false;
     }
@@ -146,7 +168,8 @@ class _ClipsScreenState extends State<ClipsScreen> {
   Widget build(BuildContext context) {
     final isStandalone = widget.initialClipId != null || widget.userId != null;
     return VisibilityDetector(
-      key: Key('clips-visibility-${widget.userId ?? 'feed'}-${widget.initialClipId ?? 'all'}'),
+      key: Key(
+          'clips-visibility-${widget.userId ?? 'feed'}-${widget.initialClipId ?? 'all'}'),
       onVisibilityChanged: (info) {
         final visible = info.visibleFraction > .5;
         if (mounted && visible != _visible) {
@@ -292,7 +315,9 @@ class _ClipPage extends StatefulWidget {
 class _ClipPageState extends State<_ClipPage> {
   late bool _liked = widget.clip.liked;
   late int _likes = widget.clip.likes;
-  bool _busy = false, _menuOpen = false;
+  late bool _bookmarked = widget.clip.bookmarked;
+  late int _bookmarks = widget.clip.bookmarkCount;
+  bool _busy = false, _bookmarkBusy = false, _menuOpen = false;
 
   Future<void> _like() async {
     if (_busy) return;
@@ -316,6 +341,119 @@ class _ClipPageState extends State<_ClipPage> {
     }
   }
 
+  Future<void> _toggleBookmark() async {
+    if (_bookmarkBusy) return;
+    setState(() => _bookmarkBusy = true);
+    try {
+      final saved = await ApiService.toggleBookmark(widget.clip.id);
+      if (mounted) {
+        setState(() {
+          if (saved != _bookmarked) {
+            _bookmarks = (_bookmarks + (saved ? 1 : -1)).clamp(0, 999999);
+          }
+          _bookmarked = saved;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              saved ? 'Clip guardado en Guardados' : 'Quitado de Guardados',
+            ),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo guardar el clip.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _bookmarkBusy = false);
+    }
+  }
+
+  Future<void> _openOptionsSheet(bool canDelete) async {
+    final clip = widget.clip;
+    setState(() => _menuOpen = true);
+    final value = await showKiruxOptionsSheet<String>(
+      context,
+      title: 'Opciones del clip',
+      options: [
+        const KiruxSheetOption<String>(
+          value: 'send',
+          label: 'Enviar por mensajes',
+          subtitle: 'Compártelo en un chat de Kirux',
+          icon: Icons.send_rounded,
+        ),
+        KiruxSheetOption<String>(
+          value: 'bookmark',
+          label: _bookmarked ? 'Quitar de guardados' : 'Guardar clip',
+          icon: _bookmarked
+              ? Icons.bookmark_rounded
+              : Icons.bookmark_border_rounded,
+          color: _bookmarked ? const Color(0xFF10D466) : null,
+        ),
+        if (canDelete)
+          const KiruxSheetOption<String>(
+            value: 'delete',
+            label: 'Eliminar clip',
+            icon: Icons.delete_outline_rounded,
+            destructive: true,
+          ),
+      ],
+    );
+    if (!mounted) return;
+    setState(() => _menuOpen = false);
+    if (value == null) return;
+
+    await widget.open(() async {
+      if (value == 'send') {
+        await showSendToKiruxSheet(
+          context,
+          postId: clip.id,
+          isClip: true,
+          preview: clip.edit.title ?? clip.caption,
+        );
+      } else if (value == 'bookmark') {
+        await _toggleBookmark();
+      } else if (value == 'delete' && canDelete) {
+        final messenger = ScaffoldMessenger.of(context);
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('¿Eliminar clip?'),
+            content: const Text(
+              'El clip dejará de estar disponible en Kirux.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Eliminar'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !mounted) return;
+        try {
+          await ApiService.deletePost(clip.id);
+          if (mounted) widget.onDeleted();
+        } catch (_) {
+          if (mounted) {
+            messenger.showSnackBar(
+              const SnackBar(content: Text('No se pudo eliminar el clip.')),
+            );
+          }
+        }
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final clip = widget.clip;
@@ -326,6 +464,7 @@ class _ClipPageState extends State<_ClipPage> {
         auth.isDev ||
         auth.isCeo;
     final bottomSafe = MediaQuery.paddingOf(context).bottom;
+    final title = clip.edit.title?.trim() ?? '';
 
     return Stack(
       fit: StackFit.expand,
@@ -378,13 +517,26 @@ class _ClipPageState extends State<_ClipPage> {
                   ),
                 ),
               ),
+              if (title.isNotEmpty && !clip.caption.startsWith(title)) ...[
+                const SizedBox(height: 5),
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
               if (clip.caption.isNotEmpty) ...[
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Text(
                   clip.caption,
                   maxLines: 4,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                  style: const TextStyle(color: Colors.white, fontSize: 14.5),
                 ),
               ],
               if (clip.edit.musicTitle != null &&
@@ -429,10 +581,10 @@ class _ClipPageState extends State<_ClipPage> {
             ],
           ),
         ),
-        // Raised right-side action buttons so they sit comfortably higher up
+        // Raised right-side action buttons with Like, Comments, Bookmark (Guardar), and 3-dot modal window
         Positioned(
           right: 12,
-          bottom: 96 + bottomSafe * 0.35,
+          bottom: 168 + bottomSafe * 0.35,
           child: Column(
             children: [
               IconButton(
@@ -451,7 +603,7 @@ class _ClipPageState extends State<_ClipPage> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               IconButton(
                 onPressed: () => widget.open(() async {
                   await showModalBottomSheet(
@@ -479,89 +631,35 @@ class _ClipPageState extends State<_ClipPage> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              const SizedBox(height: 16),
-              PopupMenuButton<String>(
-                tooltip: 'Opciones del clip',
-                onOpened: () => setState(() => _menuOpen = true),
-                onCanceled: () => setState(() => _menuOpen = false),
+              const SizedBox(height: 14),
+              IconButton(
+                onPressed: _bookmarkBusy ? null : _toggleBookmark,
+                icon: AdaptiveIcon(
+                  _bookmarked
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  color: _bookmarked ? const Color(0xFF10D466) : Colors.white,
+                  size: 31,
+                ),
+                tooltip: _bookmarked ? 'Guardado' : 'Guardar clip',
+              ),
+              if (_bookmarks > 0)
+                Text(
+                  '$_bookmarks',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              const SizedBox(height: 14),
+              IconButton(
+                onPressed: () => _openOptionsSheet(canDelete),
                 icon: const AdaptiveIcon(
                   Icons.more_horiz_rounded,
                   color: Colors.white,
                   size: 30,
                 ),
-                itemBuilder: (_) => [
-                  const PopupMenuItem(
-                    value: 'send',
-                    child: Row(
-                      children: [
-                        AdaptiveIcon(Icons.send_rounded),
-                        SizedBox(width: 12),
-                        Text('Enviar por mensajes'),
-                      ],
-                    ),
-                  ),
-                  if (canDelete)
-                    const PopupMenuItem(
-                      value: 'delete',
-                      child: Row(
-                        children: [
-                          AdaptiveIcon(
-                            Icons.delete_outline_rounded,
-                            color: Colors.redAccent,
-                          ),
-                          SizedBox(width: 12),
-                          Text('Eliminar clip'),
-                        ],
-                      ),
-                    ),
-                ],
-                onSelected: (value) {
-                  setState(() => _menuOpen = false);
-                  widget.open(() async {
-                    if (value == 'send') {
-                      await showSendToKiruxSheet(
-                        context,
-                        postId: clip.id,
-                        isClip: true,
-                        preview: clip.caption,
-                      );
-                    } else if (value == 'delete' && canDelete) {
-                      final messenger = ScaffoldMessenger.of(context);
-                      final confirmed = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('¿Eliminar clip?'),
-                          content: const Text(
-                            'El clip dejará de estar disponible en Kirux.',
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx, false),
-                              child: const Text('Cancelar'),
-                            ),
-                            FilledButton(
-                              onPressed: () => Navigator.pop(ctx, true),
-                              child: const Text('Eliminar'),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (confirmed != true || !mounted) return;
-                      try {
-                        await ApiService.deletePost(clip.id);
-                        if (mounted) widget.onDeleted();
-                      } catch (_) {
-                        if (mounted) {
-                          messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text('No se pudo eliminar el clip.'),
-                            ),
-                          );
-                        }
-                      }
-                    }
-                  });
-                },
+                tooltip: 'Opciones del clip',
               ),
             ],
           ),
