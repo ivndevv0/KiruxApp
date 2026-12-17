@@ -1057,7 +1057,7 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
                       Expanded(
                         child: Center(
                           child: InkWell(
-                            onPressed: _publishing
+                            onTap: _publishing
                                 ? null
                                 : () => _toggleTool('Música'),
                             borderRadius: BorderRadius.circular(20),
