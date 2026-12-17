@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 
 import '../../services/api/emeralds_api.dart';
+import '../../services/auth/auth_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
 import 'kirux_news_screen.dart';
@@ -586,7 +587,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
   }
 
   Widget _buildSegmentedBar(AppColors colors) {
-    const labels = ['Catálogo', 'Mi Inventario', 'Esmeraldas'];
+    const labels = ['Catálogo', 'Mi Inventario', 'Mi perfil'];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
       child: Container(
@@ -735,47 +736,8 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.18),
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              AdaptiveIcon(
-                                Icons.auto_awesome_rounded,
-                                color: colors.primaryLight,
-                                size: 12,
-                              ),
-                              const SizedBox(width: 5),
-                              const Text(
-                                'COLECCIÓN KIRUX',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.9,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
                     FractionallySizedBox(
                       widthFactor: 0.68,
                       child: Column(
@@ -808,6 +770,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
                         Container(
@@ -3440,40 +3403,27 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
         previewA.computeLuminance() > 0.55 ? Colors.black : Colors.white;
     final fontFamily = _map(font?['metadata'])['fontFamily']?.toString();
     final stickers = _maps(_draft['stickers']);
+    final me = AuthService.instance?.user;
+    final rawDisplay = (me?['display_name'] ?? me?['full_name'] ?? me?['name'] ?? '').toString().trim();
+    final rawUser = (me?['username'] ?? '').toString().trim();
+    final rawBio = (me?['bio'] ?? '').toString().trim();
+    final myDisplayName = rawDisplay.isNotEmpty
+        ? rawDisplay
+        : (rawUser.isNotEmpty ? rawUser : 'Tu perfil');
+    final mySubline = rawBio.isNotEmpty
+        ? rawBio
+        : (rawUser.isNotEmpty ? '@$rawUser' : '');
+    final rawAvatar = (me?['avatar_url'] ?? me?['avatar'] ?? '').toString().trim();
+    final myAvatarUrl = rawAvatar.isNotEmpty ? UrlHelper.fixMediaUrl(rawAvatar) : '';
 
     return [
-      SliverToBoxAdapter(child: _walletSummaryCard(colors)),
-      if (_history.isNotEmpty) ...[
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
-            child: Text(
-              'Historial de Esmeraldas',
-              style: TextStyle(
-                color: colors.text,
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.3,
-              ),
-            ),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          sliver: SliverList.separated(
-            itemCount: _history.length > 10 ? 10 : _history.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (_, index) => _historyRow(_history[index], colors),
-          ),
-        ),
-      ],
       SliverToBoxAdapter(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
+          padding: const EdgeInsets.fromLTRB(18, 4, 18, 10),
           child: Row(
             children: [
               Text(
-                'Personalizar mi perfil',
+                'Mi perfil',
                 style: TextStyle(
                   color: colors.text,
                   fontSize: 17,
@@ -3483,7 +3433,7 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
               ),
               const Spacer(),
               Text(
-                'Vista previa',
+                'Arrastra tus pegatinas',
                 style: TextStyle(
                   color: colors.subtext,
                   fontSize: 12,
@@ -3535,11 +3485,16 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                             ),
                             child: CircleAvatar(
                               backgroundColor: colors.surface,
-                              child: AdaptiveIcon(
-                                Icons.person_rounded,
-                                color: colors.subtext,
-                                size: 34,
-                              ),
+                              backgroundImage: myAvatarUrl.isNotEmpty
+                                  ? NetworkImage(myAvatarUrl)
+                                  : null,
+                              child: myAvatarUrl.isEmpty
+                                  ? AdaptiveIcon(
+                                      Icons.person_rounded,
+                                      color: colors.subtext,
+                                      size: 34,
+                                    )
+                                  : null,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -3547,7 +3502,9 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Tu nombre',
+                                myDisplayName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontFamily: fontFamily,
                                   color: previewTextColor,
@@ -3555,15 +3512,18 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
-                              Text(
-                                'Tu descripción',
-                                style: TextStyle(
-                                  fontFamily: fontFamily,
-                                  color:
-                                      previewTextColor.withValues(alpha: 0.75),
-                                  fontSize: 13,
+                              if (mySubline.isNotEmpty)
+                                Text(
+                                  mySubline,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: fontFamily,
+                                    color:
+                                        previewTextColor.withValues(alpha: 0.75),
+                                    fontSize: 13,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                         ],

@@ -320,28 +320,16 @@ class _AdminScreenState extends State<AdminScreen>
               color: p.text, size: 19),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Row(
-          children: [
-            Flexible(
-              child: Text(
-                'Panel de Administración',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: p.text,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16.5,
-                  letterSpacing: -0.35,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            AdminStatusPill(
-              label: role.label,
-              color: p.accent,
-              showDot: true,
-            ),
-          ],
+        title: Text(
+          'Panel de Administración',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: p.text,
+            fontWeight: FontWeight.w700,
+            fontSize: 16.5,
+            letterSpacing: -0.35,
+          ),
         ),
         actions: [
           IconButton(
