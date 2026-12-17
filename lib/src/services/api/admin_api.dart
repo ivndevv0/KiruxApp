@@ -1077,8 +1077,10 @@ class AdminApi {
 
   static Future<Map<String, dynamic>> setMaintenanceMode(
     bool enabled,
-    String message,
-  ) async {
+    String message, {
+    String? scheduledStart,
+    String? scheduledEnd,
+  }) async {
     final trimmedMessage = message.trim();
     final resp = await ApiClient.authenticatedRequest(
       (headers) => http
@@ -1088,6 +1090,8 @@ class AdminApi {
             body: jsonEncode({
               'enabled': enabled,
               'message': trimmedMessage,
+              if (scheduledStart != null) 'scheduledStart': scheduledStart,
+              if (scheduledEnd != null) 'scheduledEnd': scheduledEnd,
             }),
           )
           .timeout(const Duration(seconds: 12)),
@@ -1203,6 +1207,7 @@ class AdminApi {
 
   static Future<Map<String, dynamic>> sendAdminEmail({
     required String mode,
+    String? from,
     String? to,
     required String subject,
     required String message,
@@ -1210,6 +1215,7 @@ class AdminApi {
     final cleanSubject = subject.trim();
     final cleanMessage = message.trim();
     final cleanTo = to?.trim();
+    final cleanFrom = from?.trim();
     if (cleanSubject.isEmpty) {
       throw Exception('El asunto es obligatorio');
     }
@@ -1226,6 +1232,7 @@ class AdminApi {
             headers: headers,
             body: jsonEncode({
               'mode': mode,
+              if (cleanFrom != null && cleanFrom.isNotEmpty) 'from': cleanFrom,
               if (cleanTo != null && cleanTo.isNotEmpty) 'to': cleanTo,
               'subject': cleanSubject,
               'message': cleanMessage,

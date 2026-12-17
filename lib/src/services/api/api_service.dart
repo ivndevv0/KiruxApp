@@ -3424,8 +3424,17 @@ class ApiService {
   static Future<Map<String, dynamic>> getMaintenanceStatus() =>
       AdminApi.getMaintenanceStatus();
   static Future<Map<String, dynamic>> setMaintenanceMode(
-          bool enabled, String message) =>
-      AdminApi.setMaintenanceMode(enabled, message);
+    bool enabled,
+    String message, {
+    String? scheduledStart,
+    String? scheduledEnd,
+  }) =>
+      AdminApi.setMaintenanceMode(
+        enabled,
+        message,
+        scheduledStart: scheduledStart,
+        scheduledEnd: scheduledEnd,
+      );
   static Future<Map<String, dynamic>> grantEmeralds({
     required String identifier,
     required int amount,
@@ -3438,12 +3447,14 @@ class ApiService {
       );
   static Future<Map<String, dynamic>> sendAdminEmail({
     required String mode,
+    String? from,
     String? to,
     required String subject,
     required String message,
   }) =>
       AdminApi.sendAdminEmail(
         mode: mode,
+        from: from,
         to: to,
         subject: subject,
         message: message,

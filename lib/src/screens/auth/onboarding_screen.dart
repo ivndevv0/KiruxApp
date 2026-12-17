@@ -783,66 +783,15 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           itemCount: _themeOptions.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.65,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.55,
           ),
           itemBuilder: (context, index) {
             final option = _themeOptions[index];
             final selected = _selectedThemeKey == option.key;
             return _buildThemeTile(option, selected, colors, themeProvider);
           },
-        ),
-        const SizedBox(height: 18),
-        LiquidGlassSurface(
-          borderRadius: 18,
-          useNativeGlass: false,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: AdaptiveIcon(
-                  Icons.auto_awesome_rounded,
-                  color: colors.primary,
-                  size: 18,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Efectos de temporada',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                        color: colors.text,
-                      ),
-                    ),
-                    Text(
-                      'Partículas ambientales sutiles',
-                      style: TextStyle(fontSize: 12.5, color: colors.subtext),
-                    ),
-                  ],
-                ),
-              ),
-              Switch.adaptive(
-                value: _seasonalParticles,
-                activeTrackColor: colors.primary,
-                onChanged: (v) {
-                  HapticFeedback.selectionClick();
-                  setState(() => _seasonalParticles = v);
-                },
-              ),
-            ],
-          ),
         ),
       ],
     );

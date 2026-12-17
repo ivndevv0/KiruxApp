@@ -41,6 +41,9 @@ class _ConfigTabState extends State<AdminConfigTab>
   final _emailSubjectCtrl = TextEditingController();
   final _emailMessageCtrl = TextEditingController();
   String _emailMode = 'single';
+  String _emailFrom = 'noreply@kirux.eu';
+  DateTime? _scheduledStart;
+  DateTime? _scheduledEnd;
   bool _isSavingMaintenance = false;
   bool _isGrantingEmeralds = false;
   bool _isSendingEmail = false;
@@ -213,6 +216,32 @@ class _ConfigTabState extends State<AdminConfigTab>
     }
   }
 
+  Future<void> _pickMaintenanceDateTime({required bool isStart}) async {
+    final now = DateTime.now();
+    final initial = (isStart ? _scheduledStart : _scheduledEnd) ??
+        now.add(Duration(minutes: isStart ? 15 : 75));
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: now.subtract(const Duration(days: 1)),
+      lastDate: now.add(const Duration(days: 365)),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+    );
+    if (time == null || !mounted) return;
+    final combined = DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    setState(() {
+      if (isStart) {
+        _scheduledStart = combined;
+      } else {
+        _scheduledEnd = combined;
+      }
+    });
+  }
+
   Future<void> _saveMaintenanceState() async {
     if (_isSavingMaintenance) return;
     final p = AdminPalette.of(context);
@@ -228,7 +257,12 @@ class _ConfigTabState extends State<AdminConfigTab>
     });
 
     try {
-      await ApiService.setMaintenanceMode(enabled, msg);
+      await ApiService.setMaintenanceMode(
+        enabled,
+        msg,
+        scheduledStart: _scheduledStart?.toUtc().toIso8601String(),
+        scheduledEnd: _scheduledEnd?.toUtc().toIso8601String(),
+      );
       if (enabled) {
         await ApiService.broadcastMaintenanceNotification(msg);
       }
@@ -395,6 +429,7 @@ class _ConfigTabState extends State<AdminConfigTab>
     try {
       final res = await ApiService.sendAdminEmail(
         mode: _emailMode,
+        from: _emailFrom,
         to: isAll ? null : to,
         subject: subject,
         message: message,
@@ -705,8 +740,50 @@ class _ConfigTabState extends State<AdminConfigTab>
                 onChanged: (v) => _maintenance['message'] = v,
                 decoration: adminInputDecoration(
                   p,
-                  hint: 'Mensaje visible para los usuarios...',
+                  hint: 'Motivo visible para los usuarios...',
                 ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Programar mantenimiento (opcional)',
+                style: TextStyle(
+                  color: p.subtext,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  AdminFilterPill(
+                    label: _scheduledStart == null
+                        ? 'Inicio: ahora'
+                        : 'Inicio: ${_scheduledStart!.day}/${_scheduledStart!.month} ${_scheduledStart!.hour.toString().padLeft(2, '0')}:${_scheduledStart!.minute.toString().padLeft(2, '0')}',
+                    icon: Icons.schedule_rounded,
+                    active: _scheduledStart != null,
+                    onTap: () => _pickMaintenanceDateTime(isStart: true),
+                  ),
+                  AdminFilterPill(
+                    label: _scheduledEnd == null
+                        ? 'Fin: sin definir'
+                        : 'Fin: ${_scheduledEnd!.day}/${_scheduledEnd!.month} ${_scheduledEnd!.hour.toString().padLeft(2, '0')}:${_scheduledEnd!.minute.toString().padLeft(2, '0')}',
+                    icon: Icons.event_available_rounded,
+                    active: _scheduledEnd != null,
+                    onTap: () => _pickMaintenanceDateTime(isStart: false),
+                  ),
+                  if (_scheduledStart != null || _scheduledEnd != null)
+                    AdminFilterPill(
+                      label: 'Limpiar',
+                      icon: Icons.close_rounded,
+                      active: false,
+                      onTap: () => setState(() {
+                        _scheduledStart = null;
+                        _scheduledEnd = null;
+                      }),
+                    ),
+                ],
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -865,6 +942,25 @@ class _ConfigTabState extends State<AdminConfigTab>
                     icon: Icons.groups_outlined,
                     active: _emailMode == 'all',
                     onTap: () => setState(() => _emailMode = 'all'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  AdminFilterPill(
+                    label: 'noreply@kirux.eu',
+                    icon: Icons.mail_outline_rounded,
+                    active: _emailFrom == 'noreply@kirux.eu',
+                    onTap: () => setState(() => _emailFrom = 'noreply@kirux.eu'),
+                  ),
+                  AdminFilterPill(
+                    label: 'soporte@kirux.eu',
+                    icon: Icons.support_agent_rounded,
+                    active: _emailFrom == 'soporte@kirux.eu',
+                    onTap: () => setState(() => _emailFrom = 'soporte@kirux.eu'),
                   ),
                 ],
               ),

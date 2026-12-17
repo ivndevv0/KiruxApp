@@ -3402,7 +3402,6 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
     final previewTextColor =
         previewA.computeLuminance() > 0.55 ? Colors.black : Colors.white;
     final fontFamily = _map(font?['metadata'])['fontFamily']?.toString();
-    final stickers = _maps(_draft['stickers']);
     final me = AuthService.instance?.user;
     final rawDisplay = (me?['display_name'] ?? me?['full_name'] ?? me?['name'] ?? '').toString().trim();
     final rawUser = (me?['username'] ?? '').toString().trim();
@@ -3415,184 +3414,146 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
         : (rawUser.isNotEmpty ? '@$rawUser' : '');
     final rawAvatar = (me?['avatar_url'] ?? me?['avatar'] ?? '').toString().trim();
     final myAvatarUrl = rawAvatar.isNotEmpty ? UrlHelper.fixMediaUrl(rawAvatar) : '';
+    final rawBanner = (me?['banner_url'] ?? me?['cover_url'] ?? '').toString().trim();
+    final myBannerUrl = rawBanner.isNotEmpty ? UrlHelper.fixMediaUrl(rawBanner) : '';
 
     return [
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 4, 18, 10),
-          child: Row(
-            children: [
-              Text(
-                'Mi perfil',
-                style: TextStyle(
-                  color: colors.text,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.3,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                'Arrastra tus pegatinas',
-                style: TextStyle(
-                  color: colors.subtext,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+          child: Text(
+            'Mi perfil',
+            style: TextStyle(
+              color: colors.text,
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.3,
+            ),
           ),
         ),
       ),
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final size = Size(constraints.maxWidth, 210);
-              return Container(
-                height: size.height,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: _hairline(colors)),
-                ),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(color: previewA),
+          child: Container(
+            height: 210,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: _hairline(colors)),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (myBannerUrl.isNotEmpty)
+                  Image.network(
+                    myBannerUrl,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) =>
+                        DecoratedBox(decoration: BoxDecoration(color: previewA)),
+                  )
+                else
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [previewA, previewB.withValues(alpha: 0.45)],
                       ),
                     ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      top: 0,
-                      height: 6,
-                      child: ColoredBox(color: previewB),
+                  ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.12),
+                        Colors.black.withValues(alpha: 0.72),
+                      ],
                     ),
-                    Positioned(
-                      left: 18,
-                      bottom: 18,
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 66,
-                            height: 66,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: frameColor, width: 3),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: 5,
+                  child: ColoredBox(color: previewB),
+                ),
+                Positioned(
+                  left: 18,
+                  right: 18,
+                  bottom: 18,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 68,
+                        height: 68,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: frameColor, width: 3),
+                        ),
+                        child: CircleAvatar(
+                          backgroundColor: colors.surface,
+                          backgroundImage: myAvatarUrl.isNotEmpty
+                              ? NetworkImage(myAvatarUrl)
+                              : null,
+                          child: myAvatarUrl.isEmpty
+                              ? AdaptiveIcon(
+                                  Icons.person_rounded,
+                                  color: colors.subtext,
+                                  size: 34,
+                                )
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              myDisplayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: fontFamily,
+                                color: Colors.white,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
-                            child: CircleAvatar(
-                              backgroundColor: colors.surface,
-                              backgroundImage: myAvatarUrl.isNotEmpty
-                                  ? NetworkImage(myAvatarUrl)
-                                  : null,
-                              child: myAvatarUrl.isEmpty
-                                  ? AdaptiveIcon(
-                                      Icons.person_rounded,
-                                      color: colors.subtext,
-                                      size: 34,
-                                    )
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
+                            if (mySubline.isNotEmpty)
                               Text(
-                                myDisplayName,
+                                mySubline,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontFamily: fontFamily,
-                                  color: previewTextColor,
-                                  fontSize: 19,
-                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white.withValues(alpha: 0.78),
+                                  fontSize: 13,
                                 ),
                               ),
-                              if (mySubline.isNotEmpty)
-                                Text(
-                                  mySubline,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontFamily: fontFamily,
-                                    color:
-                                        previewTextColor.withValues(alpha: 0.75),
-                                    fontSize: 13,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (effect != null)
-                      Positioned(
-                        right: 16,
-                        top: 14,
-                        child: AdaptiveIcon(
-                          Icons.bolt_rounded,
-                          size: 24,
-                          color: previewTextColor,
+                          ],
                         ),
                       ),
-                    for (final sticker in stickers)
-                      Positioned(
-                        left: ((sticker['x'] as num?)?.toDouble() ?? 0.5) *
-                                size.width -
-                            19,
-                        top: ((sticker['y'] as num?)?.toDouble() ?? 0.5) *
-                                size.height -
-                            19,
-                        child: GestureDetector(
-                          onPanUpdate: (details) => _moveSticker(
-                            sticker['itemId'].toString(),
-                            details.delta,
-                            size,
-                          ),
-                          child: Transform.rotate(
-                            angle: (((sticker['rotation'] as num?)
-                                        ?.toDouble() ??
-                                    0) *
-                                3.1415926535 /
-                                180),
-                            child: Text(
-                              _stickerEmoji(sticker['itemId']),
-                              style: const TextStyle(fontSize: 30),
-                            ),
-                          ),
-                        ),
-                      ),
-                    Positioned(
-                      left: 12,
-                      top: 12,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.card.withValues(alpha: 0.85),
-                          border: Border.all(color: _hairline(colors)),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          'Arrastra tus pegatinas',
-                          style: TextStyle(
-                            color: colors.text,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              );
-            },
+                if (effect != null)
+                  Positioned(
+                    right: 16,
+                    top: 14,
+                    child: AdaptiveIcon(
+                      Icons.bolt_rounded,
+                      size: 22,
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -3613,7 +3574,6 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
           colors,
         ),
       ),
-      SliverToBoxAdapter(child: _stickerPicker(colors)),
       SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
