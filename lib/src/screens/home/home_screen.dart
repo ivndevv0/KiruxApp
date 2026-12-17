@@ -51,6 +51,8 @@ class _HomeScreenState extends State<HomeScreen>
   List<PostModel> _posts = [];
 
   bool _isLoading = false;
+  bool _bgFeedChecking = false;
+  DateTime _lastBgFeedCheck = DateTime.fromMillisecondsSinceEpoch(0);
   bool _feedRefreshQueued = false;
   bool _hasMore = true;
   bool _isOfflineMode = false;
@@ -337,14 +339,73 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _onFeedScroll() {
-    if (!_feedScrollCtrl.hasClients ||
-        _currentIndex != 0 ||
-        _isLoading ||
-        !_hasMore) {
+    if (!_feedScrollCtrl.hasClients || _currentIndex != 0) {
       return;
     }
-    if (_feedScrollCtrl.position.extentAfter < 700) {
+    if (!_isLoading && _hasMore && _feedScrollCtrl.position.extentAfter < 700) {
       unawaited(_loadFeed());
+    }
+    if (_feedScrollCtrl.position.pixels > 180) {
+      unawaited(_maybeBackgroundFetchNewPosts());
+    }
+  }
+
+  Future<void> _maybeBackgroundFetchNewPosts() async {
+    if (_bgFeedChecking || _isLoading) return;
+    final now = DateTime.now();
+    if (now.difference(_lastBgFeedCheck) < const Duration(seconds: 15)) return;
+    _lastBgFeedCheck = now;
+    _bgFeedChecking = true;
+    final requestFilter = _currentFilter;
+    final requestMode = _currentMode;
+    try {
+      final auth = Provider.of<AuthService>(context, listen: false);
+      final userId = auth.user?['id']?.toString() ?? auth.currentUserId ?? '';
+      final latest = await ApiService.getFeed(
+        userId,
+        filter: requestFilter,
+        mode: requestMode,
+        seen: requestFilter == 'algoritmo' && _seenFeedPostIds.isNotEmpty
+            ? _seenFeedPostIds.join(',')
+            : null,
+        limit: 12,
+        offset: 0,
+      );
+      if (!mounted ||
+          requestFilter != _currentFilter ||
+          requestMode != _currentMode ||
+          latest.isEmpty) {
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      final muted = prefs.getStringList('kirux_muted_words') ?? [];
+      final fresh = latest.where((p) {
+        if (_loadedFeedPostIds.contains(p.id)) return false;
+        if (requestMode == 'anonimos' && !p.isAnonymous) return false;
+        if (requestMode == 'publico' && p.isAnonymous) return false;
+        if (muted.isNotEmpty) {
+          final c = p.content.toLowerCase();
+          for (final m in muted) {
+            if (m.trim().isNotEmpty && c.contains(m.trim().toLowerCase())) {
+              return false;
+            }
+          }
+        }
+        return true;
+      }).toList();
+      if (fresh.isEmpty || !mounted) return;
+      setState(() {
+        _loadedFeedPostIds.addAll(fresh.map((p) => p.id));
+        final approxIdx = _feedScrollCtrl.hasClients
+            ? (_feedScrollCtrl.position.pixels / 340).floor() + 2
+            : 0;
+        final insertAt = approxIdx.clamp(0, _posts.length);
+        _posts.insertAll(insertAt, fresh);
+      });
+    } catch (_) {
+      // Silent background load
+    } finally {
+      _bgFeedChecking = false;
     }
   }
 
@@ -1259,25 +1320,6 @@ class _HomeScreenState extends State<HomeScreen>
                             ),
                           ],
                         ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  IconButton(
-                    tooltip: 'Actualizar publicaciones',
-                    onPressed:
-                        _isLoading ? null : () => _loadFeed(refresh: true),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(
-                      width: 36,
-                      height: 36,
-                    ),
-                    icon: _RefreshSpin(
-                      isLoading: _isLoading,
-                      child: AdaptiveIcon(
-                        Icons.refresh_rounded,
-                        size: 18,
-                        color: colors.subtext.withValues(alpha: 0.7),
                       ),
                     ),
                   ),
@@ -2655,38 +2697,6 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         ],
       ),
-    );
-  }
-}
-
-class _RefreshSpin extends StatelessWidget {
-  final bool isLoading;
-  final Widget child;
-
-  const _RefreshSpin({required this.isLoading, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    final perf = PerformanceService.instance;
-    if (!perf.enableSpinAnimations) {
-      return isLoading
-          ? SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2.2,
-                color: colors.primary,
-              ),
-            )
-          : child;
-    }
-    return AnimatedRotation(
-      turns: isLoading ? 1 : 0,
-      duration: perf.animNormal,
-      child: isLoading
-          ? CircularProgressIndicator(strokeWidth: 2.2, color: colors.primary)
-          : child,
     );
   }
 }

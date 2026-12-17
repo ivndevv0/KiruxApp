@@ -2,77 +2,159 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import '../common/adaptive_icon.dart';
 import 'package:video_player/video_player.dart';
+import '../common/adaptive_icon.dart';
 import '../../models/post/clip_model.dart';
 import '../../services/media/clip_music_service.dart';
+import '../../utils/url_helper.dart';
+
+TextStyle clipTextStyle({
+  required String font,
+  required int color,
+  required double size,
+}) {
+  String? fontFamily;
+  FontWeight fontWeight = FontWeight.w800;
+  double letterSpacing = 0;
+
+  if (font == 'serif') {
+    fontFamily = 'serif';
+    fontWeight = FontWeight.w700;
+  } else if (font == 'mono') {
+    fontFamily = 'monospace';
+    fontWeight = FontWeight.w700;
+    letterSpacing = 0.6;
+  } else if (font == 'rounded') {
+    fontWeight = FontWeight.w600;
+    letterSpacing = 0.8;
+  } else if (font == 'bold') {
+    fontWeight = FontWeight.w900;
+    letterSpacing = -0.4;
+  } else if (font == 'condensed') {
+    fontWeight = FontWeight.w700;
+    letterSpacing = 2.0;
+  }
+
+  return TextStyle(
+    color: Color(color),
+    fontSize: size,
+    fontFamily: fontFamily,
+    fontWeight: fontWeight,
+    letterSpacing: letterSpacing,
+    height: 1.18,
+    shadows: const [
+      Shadow(color: Colors.black87, blurRadius: 6, offset: Offset(0, 2)),
+    ],
+  );
+}
 
 class ClipPlayer extends StatefulWidget {
   final String source;
-  final bool local, active;
+  final bool local, active, forceContain, enableFramingGestures;
   final ClipEdit edit;
+  final ClipText? hiddenText;
   final ValueChanged<Duration>? onDuration;
+  final ValueChanged<Duration>? onPosition;
   final void Function(ClipText text, Offset position)? onTextMoved;
   final ValueChanged<ClipText>? onTextTap;
   final void Function(ClipText text, double size)? onTextResized;
-  const ClipPlayer(
-      {super.key,
-      required this.source,
-      required this.edit,
-      this.local = false,
-      this.active = true,
-      this.onDuration,
-      this.onTextMoved,
-      this.onTextTap,
-      this.onTextResized});
+  final void Function(double scale, double panX, double panY)? onFramingChanged;
+
+  const ClipPlayer({
+    super.key,
+    required this.source,
+    required this.edit,
+    this.local = false,
+    this.active = true,
+    this.forceContain = false,
+    this.enableFramingGestures = false,
+    this.hiddenText,
+    this.onDuration,
+    this.onPosition,
+    this.onTextMoved,
+    this.onTextTap,
+    this.onTextResized,
+    this.onFramingChanged,
+  });
+
   @override
   State<ClipPlayer> createState() => _ClipPlayerState();
 }
 
 class _ClipPlayerState extends State<ClipPlayer> with WidgetsBindingObserver {
   VideoPlayerController? _video, _audio;
-  String? _error, _musicId;
+  String? _error, _musicKey;
   bool _ready = false, _paused = false, _seeking = false, _foreground = true;
   int _audioGeneration = 0;
+  int _lastStartMs = 0;
+  int _lastEndMs = 0;
   double _gestureTextSize = 28;
+  double _gestureScaleStart = 1.0;
+  double _gesturePanXStart = 0.0;
+  double _gesturePanYStart = 0.0;
+  Offset _gestureFocalStart = Offset.zero;
+
   bool get _playing => widget.active && !_paused && _foreground;
+
+  String _resolvedSource() {
+    if (widget.local && !kIsWeb) return widget.source;
+    final fixed = UrlHelper.fixMediaUrl(widget.source);
+    return fixed.isNotEmpty ? fixed : widget.source;
+  }
 
   @override
   void initState() {
     super.initState();
+    _lastStartMs = widget.edit.startMs;
+    _lastEndMs = widget.edit.endMs;
     WidgetsBinding.instance.addObserver(this);
     _initialize();
   }
 
   Future<void> _initialize() async {
+    final resolved = _resolvedSource();
+    if (resolved.isEmpty) {
+      if (mounted) setState(() => _error = 'No se pudo reproducir el vídeo.');
+      return;
+    }
+    final opts = VideoPlayerOptions(mixWithOthers: true);
     final controller = widget.local && !kIsWeb
-        ? VideoPlayerController.file(File(widget.source))
-        : VideoPlayerController.networkUrl(Uri.parse(widget.source));
+        ? VideoPlayerController.file(File(resolved), videoPlayerOptions: opts)
+        : VideoPlayerController.networkUrl(
+            Uri.parse(resolved),
+            videoPlayerOptions: opts,
+          );
     _video = controller;
     try {
       await controller.initialize().timeout(const Duration(seconds: 25));
       if (!mounted) return;
       controller.addListener(_tick);
-      await controller.seekTo(Duration(milliseconds: widget.edit.startMs));
+      if (widget.edit.startMs > 0) {
+        await controller.seekTo(Duration(milliseconds: widget.edit.startMs));
+      }
       setState(() => _ready = true);
       widget.onDuration?.call(controller.value.duration);
       _settings();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('ClipPlayer video init error ($resolved): $e');
       if (mounted) setState(() => _error = 'No se pudo reproducir el vídeo.');
     }
   }
 
-  Future<void> _loadAudio(String? id) async {
+  Future<void> _loadAudio(String? id, String? previewUrl) async {
     final generation = ++_audioGeneration;
     final previous = _audio;
     _audio = null;
     await previous?.dispose();
-    if (id == null) return;
+    if (id == null || id.isEmpty) return;
     VideoPlayerController? controller;
     try {
-      final uri = await ClipMusicService.resolve(id);
+      final uri = await ClipMusicService.resolve(id, previewUrl: previewUrl);
       if (!mounted || generation != _audioGeneration) return;
-      controller = VideoPlayerController.networkUrl(uri);
+      controller = VideoPlayerController.networkUrl(
+        uri,
+        videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+      );
       await controller.initialize().timeout(const Duration(seconds: 20));
       if (!mounted || generation != _audioGeneration) {
         await controller.dispose();
@@ -82,9 +164,10 @@ class _ClipPlayerState extends State<ClipPlayer> with WidgetsBindingObserver {
       await controller.setLooping(true);
       await controller.setVolume(widget.edit.musicVolume);
       await controller.setPlaybackSpeed(widget.edit.speed);
-      await controller.seekTo(_audioPosition());
+      await controller.seekTo(_audioPosition(controller));
       if (_playing) await controller.play();
-    } catch (_) {
+    } catch (e) {
+      debugPrint('ClipPlayer audio init error ($id): $e');
       await controller?.dispose();
       if (mounted && generation == _audioGeneration) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(
@@ -94,26 +177,46 @@ class _ClipPlayerState extends State<ClipPlayer> with WidgetsBindingObserver {
     }
   }
 
-  Duration _audioPosition() => Duration(
-      milliseconds: widget.edit.musicOffsetMs +
-          ((_video?.value.position.inMilliseconds ?? widget.edit.startMs) -
-                  widget.edit.startMs)
-              .clamp(0, 3600000));
+  Duration _audioPosition([VideoPlayerController? audioCtrl]) {
+    final ctrl = audioCtrl ?? _audio;
+    final videoOffset =
+        ((_video?.value.position.inMilliseconds ?? widget.edit.startMs) -
+                widget.edit.startMs)
+            .clamp(0, 3600000);
+    var targetMs = widget.edit.musicOffsetMs + videoOffset;
+    final audioDurMs = ctrl?.value.duration.inMilliseconds ?? 0;
+    if (audioDurMs > 500) {
+      targetMs = targetMs % audioDurMs;
+    }
+    return Duration(milliseconds: targetMs < 0 ? 0 : targetMs);
+  }
 
   void _settings() {
     final controller = _video;
     if (!_ready || controller == null) return;
     unawaited(controller.setVolume(widget.edit.originalVolume));
     unawaited(controller.setPlaybackSpeed(widget.edit.speed));
-    if (_musicId != widget.edit.musicId) {
-      _musicId = widget.edit.musicId;
-      unawaited(_loadAudio(_musicId));
+
+    if (widget.edit.startMs != _lastStartMs) {
+      _lastStartMs = widget.edit.startMs;
+      unawaited(controller.seekTo(Duration(milliseconds: _lastStartMs)));
+    } else if (widget.edit.endMs != _lastEndMs && widget.edit.endMs > 0) {
+      _lastEndMs = widget.edit.endMs;
+      final previewEnd = (widget.edit.endMs - 250)
+          .clamp(widget.edit.startMs, widget.edit.endMs);
+      unawaited(controller.seekTo(Duration(milliseconds: previewEnd)));
     }
+
+    final nextKey = '${widget.edit.musicId ?? ''}|${widget.edit.musicUrl ?? ''}';
+    if (_musicKey != nextKey) {
+      _musicKey = nextKey;
+      unawaited(_loadAudio(widget.edit.musicId, widget.edit.musicUrl));
+    }
+
     final audio = _audio;
-    if (audio != null) {
+    if (audio != null && audio.value.isInitialized) {
       unawaited(audio.setVolume(widget.edit.musicVolume));
       unawaited(audio.setPlaybackSpeed(widget.edit.speed));
-      unawaited(audio.seekTo(_audioPosition()));
     }
     _playPause();
   }
@@ -130,19 +233,29 @@ class _ClipPlayerState extends State<ClipPlayer> with WidgetsBindingObserver {
   }
 
   void _tick() {
-    final value = _video!.value;
+    final video = _video;
+    if (video == null) return;
+    final value = video.value;
+    widget.onPosition?.call(value.position);
     if (_seeking || !_playing) return;
     final end = widget.edit.endMs > 0
         ? widget.edit.endMs
         : value.duration.inMilliseconds;
-    if (value.position.inMilliseconds >= end ||
-        value.position.inMilliseconds < widget.edit.startMs) {
+    if (end > 0 &&
+        (value.position.inMilliseconds >= end ||
+            value.position.inMilliseconds < widget.edit.startMs - 120)) {
       _seeking = true;
       unawaited(() async {
         try {
           await _video?.seekTo(Duration(milliseconds: widget.edit.startMs));
-          await _audio
-              ?.seekTo(Duration(milliseconds: widget.edit.musicOffsetMs));
+          final audio = _audio;
+          if (audio != null && audio.value.isInitialized) {
+            final dur = audio.value.duration.inMilliseconds;
+            final offset = dur > 500
+                ? (widget.edit.musicOffsetMs % dur)
+                : widget.edit.musicOffsetMs;
+            await audio.seekTo(Duration(milliseconds: offset));
+          }
           if (mounted && _playing) {
             await _video?.play();
             await _audio?.play();
@@ -157,6 +270,12 @@ class _ClipPlayerState extends State<ClipPlayer> with WidgetsBindingObserver {
   @override
   void didUpdateWidget(covariant ClipPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.edit.musicOffsetMs != widget.edit.musicOffsetMs) {
+      final audio = _audio;
+      if (audio != null && audio.value.isInitialized) {
+        unawaited(audio.seekTo(_audioPosition(audio)));
+      }
+    }
     _settings();
   }
 
@@ -178,83 +297,170 @@ class _ClipPlayerState extends State<ClipPlayer> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    if (_error != null)
+    if (_error != null) {
       return Center(
-          child: Text(_error!, style: const TextStyle(color: Colors.white)));
-    if (!_ready) return const Center(child: CircularProgressIndicator());
-    return LayoutBuilder(
-        builder: (context, box) => Stack(fit: StackFit.expand, children: [
-              Semantics(
-                  button: true,
-                  label: _paused ? 'Reproducir clip' : 'Pausar clip',
-                  child: GestureDetector(
-                    onTap: () {
-                      setState(() => _paused = !_paused);
-                      _playPause();
-                    },
-                    child: ClipRect(
-                        child: FittedBox(
-                            fit: widget.edit.cover
-                                ? BoxFit.cover
-                                : BoxFit.contain,
-                            child: SizedBox(
-                                width: _video!.value.size.width,
-                                height: _video!.value.size.height,
-                                child: VideoPlayer(_video!)))),
-                  )),
-              if (_paused)
-                const IgnorePointer(
-                    child: Center(
-                        child: AdaptiveIcon(Icons.play_arrow_rounded,
-                            color: Colors.white70, size: 72))),
-              ...widget.edit.texts.map((text) => Positioned(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AdaptiveIcon(
+                Icons.videocam_off_outlined,
+                color: Colors.white54,
+                size: 40,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _error!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70, fontSize: 14),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    if (!_ready) {
+      return const Center(
+        child: CircularProgressIndicator(color: Color(0xFF10D466)),
+      );
+    }
+
+    return LayoutBuilder(builder: (context, box) {
+      final useContain = widget.forceContain || !widget.edit.cover;
+      final effectiveScale =
+          widget.forceContain ? 1.0 : widget.edit.scale.clamp(0.5, 4.0);
+      final effectivePanX =
+          widget.forceContain ? 0.0 : widget.edit.panX.clamp(-1.0, 1.0);
+      final effectivePanY =
+          widget.forceContain ? 0.0 : widget.edit.panY.clamp(-1.0, 1.0);
+      final videoSize = _video!.value.size;
+      final safeW = videoSize.width > 0 ? videoSize.width : 1080.0;
+      final safeH = videoSize.height > 0 ? videoSize.height : 1920.0;
+
+      Widget videoVisual = ClipRect(
+        child: Transform.translate(
+          offset: Offset(
+            effectivePanX * box.maxWidth * 0.5,
+            effectivePanY * box.maxHeight * 0.5,
+          ),
+          child: Transform.scale(
+            scale: effectiveScale,
+            child: FittedBox(
+              fit: useContain ? BoxFit.contain : BoxFit.cover,
+              child: SizedBox(
+                width: safeW,
+                height: safeH,
+                child: VideoPlayer(_video!),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      if (widget.enableFramingGestures && widget.onFramingChanged != null) {
+        videoVisual = GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onScaleStart: (details) {
+            _gestureScaleStart = widget.edit.scale;
+            _gesturePanXStart = widget.edit.panX;
+            _gesturePanYStart = widget.edit.panY;
+            _gestureFocalStart = details.focalPoint;
+          },
+          onScaleUpdate: (details) {
+            final nextScale =
+                (_gestureScaleStart * details.scale).clamp(0.5, 4.0);
+            final delta = details.focalPoint - _gestureFocalStart;
+            final dx = box.maxWidth > 0 ? delta.dx / (box.maxWidth * 0.5) : 0.0;
+            final dy =
+                box.maxHeight > 0 ? delta.dy / (box.maxHeight * 0.5) : 0.0;
+            final nextPanX = (_gesturePanXStart + dx).clamp(-1.0, 1.0);
+            final nextPanY = (_gesturePanYStart + dy).clamp(-1.0, 1.0);
+            widget.onFramingChanged!(nextScale, nextPanX, nextPanY);
+          },
+          child: videoVisual,
+        );
+      } else {
+        videoVisual = Semantics(
+          button: true,
+          label: _paused ? 'Reproducir clip' : 'Pausar clip',
+          child: GestureDetector(
+            onTap: () {
+              setState(() => _paused = !_paused);
+              _playPause();
+            },
+            child: videoVisual,
+          ),
+        );
+      }
+
+      return Stack(fit: StackFit.expand, children: [
+        videoVisual,
+        if (_paused && !widget.enableFramingGestures)
+          const IgnorePointer(
+            child: Center(
+              child: AdaptiveIcon(
+                Icons.play_arrow_rounded,
+                color: Colors.white70,
+                size: 72,
+              ),
+            ),
+          ),
+        ...widget.edit.texts
+            .where((text) => !identical(text, widget.hiddenText))
+            .map((text) => Positioned(
                   left: text.x * box.maxWidth,
                   top: text.y * box.maxHeight,
                   child: FractionalTranslation(
-                      translation: const Offset(-.5, -.5),
-                      child: GestureDetector(
-                        onTap: widget.onTextTap == null
-                            ? null
-                            : () => widget.onTextTap!(text),
-                        onScaleStart: widget.onTextMoved == null
-                            ? null
-                            : (_) => _gestureTextSize = text.size,
-                        onScaleUpdate: widget.onTextMoved == null
-                            ? null
-                            : (details) {
-                                widget.onTextMoved!(
-                                    text,
-                                    Offset(
-                                        (text.x +
-                                                details.focalPointDelta.dx /
-                                                    box.maxWidth)
-                                            .clamp(.05, .95),
-                                        (text.y +
-                                                details.focalPointDelta.dy /
-                                                    box.maxHeight)
-                                            .clamp(.05, .95)));
-                                if (details.pointerCount > 1)
-                                  widget.onTextResized?.call(
-                                      text,
-                                      (_gestureTextSize * details.scale)
-                                          .clamp(12.0, 64.0));
-                              },
-                        child: ConstrainedBox(
-                            constraints:
-                                BoxConstraints(maxWidth: box.maxWidth * .9),
-                            child: Text(text.text,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                    color: Color(text.color),
-                                    fontSize: text.size,
-                                    fontWeight: FontWeight.w800,
-                                    shadows: const [
-                                      Shadow(
-                                          color: Colors.black87,
-                                          blurRadius: 5,
-                                          offset: Offset(0, 2))
-                                    ]))),
-                      )))),
-            ]));
+                    translation: const Offset(-.5, -.5),
+                    child: GestureDetector(
+                      onTap: widget.onTextTap == null
+                          ? null
+                          : () => widget.onTextTap!(text),
+                      onScaleStart: widget.onTextMoved == null
+                          ? null
+                          : (_) => _gestureTextSize = text.size,
+                      onScaleUpdate: widget.onTextMoved == null
+                          ? null
+                          : (details) {
+                              widget.onTextMoved!(
+                                text,
+                                Offset(
+                                  (text.x +
+                                          details.focalPointDelta.dx /
+                                              box.maxWidth)
+                                      .clamp(.05, .95),
+                                  (text.y +
+                                          details.focalPointDelta.dy /
+                                              box.maxHeight)
+                                      .clamp(.05, .95),
+                                ),
+                              );
+                              if (details.pointerCount > 1) {
+                                widget.onTextResized?.call(
+                                  text,
+                                  (_gestureTextSize * details.scale)
+                                      .clamp(12.0, 64.0),
+                                );
+                              }
+                            },
+                      child: ConstrainedBox(
+                        constraints:
+                            BoxConstraints(maxWidth: box.maxWidth * .9),
+                        child: Text(
+                          text.text,
+                          textAlign: TextAlign.center,
+                          style: clipTextStyle(
+                            font: text.font,
+                            color: text.color,
+                            size: text.size,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )),
+      ]);
+    });
   }
 }

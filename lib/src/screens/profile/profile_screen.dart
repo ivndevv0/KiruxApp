@@ -1,14 +1,19 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:video_player/video_player.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/api/api_service.dart';
+import '../../services/api/clips_api.dart';
 import '../../services/api/emeralds_api.dart';
 import '../../models/user/user_model.dart';
+import '../../models/post/clip_model.dart';
 import '../../models/post/post_model.dart';
+import '../clips/clips_screen.dart';
 import '../../models/badges/badge_model.dart';
 import '../../widgets/common/badge_icon.dart';
 import '../../theme/app_theme.dart';
@@ -52,6 +57,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Map<String, dynamic> _emeraldProfile = const <String, dynamic>{};
   int _badgeLoadGeneration = 0;
   List<PostModel> _posts = [];
+  List<ClipModel> _userClips = [];
+  bool _clipsLoading = false;
+  int _clipsLoadGeneration = 0;
   final Set<String> _likingPostIds = <String>{};
   bool _postsLoading = false;
   String? _postsLoadError;
@@ -114,6 +122,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _emeraldProfile = const <String, dynamic>{};
       _badgeLoadGeneration++;
       _posts = [];
+      _userClips = [];
+      _clipsLoading = false;
+      _clipsLoadGeneration++;
       _postsLoading = false;
       _postsLoadError = null;
       _postsHasMore = true;
@@ -175,15 +186,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (fetchedUser != null) {
         _loadUserBadges(fetchedUser.id, isOwn: fetchedUser.id == currentId);
         _loadEmeraldProfile(fetchedUser.id, generation);
+        unawaited(_loadUserClips(fetchedUser.id));
       } else {
         _userBadges = const [];
         _emeraldProfile = const <String, dynamic>{};
+        _userClips = [];
       }
       if (fetchedUser != null && mounted) await _loadPosts();
     } catch (e) {
       debugPrint('Profile error: $e');
       if (mounted && generation == _profileLoadGeneration) {
         setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _loadUserClips(String userId) async {
+    final generation = ++_clipsLoadGeneration;
+    if (mounted) setState(() => _clipsLoading = true);
+    try {
+      final page = await ClipsApi.feed(userId: userId, limit: 30);
+      if (!mounted ||
+          generation != _clipsLoadGeneration ||
+          _user?.id != userId) {
+        return;
+      }
+      setState(() {
+        _userClips = page.clips;
+        _postsRevision++;
+      });
+    } catch (e) {
+      debugPrint('Profile clips error: $e');
+    } finally {
+      if (mounted &&
+          generation == _clipsLoadGeneration &&
+          _user?.id == userId) {
+        setState(() => _clipsLoading = false);
       }
     }
   }
@@ -491,7 +529,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _displayedPostsFilter == _profileFilter) {
       return _displayedPostsCache;
     }
-    final displayed = List<PostModel>.of(_posts);
+    final clipIds = _userClips.map((c) => c.id).toSet();
+    final displayed = _posts
+        .where((post) => !clipIds.contains(post.id))
+        .toList();
     if (_profileFilter == 'respuestas') {
       displayed.removeWhere((post) => !post.isRepost);
     } else {
@@ -2299,6 +2340,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ),
                                       const SizedBox(width: 8),
                                       _profileFilterChip(
+                                        'clips',
+                                        'Clips',
+                                        Icons.video_library_outlined,
+                                        colors,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      _profileFilterChip(
                                         'respuestas',
                                         'Respuestas',
                                         Icons.chat_bubble_outline_rounded,
@@ -2333,7 +2381,100 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                               ),
                             ),
-                            if (_postsLoading && _posts.isEmpty)
+                            if (_profileFilter == 'clips') ...[
+                              if (_clipsLoading && _userClips.isEmpty)
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 48),
+                                    child: Center(
+                                      child: CircularProgressIndicator(
+                                        color: colors.primary,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else if (_userClips.isEmpty)
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        24, 30, 24, 42),
+                                    child: Column(
+                                      children: [
+                                        AdaptiveIcon(
+                                          Icons.video_library_outlined,
+                                          size: 42,
+                                          color: subtextColor,
+                                        ),
+                                        const SizedBox(height: 12),
+                                        Text(
+                                          isOwn
+                                              ? 'Aún no has publicado clips'
+                                              : 'Aún no hay clips',
+                                          style: TextStyle(
+                                            color: textColor,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          isOwn
+                                              ? 'Tus clips aparecerán aquí separados de tus publicaciones.'
+                                              : 'Cuando publique clips, aparecerán en esta sección.',
+                                          style: TextStyle(
+                                            color: subtextColor,
+                                            fontSize: 13,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              else
+                                SliverPadding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                      16, 4, 16, 16),
+                                  sliver: SliverGrid(
+                                    gridDelegate:
+                                        const SliverGridDelegateWithFixedCrossAxisCount(
+                                      crossAxisCount: 3,
+                                      crossAxisSpacing: 6,
+                                      mainAxisSpacing: 6,
+                                      childAspectRatio: 9 / 15,
+                                    ),
+                                    delegate: SliverChildBuilderDelegate(
+                                      (context, index) {
+                                        final clip = _userClips[index];
+                                        return _ProfileClipTile(
+                                          key: ValueKey('profile-clip-${clip.id}'),
+                                          clip: clip,
+                                          colors: colors,
+                                          onTap: () async {
+                                            await Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) => ClipsScreen(
+                                                  active: true,
+                                                  initialClipId: clip.id,
+                                                  userId: _user?.id,
+                                                ),
+                                              ),
+                                            );
+                                            if (mounted && _user != null) {
+                                              unawaited(
+                                                  _loadUserClips(_user!.id));
+                                            }
+                                          },
+                                        );
+                                      },
+                                      childCount: _userClips.length,
+                                    ),
+                                  ),
+                                ),
+                            ] else if (_postsLoading && _posts.isEmpty)
                               SliverToBoxAdapter(
                                 child: _buildProfilePostsSkeleton(colors),
                               )
@@ -2867,5 +3008,144 @@ class _ProfileBannerNotchClipper extends CustomClipper<Path> {
     return oldClipper.notchWidth != notchWidth ||
         oldClipper.notchHeight != notchHeight ||
         oldClipper.cornerRadius != cornerRadius;
+  }
+}
+
+class _ProfileClipTile extends StatefulWidget {
+  final ClipModel clip;
+  final AppColors colors;
+  final VoidCallback onTap;
+
+  const _ProfileClipTile({
+    super.key,
+    required this.clip,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  State<_ProfileClipTile> createState() => _ProfileClipTileState();
+}
+
+class _ProfileClipTileState extends State<_ProfileClipTile> {
+  VideoPlayerController? _thumbController;
+  bool _thumbReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initThumb();
+  }
+
+  Future<void> _initThumb() async {
+    final url = widget.clip.videoUrl.trim();
+    if (url.isEmpty) return;
+    final ctrl = VideoPlayerController.networkUrl(
+      Uri.parse(url),
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    );
+    _thumbController = ctrl;
+    try {
+      await ctrl.initialize().timeout(const Duration(seconds: 12));
+      await ctrl.setVolume(0);
+      if (widget.clip.edit.startMs > 0) {
+        await ctrl.seekTo(Duration(milliseconds: widget.clip.edit.startMs));
+      }
+      if (mounted) setState(() => _thumbReady = true);
+    } catch (_) {
+      // Fallback gradient tile stays visible
+    }
+  }
+
+  @override
+  void dispose() {
+    _thumbController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final clip = widget.clip;
+    final ctrl = _thumbController;
+    final size = ctrl?.value.size;
+    final safeW = (size != null && size.width > 0) ? size.width : 1080.0;
+    final safeH = (size != null && size.height > 0) ? size.height : 1920.0;
+
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          color: const Color(0xFF101512),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (_thumbReady && ctrl != null)
+                FittedBox(
+                  fit: BoxFit.cover,
+                  child: SizedBox(
+                    width: safeW,
+                    height: safeH,
+                    child: VideoPlayer(ctrl),
+                  ),
+                )
+              else
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        widget.colors.cardElevated,
+                        const Color(0xFF0A0E0C),
+                      ],
+                    ),
+                  ),
+                  child: const Center(
+                    child: AdaptiveIcon(
+                      Icons.play_arrow_rounded,
+                      color: Colors.white38,
+                      size: 32,
+                    ),
+                  ),
+                ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.55, 1.0],
+                    colors: [Colors.transparent, Colors.black87],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 6,
+                right: 6,
+                bottom: 6,
+                child: Row(
+                  children: [
+                    const AdaptiveIcon(
+                      Icons.play_arrow_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 2),
+                    Text(
+                      '${clip.likes}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
