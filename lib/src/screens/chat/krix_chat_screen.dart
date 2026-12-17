@@ -314,27 +314,13 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.primary.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: colors.primary.withValues(alpha: 0.32),
-                              width: 0.8,
-                            ),
-                          ),
-                          child: Text(
-                            'IA',
-                            style: TextStyle(
-                              color: colors.primary,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.4,
-                            ),
+                        Text(
+                          'IA',
+                          style: TextStyle(
+                            color: colors.subtext.withValues(alpha: 0.85),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.2,
                           ),
                         ),
                       ],
@@ -836,12 +822,15 @@ class _KrixThinkingIndicatorState extends State<_KrixThinkingIndicator>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 9,
-              height: 9,
-              decoration: BoxDecoration(
-                color: emerald,
-                shape: BoxShape.circle,
+            SizedBox(
+              width: 18,
+              height: 16,
+              child: CustomPaint(
+                painter: _KrixLiquidWavePainter(
+                  progress: 0.25,
+                  primary: emerald,
+                  secondary: teal,
+                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -871,7 +860,7 @@ class _KrixThinkingIndicatorState extends State<_KrixThinkingIndicator>
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 9, 16, 9),
+              padding: const EdgeInsets.fromLTRB(14, 9, 16, 9),
               decoration: BoxDecoration(
                 color: pillBg,
                 borderRadius: BorderRadius.circular(999),
@@ -890,20 +879,7 @@ class _KrixThinkingIndicatorState extends State<_KrixThinkingIndicator>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CustomPaint(
-                      painter: _KrixOrbitalPainter(
-                        progress: t,
-                        primary: emerald,
-                        secondary: teal,
-                        highlight: mint,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 22,
+                    width: 18,
                     height: 16,
                     child: CustomPaint(
                       painter: _KrixLiquidWavePainter(
@@ -953,76 +929,6 @@ class _KrixThinkingIndicatorState extends State<_KrixThinkingIndicator>
   }
 }
 
-class _KrixOrbitalPainter extends CustomPainter {
-  final double progress;
-  final Color primary;
-  final Color secondary;
-  final Color highlight;
-
-  const _KrixOrbitalPainter({
-    required this.progress,
-    required this.primary,
-    required this.secondary,
-    required this.highlight,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = (size.shortestSide / 2) - 2.2;
-    final angle = progress * 2 * math.pi;
-
-    // Soft breathing core glow
-    final pulse = 0.78 + 0.22 * math.sin(angle);
-    final glowPaint = Paint()
-      ..color = primary.withValues(alpha: 0.24 * pulse)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
-    canvas.drawCircle(center, radius * 0.65, glowPaint);
-
-    // Rotating sweep ring
-    final ringRect = Rect.fromCircle(center: center, radius: radius);
-    final ringPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
-      ..strokeCap = StrokeCap.round
-      ..shader = SweepGradient(
-        startAngle: 0,
-        endAngle: 2 * math.pi,
-        transform: GradientRotation(angle),
-        colors: [
-          primary.withValues(alpha: 0.05),
-          secondary.withValues(alpha: 0.45),
-          primary,
-          highlight,
-        ],
-        stops: const [0.0, 0.45, 0.82, 1.0],
-      ).createShader(ringRect);
-    canvas.drawCircle(center, radius, ringPaint);
-
-    // Orbiting luminous particle
-    final orbPos = Offset(
-      center.dx + radius * math.cos(angle - 0.1),
-      center.dy + radius * math.sin(angle - 0.1),
-    );
-    canvas.drawCircle(
-      orbPos,
-      2.4,
-      Paint()..color = highlight,
-    );
-
-    // Inner core dot
-    canvas.drawCircle(
-      center,
-      2.6 * pulse,
-      Paint()..color = primary,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _KrixOrbitalPainter oldDelegate) =>
-      oldDelegate.progress != progress;
-}
-
 class _KrixLiquidWavePainter extends CustomPainter {
   final double progress;
   final Color primary;
@@ -1036,15 +942,15 @@ class _KrixLiquidWavePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const barCount = 4;
-    const barWidth = 3.0;
+    const barCount = 3;
+    const barWidth = 3.2;
     final spacing = (size.width - barCount * barWidth) / (barCount - 1);
     final centerY = size.height / 2;
 
     for (int i = 0; i < barCount; i++) {
-      final phase = (progress * 4 * math.pi) - (i * 0.85);
+      final phase = (progress * 4 * math.pi) - (i * 0.95);
       final normalized = (math.sin(phase) + 1) / 2;
-      final barHeight = 4.5 + normalized * (size.height - 5.0);
+      final barHeight = 4.5 + normalized * (size.height - 4.5);
       final left = i * (barWidth + spacing);
       final rect = RRect.fromRectAndRadius(
         Rect.fromCenter(

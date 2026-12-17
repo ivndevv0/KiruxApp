@@ -41,6 +41,32 @@ jobs:
       - name: Generate the Android runner
         run: flutter create --platforms=android --project-name kirux --org com .
 
+      - name: Configure Android manifest permissions
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text(encoding="utf-8")
+          required = [
+              "android.permission.INTERNET",
+              "android.permission.REQUEST_INSTALL_PACKAGES",
+          ]
+          missing = [
+              f'    <uses-permission android:name="{perm}"/>'
+              for perm in required
+              if perm not in text
+          ]
+          if missing:
+              anchor = "<application"
+              if anchor not in text:
+                  raise SystemExit("Could not find <application tag in AndroidManifest.xml")
+              block = "\n".join(missing) + "\n    "
+              text = text.replace(anchor, block + anchor, 1)
+              manifest.write_text(text, encoding="utf-8")
+          PY
+
       - name: Pin compatible Android Gradle plugins
         shell: bash
         run: |

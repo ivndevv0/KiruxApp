@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
+
 import '../../models/system/update_model.dart';
+import '../../services/system/update_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
-import '../../services/system/update_service.dart';
 
 class UpdatePanelScreen extends StatefulWidget {
   const UpdatePanelScreen({super.key});
@@ -13,23 +14,50 @@ class UpdatePanelScreen extends StatefulWidget {
   State<UpdatePanelScreen> createState() => _UpdatePanelScreenState();
 }
 
-class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
+class _UpdatePanelScreenState extends State<UpdatePanelScreen>
+    with WidgetsBindingObserver {
   String _currentVersion = '0.5.18';
   int _currentBuild = 6300;
   bool _loading = true;
   bool _checking = true;
+  bool _hasInstallPermission = true;
   UpdateModel? _updateInfo;
   String? _checkError;
+
+  bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  bool get _isAndroid =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initData();
   }
 
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _isAndroid) {
+      _refreshInstallPermission();
+    }
+  }
+
   Future<void> _initData() async {
-    await _loadPackageInfo();
-    await _checkForUpdates();
+    await Future.wait([
+      _loadPackageInfo(),
+      if (_isAndroid) _refreshInstallPermission(),
+    ]);
+    if (!_isIOS) {
+      await _checkForUpdates();
+    } else if (mounted) {
+      setState(() => _checking = false);
+    }
   }
 
   Future<void> _loadPackageInfo() async {
@@ -44,6 +72,23 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
       }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _refreshInstallPermission() async {
+    final granted = await UpdateService.hasInstallPermission();
+    if (mounted && granted != _hasInstallPermission) {
+      setState(() => _hasInstallPermission = granted);
+    }
+  }
+
+  Future<void> _requestInstallPermission() async {
+    final granted = await UpdateService.ensureInstallPermission(
+      context,
+      showSnackBar: false,
+    );
+    if (mounted) {
+      setState(() => _hasInstallPermission = granted);
     }
   }
 
@@ -74,91 +119,31 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
     }
   }
 
+  Future<void> _handleAndroidInstall() async {
+    if (_isAndroid) {
+      final granted = await UpdateService.ensureInstallPermission(context);
+      if (mounted) setState(() => _hasInstallPermission = granted);
+      if (!granted || !mounted) return;
+    }
+    if (!mounted) return;
+    await UpdateService.showVersionBottomSheet(context);
+  }
+
+  bool get _hasAvailableUpdate {
+    final info = _updateInfo;
+    if (info == null || !info.updateAvailable) return false;
+    return info.versionCode > _currentBuild ||
+        UpdateModel.compareSemver(info.version, _currentVersion) > 0;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final bgColor = colors.bg;
-    final cardColor = colors.card;
-    final borderColor = colors.border;
     final textColor = colors.text;
     final subColor = colors.subtext;
-
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
-      return Scaffold(
-        backgroundColor: bgColor,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          leading: IconButton(
-            icon: AdaptiveIcon(Icons.arrow_back_ios_new_rounded, color: textColor),
-            onPressed: () => Navigator.pop(context),
-          ),
-          title: Text(
-            'Actualizaciones',
-            style: TextStyle(
-              color: textColor,
-              fontWeight: FontWeight.w800,
-              fontSize: 20,
-            ),
-          ),
-        ),
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Versión instalada',
-                  style: TextStyle(
-                    color: subColor,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _loading
-                      ? 'Cargando...'
-                      : 'Kirux v$_currentVersion (Build $_currentBuild)',
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Para obtener la versión más reciente de Kirux para iPhone, visita kirux.eu.',
-                  style: TextStyle(
-                    color: subColor,
-                    fontSize: 14,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => UrlHelper.openUrl('https://kirux.eu'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: colors.primary,
-                      foregroundColor: colors.onPrimary,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text('Ir a kirux.eu'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
+    final hasUpdate = !_isIOS && _hasAvailableUpdate;
+    final info = _updateInfo;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -173,386 +158,226 @@ class _UpdatePanelScreenState extends State<UpdatePanelScreen> {
         title: Text(
           'Actualizaciones',
           style: TextStyle(
-              color: textColor, fontWeight: FontWeight.w800, fontSize: 20),
+            color: textColor,
+            fontWeight: FontWeight.w800,
+            fontSize: 20,
+          ),
         ),
         actions: [
-          IconButton(
-            icon: AdaptiveIcon(Icons.refresh_rounded, color: colors.primary),
-            tooltip: 'Comprobar actualizaciones',
-            onPressed: _checking ? null : _checkForUpdates,
-          ),
-          const SizedBox(width: 8),
+          if (!_isIOS)
+            IconButton(
+              icon: AdaptiveIcon(
+                Icons.refresh_rounded,
+                color: _checking ? subColor.withValues(alpha: 0.4) : subColor,
+              ),
+              tooltip: 'Comprobar actualizaciones',
+              onPressed: _checking ? null : _checkForUpdates,
+            ),
+          if (!_isIOS) const SizedBox(width: 4),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: borderColor),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Versión instalada',
+                style: TextStyle(
+                  color: subColor,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Image.asset(
-                        'assets/images/favicon.png',
-                        width: 48,
-                        height: 48,
-                        fit: BoxFit.cover,
+              const SizedBox(height: 4),
+              Text(
+                _loading
+                    ? 'Cargando...'
+                    : 'Kirux v$_currentVersion (Build $_currentBuild)',
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (_isIOS)
+                Text(
+                  'Para obtener la versión más reciente de Kirux para iPhone, visita kirux.eu.',
+                  style: TextStyle(
+                    color: subColor,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                )
+              else if (_checking)
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: colors.primary,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Versión Instalada',
-                          style: TextStyle(
-                              color: subColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _loading
-                              ? 'Cargando...'
-                              : 'Kirux v$_currentVersion (Build $_currentBuild)',
-                          style: TextStyle(
-                              color: textColor,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: colors.inputBg,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: colors.border),
-                    ),
-                    child: Text(
-                      'INSTALADA',
+                    const SizedBox(width: 10),
+                    Text(
+                      'Comprobando actualizaciones...',
                       style: TextStyle(
                         color: subColor,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 10,
+                        fontSize: 14,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                )
+              else if (_checkError != null)
+                Text(
+                  _checkError!,
+                  style: TextStyle(
+                    color: subColor,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                )
+              else if (hasUpdate && info != null) ...[
+                Text(
+                  'Nueva versión disponible: Kirux v${info.version} (Build ${info.versionCode}).',
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    height: 1.5,
+                  ),
+                ),
+                if (info.changelog.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  ...info.changelog.map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '• ',
+                            style: TextStyle(
+                              color: colors.primary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              item,
+                              style: TextStyle(
+                                color: subColor,
+                                fontSize: 13.5,
+                                height: 1.45,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            _buildUpdateStatusCard(colors),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildUpdateStatusCard(AppColors colors) {
-    final cardColor = colors.card;
-    final textColor = colors.text;
-    final subColor = colors.subtext;
-    final publishedApkUrl =
-        UpdateService.normalizeApkUrl(_updateInfo?.apkUrl);
-
-    if (_checking) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colors.border),
-        ),
-        child: Column(
-          children: [
-            SizedBox(
-              width: 32,
-              height: 32,
-              child: CircularProgressIndicator(
-                strokeWidth: 3,
-                color: colors.primary,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Buscando actualizaciones en el servidor...',
-              style: TextStyle(
-                  color: textColor, fontWeight: FontWeight.w700, fontSize: 15),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Consultando el servidor oficial de actualizaciones',
-              style: TextStyle(color: subColor, fontSize: 12),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (_checkError != null) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colors.border),
-        ),
-        child: Column(
-          children: [
-            AdaptiveIcon(Icons.cloud_off_rounded,
-                color: colors.subtext, size: 32),
-            const SizedBox(height: 12),
-            Text(
-              'No se pudo comprobar',
-              style: TextStyle(
-                  color: textColor, fontWeight: FontWeight.w900, fontSize: 17),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _checkError!,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: subColor, fontSize: 13, height: 1.4),
-            ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              onPressed: _checking ? null : _checkForUpdates,
-              icon: const AdaptiveIcon(Icons.refresh_rounded, size: 18),
-              label: const Text('Volver a comprobar'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final bool isStrictlyNewer = _updateInfo != null &&
-        (_updateInfo!.versionCode > _currentBuild ||
-            UpdateModel.compareSemver(_updateInfo!.version, _currentVersion) >
-                0);
-    final hasUpdate =
-        _updateInfo != null && _updateInfo!.updateAvailable && isStrictlyNewer;
-
-    if (hasUpdate) {
-      final info = _updateInfo!;
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: colors.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: colors.inputBg,
-                    borderRadius: BorderRadius.circular(12),
+              ] else
+                Text(
+                  'Tienes la versión más reciente instalada. Todo está al día.',
+                  style: TextStyle(
+                    color: subColor,
+                    fontSize: 14,
+                    height: 1.5,
                   ),
-                  child: AdaptiveIcon(Icons.rocket_launch_rounded,
-                      color: colors.primary, size: 22),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Actualización disponible',
-                        style: TextStyle(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _isIOS
+                      ? () => UrlHelper.openUrl('https://kirux.eu')
+                      : _checking
+                          ? null
+                          : _checkError != null
+                              ? _checkForUpdates
+                              : hasUpdate
+                                  ? _handleAndroidInstall
+                                  : _checkForUpdates,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  child: Text(
+                    _isIOS
+                        ? 'Ir a kirux.eu'
+                        : _checking
+                            ? 'Comprobando...'
+                            : _checkError != null
+                                ? 'Volver a comprobar'
+                                : hasUpdate && info != null
+                                    ? 'Descargar e instalar v${info.version}'
+                                    : 'Comprobar actualizaciones',
+                  ),
+                ),
+              ),
+              if (!_isIOS && _checkError != null) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () => UrlHelper.openUrl('https://kirux.eu'),
+                    child: Text(
+                      'Abrir kirux.eu',
+                      style: TextStyle(
+                        color: subColor,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Kirux v${info.version} (Build ${info.versionCode})',
-                        style: TextStyle(
-                            color: textColor,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 16),
-            if (info.changelog.isNotEmpty) ...[
-              Text(
-                'Novedades de esta versión:',
-                style: TextStyle(
-                    color: colors.primary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: colors.inputBg,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: colors.border),
+              if (_isAndroid && !_hasInstallPermission) ...[
+                const SizedBox(height: 16),
+                Text(
+                  'Permite instalar apps desconocidas para instalar actualizaciones directamente desde Kirux.',
+                  style: TextStyle(
+                    color: subColor,
+                    fontSize: 13,
+                    height: 1.45,
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: info.changelog
-                      .map((c) => Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('• ',
-                                    style: TextStyle(
-                                        color: colors.primary,
-                                        fontWeight: FontWeight.bold)),
-                                Expanded(
-                                  child: Text(
-                                    c,
-                                    style: TextStyle(
-                                        color: textColor,
-                                        fontSize: 13,
-                                        height: 1.4),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ))
-                      .toList(),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _requestInstallPermission,
+                    icon: AdaptiveIcon(
+                      Icons.security_rounded,
+                      size: 18,
+                      color: textColor,
+                    ),
+                    label: const Text('Permitir instalar apps desconocidas'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: textColor,
+                      side: BorderSide(color: colors.border),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 18),
+              ],
             ],
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                onPressed: () => UpdateService.showVersionBottomSheet(context),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colors.primary,
-                  foregroundColor: colors.onPrimary,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14)),
-                ),
-                icon: const AdaptiveIcon(Icons.download_rounded, size: 20),
-                label: Text(
-                  'Descargar e Instalar v${info.version}',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 15),
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      );
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: colors.inputBg,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: AdaptiveIcon(
-              Icons.verified_rounded,
-              color: colors.primary,
-              size: 24,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'Kirux está actualizado',
-            style: TextStyle(
-                color: textColor, fontWeight: FontWeight.w800, fontSize: 17),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Tienes la versión más reciente instalada (v$_currentVersion Build $_currentBuild). Todo está al día.',
-            textAlign: TextAlign.start,
-            style: TextStyle(color: subColor, fontSize: 13, height: 1.4),
-          ),
-          if (publishedApkUrl != null &&
-              _updateInfo != null &&
-              _updateInfo!.versionCode > 0) ...[
-            const SizedBox(height: 14),
-            Text(
-              'APK publicada: v${_updateInfo!.version} (build ${_updateInfo!.versionCode}).',
-              textAlign: TextAlign.start,
-              style: TextStyle(
-                color: textColor,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 10),
-            FilledButton.icon(
-              onPressed: () => UrlHelper.openUrl(publishedApkUrl),
-              icon: const AdaptiveIcon(Icons.download_rounded, size: 18),
-              label: Text('Descargar APK v${_updateInfo!.version}'),
-              style: FilledButton.styleFrom(
-                backgroundColor: colors.primary,
-                foregroundColor: colors.onPrimary,
-              ),
-            ),
-          ],
-          const SizedBox(height: 18),
-          OutlinedButton.icon(
-            onPressed: _checking ? null : _checkForUpdates,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: textColor,
-              side: BorderSide(color: colors.border),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14)),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            ),
-            icon: const AdaptiveIcon(Icons.refresh_rounded, size: 18),
-            label: const Text(
-              'Volver a comprobar',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-            ),
-          ),
-        ],
       ),
     );
   }

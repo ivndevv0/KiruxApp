@@ -774,6 +774,45 @@ class UpdateService {
     );
   }
 
+  static Future<bool> hasInstallPermission() async {
+    if (kIsWeb || !Platform.isAndroid) return true;
+    try {
+      final status = await Permission.requestInstallPackages.status;
+      return status.isGranted;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> ensureInstallPermission(
+    BuildContext context, {
+    bool showSnackBar = true,
+  }) async {
+    if (kIsWeb || !Platform.isAndroid) return true;
+    try {
+      final status = await Permission.requestInstallPackages.status;
+      if (status.isGranted) return true;
+
+      final result = await Permission.requestInstallPackages.request();
+      if (result.isGranted) return true;
+
+      if (showSnackBar && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Activa "Instalar apps desconocidas" para Kirux y vuelve a intentarlo.',
+            ),
+            backgroundColor: Colors.orange,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   static Future<void> showVersionBottomSheet(BuildContext context) async {
     if (Platform.isIOS) {
       await showModalBottomSheet<void>(
@@ -1054,23 +1093,8 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
     });
 
     if (Platform.isAndroid) {
-      try {
-        final installPermission =
-            await Permission.requestInstallPackages.status;
-        if (!installPermission.isGranted) {
-          final res = await Permission.requestInstallPackages.request();
-          if (!res.isGranted && mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                    'Se necesita permiso para instalar aplicaciones desconocidas.'),
-                backgroundColor: Colors.orange,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
-        }
-      } catch (_) {}
+      final granted = await UpdateService.ensureInstallPermission(context);
+      if (!granted) return;
     }
 
     setState(() {
@@ -1127,6 +1151,8 @@ class _VersionModalSheetState extends State<_VersionModalSheet> {
   Future<void> _installApk(String filePath) async {
     try {
       if (Platform.isAndroid) {
+        final granted = await UpdateService.ensureInstallPermission(context);
+        if (!granted) return;
         final result =
             await const MethodChannel('kirux/updates').invokeMethod<String>(
           'installApk',

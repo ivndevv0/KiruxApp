@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
@@ -1047,9 +1048,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = _user!;
     final bannerUrl = user.bannerUrl;
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final bannerHeight = (screenWidth * 0.40).clamp(140.0, 190.0).toDouble();
+    final textScaler = MediaQuery.textScalerOf(context);
+    final bannerHeight = (screenWidth * 0.44).clamp(156.0, 200.0).toDouble();
     final avatarSize = screenWidth < 370 ? 76.0 : 84.0;
-    final titleFontSize = (screenWidth * 0.058).clamp(20.0, 24.0).toDouble();
+    final avatarNameGap = screenWidth < 370 ? 12.0 : 14.0;
+    final titleFontSize = (screenWidth * 0.056).clamp(19.0, 23.0).toDouble();
+    final notchHeight = (avatarSize * 0.66).roundToDouble();
     final earnedBadges = _userBadges.where((badge) => badge.owned).toList();
     final equippedBadgeId = user.equippedBadgeId;
     final visibleBadgeIds = equippedBadgeId != null &&
@@ -1069,238 +1073,330 @@ class _ProfileScreenState extends State<ProfileScreen> {
         side: BorderSide(color: colors.border),
       ),
       elevation: 0,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            height: bannerHeight,
-            width: double.infinity,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (bannerUrl != null && bannerUrl.isNotEmpty)
-                  CachedNetworkImage(
-                    imageUrl: UrlHelper.thumbnailUrl(
-                      bannerUrl,
-                      width: (MediaQuery.of(context).size.width *
-                              MediaQuery.of(context).devicePixelRatio)
-                          .round()
-                          .clamp(640, 1600)
-                          .toInt(),
-                    ),
-                    memCacheWidth: (MediaQuery.of(context).size.width *
-                            MediaQuery.of(context).devicePixelRatio)
-                        .round()
-                        .clamp(640, 1600)
-                        .toInt(),
-                    fit: BoxFit.cover,
-                    placeholder: (_, __) => _buildBannerFallback(colors),
-                    errorWidget: (_, __, ___) => _buildBannerFallback(colors),
-                  )
-                else
-                  Image.asset(
-                    'assets/images/profile-cover.png',
-                    fit: BoxFit.cover,
-                    cacheWidth: 1200,
-                    errorBuilder: (_, __, ___) => _buildBannerFallback(colors),
-                  ),
-                if (isOwn)
-                  Positioned(
-                    right: 12,
-                    bottom: 12,
-                    child: PopupMenuButton<String>(
-                      tooltip: 'Editar banner',
-                      onSelected: (value) {
-                        if (value == 'change') _pickBanner();
-                        if (value == 'remove') _removeBanner();
-                      },
-                      itemBuilder: (_) => [
-                        const PopupMenuItem(
-                          value: 'change',
-                          child: Text('Cambiar banner'),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final cardWidth = constraints.maxWidth.isFinite
+              ? constraints.maxWidth
+              : (screenWidth - 32).clamp(280.0, 1200.0).toDouble();
+
+          final nameStyle = TextStyle(
+            fontSize: titleFontSize,
+            fontWeight: FontWeight.w900,
+            color: textColor,
+            letterSpacing: -0.3,
+            height: 1.15,
+          );
+          final usernameStyle = TextStyle(
+            color: subtextColor.withValues(alpha: 0.85),
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            height: 1.2,
+          );
+
+          final textDirection = Directionality.of(context);
+          final namePainter = TextPainter(
+            text: TextSpan(text: user.fullName, style: nameStyle),
+            maxLines: 1,
+            textDirection: textDirection,
+            textScaler: textScaler,
+          )..layout();
+          final usernamePainter = TextPainter(
+            text: TextSpan(text: '@${user.username}', style: usernameStyle),
+            maxLines: 1,
+            textDirection: textDirection,
+            textScaler: textScaler,
+          )..layout();
+
+          final inlineIconsWidth =
+              (user.staffRole == StaffRole.owner ? 26.0 : 0.0) +
+                  (user.isVerified ? 26.0 : 0.0);
+          final desiredTextWidth = math.max(
+            namePainter.width + inlineIconsWidth,
+            usernamePainter.width,
+          );
+          final rawNotchWidth =
+              16.0 + avatarSize + avatarNameGap + desiredTextWidth + 16.0;
+          final minNotchWidth = cardWidth * 0.62;
+          final maxNotchWidth = math.min(
+            cardWidth * 0.72,
+            cardWidth - (isOwn ? 76.0 : 64.0),
+          );
+          final effectiveMaxNotch = math.max(minNotchWidth, maxNotchWidth);
+          final notchWidth =
+              rawNotchWidth.clamp(minNotchWidth, effectiveMaxNotch).toDouble();
+
+          const notchTopInset = 8.0;
+          final textBlockHeight =
+              4.0 + namePainter.height + 2.0 + usernamePainter.height;
+          final headerRowHeight = math.max(avatarSize, textBlockHeight);
+          final avatarTop = bannerHeight - notchHeight + notchTopInset;
+          final headerStackHeight = math.max(
+            bannerHeight,
+            avatarTop + headerRowHeight,
+          );
+          final cutoutContentWidth = math.max(
+            avatarSize + avatarNameGap + 48.0,
+            notchWidth - 26.0,
+          );
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: headerStackHeight,
+                width: double.infinity,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: bannerHeight,
+                      child: ClipPath(
+                        clipper: _ProfileBannerNotchClipper(
+                          notchWidth: notchWidth,
+                          notchHeight: notchHeight,
+                          cornerRadius: 12.0,
                         ),
-                        if (bannerUrl != null && bannerUrl.isNotEmpty)
-                          const PopupMenuItem(
-                            value: 'remove',
-                            child: Text('Quitar banner'),
-                          ),
-                      ],
-                      child: Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.18)),
-                        ),
-                        child: _isUploadingBanner
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const AdaptiveIcon(
-                                Icons.photo_camera_rounded,
-                                color: Colors.white,
-                                size: 18,
-                              ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Transform.translate(
-            offset: const Offset(0, -30),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      GestureDetector(
-                        onTap: isOwn ? _pickAvatar : null,
-                        onLongPress: isOwn ? _showAvatarRingPicker : null,
                         child: Stack(
-                          clipBehavior: Clip.none,
+                          fit: StackFit.expand,
                           children: [
-                            Container(
-                              width: avatarSize,
-                              height: avatarSize,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: _avatarRingColor,
-                                  width: 3.5,
+                            if (bannerUrl != null && bannerUrl.isNotEmpty)
+                              CachedNetworkImage(
+                                imageUrl: UrlHelper.thumbnailUrl(
+                                  bannerUrl,
+                                  width: (MediaQuery.of(context).size.width *
+                                          MediaQuery.of(context)
+                                              .devicePixelRatio)
+                                      .round()
+                                      .clamp(640, 1600)
+                                      .toInt(),
                                 ),
+                                memCacheWidth:
+                                    (MediaQuery.of(context).size.width *
+                                            MediaQuery.of(context)
+                                                .devicePixelRatio)
+                                        .round()
+                                        .clamp(640, 1600)
+                                        .toInt(),
+                                fit: BoxFit.cover,
+                                placeholder: (_, __) =>
+                                    _buildBannerFallback(colors),
+                                errorWidget: (_, __, ___) =>
+                                    _buildBannerFallback(colors),
+                              )
+                            else
+                              Image.asset(
+                                'assets/images/profile-cover.png',
+                                fit: BoxFit.cover,
+                                cacheWidth: 1200,
+                                errorBuilder: (_, __, ___) =>
+                                    _buildBannerFallback(colors),
                               ),
-                              child: ClipOval(
-                                child: user.avatarUrl.isNotEmpty
-                                    ? CachedNetworkImage(
-                                        imageUrl: user.avatarUrl,
-                                        fit: BoxFit.cover,
-                                        placeholder: (_, __) => Container(
-                                          color: colors.surface,
-                                          child: AdaptiveIcon(
-                                            Icons.person,
-                                            size: 40,
-                                            color: subtextColor,
-                                          ),
-                                        ),
-                                        errorWidget: (_, __, ___) => Container(
-                                          color: colors.surface,
-                                          child: AdaptiveIcon(
-                                            Icons.person,
-                                            size: 40,
-                                            color: subtextColor,
-                                          ),
-                                        ),
-                                      )
-                                    : Container(
-                                        color: colors.surface,
-                                        child: AdaptiveIcon(
-                                          Icons.person,
-                                          size: 40,
-                                          color: subtextColor,
-                                        ),
-                                      ),
-                              ),
-                            ),
                             if (isOwn)
                               Positioned(
-                                right: -2,
-                                bottom: -2,
-                                child: Container(
-                                  width: 28,
-                                  height: 28,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: colors.primary,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: colors.bg,
-                                      width: 2.5,
+                                right: 12,
+                                bottom: 12,
+                                child: PopupMenuButton<String>(
+                                  tooltip: 'Editar banner',
+                                  onSelected: (value) {
+                                    if (value == 'change') _pickBanner();
+                                    if (value == 'remove') _removeBanner();
+                                  },
+                                  itemBuilder: (_) => [
+                                    const PopupMenuItem(
+                                      value: 'change',
+                                      child: Text('Cambiar banner'),
                                     ),
-                                  ),
-                                  child: _isUploadingAvatar
-                                      ? SizedBox(
-                                          width: 12,
-                                          height: 12,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: colors.onPrimary,
+                                    if (bannerUrl != null &&
+                                        bannerUrl.isNotEmpty)
+                                      const PopupMenuItem(
+                                        value: 'remove',
+                                        child: Text('Quitar banner'),
+                                      ),
+                                  ],
+                                  child: Container(
+                                    width: 40,
+                                    height: 40,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.55),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.18),
+                                      ),
+                                    ),
+                                    child: _isUploadingBanner
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const AdaptiveIcon(
+                                            Icons.photo_camera_rounded,
+                                            color: Colors.white,
+                                            size: 18,
                                           ),
-                                        )
-                                      : AdaptiveIcon(
-                                          Icons.photo_camera_rounded,
-                                          color: colors.onPrimary,
-                                          size: 13,
-                                        ),
+                                  ),
                                 ),
                               ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      user.fullName,
-                                      style: TextStyle(
-                                        fontSize: titleFontSize,
-                                        fontWeight: FontWeight.w900,
-                                        color: textColor,
-                                        letterSpacing: -0.3,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Positioned(
+                      top: avatarTop,
+                      left: 16,
+                      width: cutoutContentWidth,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          GestureDetector(
+                            onTap: isOwn ? _pickAvatar : null,
+                            onLongPress: isOwn ? _showAvatarRingPicker : null,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  width: avatarSize,
+                                  height: avatarSize,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: _avatarRingColor,
+                                      width: 3.5,
                                     ),
                                   ),
-                                  if (user.staffRole == StaffRole.owner) ...[
-                                    const SizedBox(width: 6),
-                                    const FounderCrown(size: 20),
-                                  ],
-                                  if (user.isVerified) ...[
-                                    const SizedBox(width: 6),
-                                    const AdaptiveIcon(
-                                      Icons.verified_rounded,
-                                      size: 20,
-                                      color: Color(0xFF1D9BF0),
-                                      semanticLabel: 'Cuenta verificada',
+                                  child: ClipOval(
+                                    child: user.avatarUrl.isNotEmpty
+                                        ? CachedNetworkImage(
+                                            imageUrl: user.avatarUrl,
+                                            fit: BoxFit.cover,
+                                            placeholder: (_, __) => Container(
+                                              color: colors.surface,
+                                              child: AdaptiveIcon(
+                                                Icons.person,
+                                                size: 40,
+                                                color: subtextColor,
+                                              ),
+                                            ),
+                                            errorWidget: (_, __, ___) =>
+                                                Container(
+                                              color: colors.surface,
+                                              child: AdaptiveIcon(
+                                                Icons.person,
+                                                size: 40,
+                                                color: subtextColor,
+                                              ),
+                                            ),
+                                          )
+                                        : Container(
+                                            color: colors.surface,
+                                            child: AdaptiveIcon(
+                                              Icons.person,
+                                              size: 40,
+                                              color: subtextColor,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                                if (isOwn)
+                                  Positioned(
+                                    right: -2,
+                                    bottom: -2,
+                                    child: Container(
+                                      width: 28,
+                                      height: 28,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: colors.primary,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: colors.bg,
+                                          width: 2.5,
+                                        ),
+                                      ),
+                                      child: _isUploadingAvatar
+                                          ? SizedBox(
+                                              width: 12,
+                                              height: 12,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2,
+                                                color: colors.onPrimary,
+                                              ),
+                                            )
+                                          : AdaptiveIcon(
+                                              Icons.photo_camera_rounded,
+                                              color: colors.onPrimary,
+                                              size: 13,
+                                            ),
                                     ),
-                                  ],
+                                  ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(width: avatarNameGap),
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          user.fullName,
+                                          style: nameStyle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      if (user.staffRole ==
+                                          StaffRole.owner) ...[
+                                        const SizedBox(width: 6),
+                                        const FounderCrown(size: 20),
+                                      ],
+                                      if (user.isVerified) ...[
+                                        const SizedBox(width: 6),
+                                        const AdaptiveIcon(
+                                          Icons.verified_rounded,
+                                          size: 20,
+                                          color: Color(0xFF1D9BF0),
+                                          semanticLabel: 'Cuenta verificada',
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '@${user.username}',
+                                    style: usernameStyle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '@${user.username}',
-                                style: TextStyle(
-                                  color: subtextColor.withValues(alpha: 0.85),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                   if (isOwn ||
                       earnedBadges.isNotEmpty ||
                       user.isStaff ||
@@ -1680,8 +1776,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
               ),
             ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -2528,5 +2625,55 @@ class _FollowListScreenState extends State<_FollowListScreen> {
         },
       ),
     );
+  }
+}
+
+class _ProfileBannerNotchClipper extends CustomClipper<Path> {
+  final double notchWidth;
+  final double notchHeight;
+  final double cornerRadius;
+
+  const _ProfileBannerNotchClipper({
+    required this.notchWidth,
+    required this.notchHeight,
+    this.cornerRadius = 12.0,
+  });
+
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    final nw = notchWidth.clamp(0.0, w);
+    final nh = notchHeight.clamp(0.0, h);
+
+    if (nw <= 0 || nh <= 0) {
+      return Path()..addRect(Rect.fromLTWH(0, 0, w, h));
+    }
+
+    final maxR = math.min(
+      math.min(nw / 2, (w - nw) / 2),
+      nh / 2,
+    );
+    final r = cornerRadius.clamp(0.0, math.max(0.0, maxR));
+
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w, 0)
+      ..lineTo(w, h)
+      ..lineTo(nw + r, h)
+      ..quadraticBezierTo(nw, h, nw, h - r)
+      ..lineTo(nw, h - nh + r)
+      ..quadraticBezierTo(nw, h - nh, nw - r, h - nh)
+      ..lineTo(0, h - nh)
+      ..close();
+
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant _ProfileBannerNotchClipper oldClipper) {
+    return oldClipper.notchWidth != notchWidth ||
+        oldClipper.notchHeight != notchHeight ||
+        oldClipper.cornerRadius != cornerRadius;
   }
 }
