@@ -34,6 +34,7 @@ class PostCardTheme {
   final List<String> decorativeSymbols;
   final CardTextureType textureType;
   final String? subtitleTag;
+  final String? backgroundAsset;
 
   const PostCardTheme({
     required this.id,
@@ -51,6 +52,7 @@ class PostCardTheme {
     this.decorativeSymbols = const [],
     this.textureType = CardTextureType.none,
     this.subtitleTag,
+    this.backgroundAsset,
   }) : glowColor = glowColor ?? accentColor;
 
   LinearGradient get gradient => LinearGradient(
@@ -58,6 +60,82 @@ class PostCardTheme {
         end: end,
         colors: colors,
       );
+
+  bool get hasArtwork =>
+      backgroundAsset != null && backgroundAsset!.isNotEmpty;
+
+  DecorationImage? get decorationImage => hasArtwork
+      ? DecorationImage(
+          image: AssetImage(backgroundAsset!),
+          fit: BoxFit.cover,
+        )
+      : null;
+
+  Widget buildBackground({double scrimOpacity = 0.28}) {
+    final clamped = scrimOpacity.clamp(0.0, 0.85);
+    if (hasArtwork) {
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.asset(
+            backgroundAsset!,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => DecoratedBox(
+              decoration: BoxDecoration(gradient: gradient),
+            ),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withValues(alpha: (clamped * 0.65).clamp(0.0, 1.0)),
+                  Colors.black.withValues(alpha: clamped),
+                  Colors.black.withValues(alpha: (clamped * 1.45).clamp(0.0, 1.0)),
+                ],
+                stops: const [0.0, 0.5, 1.0],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(gradient: gradient),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(-0.65, -0.75),
+              radius: 1.25,
+              colors: [
+                accentColor.withValues(alpha: 0.22),
+                Colors.transparent,
+              ],
+            ),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.transparent,
+                Colors.black.withValues(alpha: (clamped * 0.65).clamp(0.0, 1.0)),
+              ],
+              stops: const [0.45, 1.0],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   Color get primaryColor => colors.isNotEmpty ? colors.first : accentColor;
   Color get secondaryColor => colors.length > 1 ? colors[1] : (colors.isNotEmpty ? colors.first : accentColor);
@@ -76,6 +154,7 @@ class PostCardTheme {
       decorativeSymbols: ['❄️', '⭐', '🎁', '✨'],
       textureType: CardTextureType.snow,
       subtitleTag: 'Mágica Nochebuena',
+      backgroundAsset: 'assets/images/cards/card_navidad.jpg',
     ),
     PostCardTheme(
       id: 'halloween',
@@ -90,6 +169,7 @@ class PostCardTheme {
       decorativeSymbols: ['🦇', '🕷️', '🕸️', '👻'],
       textureType: CardTextureType.spookyFog,
       subtitleTag: 'Spooky Vibes',
+      backgroundAsset: 'assets/images/cards/card_halloween.jpg',
     ),
     PostCardTheme(
       id: 'valentin',
@@ -104,6 +184,7 @@ class PostCardTheme {
       decorativeSymbols: ['💕', '✨', '🌹', '💌'],
       textureType: CardTextureType.hearts,
       subtitleTag: 'Con todo mi amor',
+      backgroundAsset: 'assets/images/cards/card_valentin.jpg',
     ),
     PostCardTheme(
       id: 'anio_nuevo',
@@ -146,6 +227,7 @@ class PostCardTheme {
       decorativeSymbols: ['🐣', '🌷', '🦋', '✨'],
       textureType: CardTextureType.confetti,
       subtitleTag: 'Tiempo de renovación',
+      backgroundAsset: 'assets/images/cards/card_pascua.jpg',
     ),
     PostCardTheme(
       id: 'verano',
@@ -160,6 +242,7 @@ class PostCardTheme {
       decorativeSymbols: ['🌴', '🌊', '🍹', '☀️'],
       textureType: CardTextureType.bubbles,
       subtitleTag: 'Sol, playa & Kirux',
+      backgroundAsset: 'assets/images/cards/card_verano.jpg',
     ),
     PostCardTheme(
       id: 'primavera',
@@ -174,6 +257,7 @@ class PostCardTheme {
       decorativeSymbols: ['🌸', '🌺', '🦋', '🌿'],
       textureType: CardTextureType.confetti,
       subtitleTag: 'Renacer en flor',
+      backgroundAsset: 'assets/images/cards/card_primavera.jpg',
     ),
     PostCardTheme(
       id: 'otono',
@@ -188,6 +272,7 @@ class PostCardTheme {
       decorativeSymbols: ['🍂', '🍁', '☕', '🌰'],
       textureType: CardTextureType.spookyFog,
       subtitleTag: 'Brisa de otoño',
+      backgroundAsset: 'assets/images/cards/card_otono.jpg',
     ),
     PostCardTheme(
       id: 'muertos',
@@ -231,6 +316,7 @@ class PostCardTheme {
       decorativeSymbols: ['💾', '⚡', '🌐', '🎮'],
       textureType: CardTextureType.cyberGrid,
       subtitleTag: 'Night City Edition',
+      backgroundAsset: 'assets/images/cards/card_cyberpunk.jpg',
     ),
     PostCardTheme(
       id: 'galaxia',
@@ -245,6 +331,7 @@ class PostCardTheme {
       decorativeSymbols: ['🚀', '🪐', '⭐', '✨'],
       textureType: CardTextureType.stardust,
       subtitleTag: 'Universo Infinito',
+      backgroundAsset: 'assets/images/cards/card_galaxia.jpg',
     ),
     PostCardTheme(
       id: 'aurora',
@@ -259,6 +346,7 @@ class PostCardTheme {
       decorativeSymbols: ['✨', '❄️', '🌠', '🏔️'],
       textureType: CardTextureType.stardust,
       subtitleTag: 'Luces del Norte',
+      backgroundAsset: 'assets/images/cards/card_aurora.jpg',
     ),
     PostCardTheme(
       id: 'tokio',
@@ -273,6 +361,7 @@ class PostCardTheme {
       decorativeSymbols: ['🏮', '🌸', '🌆', '✨'],
       textureType: CardTextureType.spookyFog,
       subtitleTag: 'Shibuya Sunset',
+      backgroundAsset: 'assets/images/cards/card_tokio.jpg',
     ),
     PostCardTheme(
       id: 'magma',
@@ -287,6 +376,7 @@ class PostCardTheme {
       decorativeSymbols: ['🔥', '💥', '⚡', '🌋'],
       textureType: CardTextureType.goldSparks,
       subtitleTag: 'Fuego Central',
+      backgroundAsset: 'assets/images/cards/card_magma.jpg',
     ),
     PostCardTheme(
       id: 'dark_carbon',
@@ -315,6 +405,7 @@ class PostCardTheme {
       decorativeSymbols: ['🍃', '✨', '🌱', '⭐'],
       textureType: CardTextureType.stardust,
       subtitleTag: 'Energía Natural',
+      backgroundAsset: 'assets/images/cards/card_esmeralda_pro.jpg',
     ),
     PostCardTheme(
       id: 'pastel_dream',
@@ -329,6 +420,7 @@ class PostCardTheme {
       decorativeSymbols: ['✨', '☁️', '🦄', '🎀'],
       textureType: CardTextureType.confetti,
       subtitleTag: 'Fantasía Suave',
+      backgroundAsset: 'assets/images/cards/card_pastel_dream.jpg',
     ),
 
     PostCardTheme(

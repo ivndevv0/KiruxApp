@@ -2279,49 +2279,68 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                           _imageBytes = null;
                         });
                       },
-                      child: Container(
-                        width: 72,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        width: 92,
                         margin: const EdgeInsets.only(right: 8),
+                        padding: EdgeInsets.all(isSelected ? 2 : 0),
                         decoration: BoxDecoration(
-                          gradient: theme.gradient,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isSelected
-                                ? Colors.white
-                                : theme.accentColor.withValues(alpha: 0.6),
-                            width: isSelected ? 2.5 : 1,
-                          ),
-                          boxShadow: isSelected
-                              ? [
-                                  BoxShadow(
-                                    color: theme.accentColor
-                                        .withValues(alpha: 0.6),
-                                    blurRadius: 8,
-                                    spreadRadius: 1,
-                                  ),
-                                ]
-                              : null,
+                          border: isSelected
+                              ? Border.all(
+                                  color: colors.primary,
+                                  width: 2,
+                                )
+                              : Border.all(
+                                  color: Colors.transparent,
+                                  width: 0,
+                                ),
                         ),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 6),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(theme.badgeEmoji,
-                                style: const TextStyle(fontSize: 16)),
-                            const SizedBox(height: 2),
-                            Text(
-                              theme.name,
-                              style: TextStyle(
-                                fontSize: 9,
-                                color: theme.textColor,
-                                fontWeight: FontWeight.w800,
+                        child: ClipRRect(
+                          borderRadius:
+                              BorderRadius.circular(isSelected ? 11 : 13),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              theme.buildBackground(scrimOpacity: 0.22),
+                              IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(
+                                        isSelected ? 11 : 13),
+                                    border: Border.all(
+                                      color:
+                                          Colors.white.withValues(alpha: 0.16),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                ),
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                            ),
-                          ],
+                              Positioned(
+                                left: 6,
+                                right: 6,
+                                bottom: 5,
+                                child: Text(
+                                  theme.name,
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.1,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.black
+                                            .withValues(alpha: 0.65),
+                                        blurRadius: 4,
+                                      ),
+                                    ],
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );
@@ -2452,125 +2471,141 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
     if (_selectedCardTheme != null && _imageFile == null) {
       final theme = _selectedCardTheme!;
       return Container(
-        constraints: const BoxConstraints(minHeight: 180),
         decoration: BoxDecoration(
-          gradient: theme.gradient,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: theme.accentColor.withValues(alpha: 0.6),
-            width: 1.5,
-          ),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: theme.colors.first.withValues(alpha: 0.35),
+              color: Colors.black.withValues(alpha: 0.22),
               blurRadius: 18,
-              offset: const Offset(0, 5),
+              offset: const Offset(0, 6),
             ),
           ],
         ),
-        padding: const EdgeInsets.all(16),
-        child: Stack(
-          children: [
-            if (theme.iconCorner != null)
-              Positioned(
-                top: -8,
-                right: -8,
-                child: Opacity(
-                  opacity: 0.15,
-                  child: AdaptiveIcon(theme.iconCorner, size: 90, color: Colors.white),
-                ),
-              ),
-            Column(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 190),
+            child: Stack(
               children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
+                Positioned.fill(
+                  child: theme.buildBackground(scrimOpacity: 0.30),
+                ),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.28),
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                            color: theme.accentColor.withValues(alpha: 0.5)),
+                          color: Colors.white.withValues(alpha: 0.16),
+                          width: 1,
+                        ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+                  child: Column(
+                    children: [
+                      Row(
                         children: [
-                          Text(theme.badgeEmoji,
-                              style: const TextStyle(fontSize: 12)),
-                          const SizedBox(width: 5),
-                          Text(
-                            theme.badgeLabel,
-                            style: TextStyle(
-                              color: theme.accentColor,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.32),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Text(
+                              theme.name,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.92),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: -0.1,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          GestureDetector(
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              setState(() => _selectedCardTheme = null);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 9, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.36),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  AdaptiveIcon(Icons.close_rounded,
+                                      size: 12, color: Colors.white70),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Quitar',
+                                    style: TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const Spacer(),
-                    GestureDetector(
-                      onTap: () {
-                        HapticFeedback.lightImpact();
-                        setState(() => _selectedCardTheme = null);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Row(
-                          children: [
-                            AdaptiveIcon(Icons.close_rounded,
-                                size: 12, color: Colors.white70),
-                            SizedBox(width: 4),
-                            Text('Quitar',
-                                style: TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 14),
+                      TextField(
+                        controller: _controller,
+                        minLines: 3,
+                        maxLines: 8,
+                        keyboardType: TextInputType.multiline,
+                        autofocus: true,
+                        textAlign: TextAlign.center,
+                        onChanged: (_) => setState(() {}),
+                        style: TextStyle(
+                          fontSize: 19,
+                          color: theme.textColor,
+                          fontWeight: FontWeight.w700,
+                          height: 1.32,
+                          letterSpacing: -0.2,
+                          shadows: [
+                            Shadow(
+                              color: Colors.black.withValues(alpha: 0.45),
+                              offset: const Offset(0, 2),
+                              blurRadius: 8,
+                            ),
                           ],
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _controller,
-                  minLines: 3,
-                  maxLines: 8,
-                  keyboardType: TextInputType.multiline,
-                  autofocus: true,
-                  textAlign: TextAlign.center,
-                  onChanged: (_) => setState(() {}),
-                  style: TextStyle(
-                    fontSize: 18,
-                    color: theme.textColor,
-                    fontWeight: FontWeight.bold,
-                    shadows: [
-                      Shadow(
-                        color: Colors.black.withValues(alpha: 0.4),
-                        offset: const Offset(0, 1),
-                        blurRadius: 3,
+                        decoration: InputDecoration(
+                          hintText: '¿Qué quieres decir al mundo?',
+                          hintStyle: TextStyle(
+                            color: theme.textColor.withValues(alpha: 0.72),
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          border: InputBorder.none,
+                        ),
                       ),
                     ],
-                  ),
-                  decoration: InputDecoration(
-                    hintText: '¿Qué quieres decir al mundo?...',
-                    hintStyle: TextStyle(
-                        color: theme.textColor.withValues(alpha: 0.7),
-                        fontSize: 17),
-                    border: InputBorder.none,
                   ),
                 ),
               ],
             ),
-          ],
+          ),
         ),
       );
     }

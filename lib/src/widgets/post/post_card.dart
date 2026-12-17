@@ -1705,45 +1705,65 @@ class _PostCardState extends State<PostCard>
   Widget _buildThemedCard(PostCardTheme theme, String text) {
     return Container(
       width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 150),
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: LinearGradient(
-          colors: [theme.primaryColor, theme.secondaryColor],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 185),
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              Text(theme.badgeEmoji, style: const TextStyle(fontSize: 14)),
-              const SizedBox(width: 6),
-              Text(
-                theme.badgeLabel,
-                style: TextStyle(
-                    color: theme.accentColor,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800),
+              Positioned.fill(
+                child: theme.buildBackground(scrimOpacity: 0.30),
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        width: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+                child: Text(
+                  text,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: theme.textColor,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    height: 1.32,
+                    letterSpacing: -0.2,
+                    shadows: [
+                      Shadow(
+                        color: Colors.black.withValues(alpha: 0.48),
+                        blurRadius: 10,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: theme.textColor,
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              shadows: const [Shadow(color: Colors.black54, blurRadius: 4)],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

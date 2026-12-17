@@ -53,7 +53,6 @@ class _SearchScreenState extends State<SearchScreen>
   int _searchRequestId = 0;
 
   static const String _recentKey = 'kirux_recent_searches_v2';
-  static const String _mushhxId = 'e43f9dc1-b2f1-49f8-8da0-31c73fe09c99';
 
   Future<String> _recentKeyForCurrentUser() async {
     final userId = await AuthService.getCurrentUserId();
@@ -158,16 +157,7 @@ class _SearchScreenState extends State<SearchScreen>
       final trending = results[1] as List<Map<String, dynamic>>;
 
       final filtered = users.where((u) => u.id != uid).toList();
-      final mushhxIdx = filtered.indexWhere(
-          (u) => u.id == _mushhxId || u.username.toLowerCase() == 'mushhx');
-      UserModel? mushhxUser;
-      if (mushhxIdx >= 0) {
-        mushhxUser = filtered.removeAt(mushhxIdx);
-      }
       filtered.shuffle();
-      if (mushhxUser != null) {
-        filtered.insert(0, mushhxUser);
-      }
 
       if (mounted) {
         setState(() {
@@ -225,12 +215,6 @@ class _SearchScreenState extends State<SearchScreen>
         final comms =
             (searchData['communities'] as List<CommunityModel>?) ?? [];
 
-        final mushhxIndex = users.indexWhere((u) => u.id == _mushhxId);
-        if (mushhxIndex > 0) {
-          final mushhx = users.removeAt(mushhxIndex);
-          users.insert(0, mushhx);
-        }
-
         if (mounted &&
             requestId == _searchRequestId &&
             _controller.text.trim() == query) {
@@ -286,61 +270,73 @@ class _SearchScreenState extends State<SearchScreen>
       appBar: AppBar(
         backgroundColor: appBarBg,
         elevation: 0,
-        titleSpacing: 12,
-        title: Container(
-          height: 44,
-          decoration: BoxDecoration(
-            color: inputBg,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: colors.border.withValues(alpha: 0.6)),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+        scrolledUnderElevation: 0,
+        titleSpacing: 0,
+        toolbarHeight: 58,
+        title: Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: Container(
+            height: 40,
+            decoration: BoxDecoration(
+              color: inputBg,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: colors.border),
+            ),
+            child: TextField(
+              controller: _controller,
+              onChanged: (v) {
+                setState(() {});
+                _onSearch(v);
+              },
+              style: TextStyle(
+                  fontSize: 14,
+                  color: colors.text,
+                  fontWeight: FontWeight.w500),
+              decoration: InputDecoration(
+                hintText: 'Buscar personas, comunidades, posts...',
+                hintStyle: TextStyle(
+                  color: colors.subtext.withValues(alpha: 0.7),
+                  fontSize: 13.5,
+                ),
+                prefixIcon: Padding(
+                  padding: const EdgeInsets.only(left: 12, right: 6),
+                  child: AdaptiveIcon(Icons.search_rounded,
+                      color: colors.subtext, size: 18),
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 36,
+                  minHeight: 36,
+                ),
+                suffixIcon: _controller.text.isNotEmpty
+                    ? IconButton(
+                        icon: AdaptiveIcon(Icons.close_rounded,
+                            color: colors.subtext, size: 17),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 34,
+                          minHeight: 34,
+                        ),
+                        onPressed: () {
+                          _controller.clear();
+                          setState(() {
+                            _userResults = [];
+                            _postResults = [];
+                            _hashtagResults = [];
+                            _communityResults = [];
+                          });
+                        })
+                    : null,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
               ),
-            ],
-          ),
-          child: TextField(
-            controller: _controller,
-            onChanged: (v) {
-              setState(() {});
-              _onSearch(v);
-            },
-            style: TextStyle(
-                fontSize: 14.5,
-                color: colors.text,
-                fontWeight: FontWeight.w500),
-            decoration: InputDecoration(
-              hintText: 'Buscar personas, comunidades, posts...',
-              hintStyle: TextStyle(
-                color: colors.subtext.withValues(alpha: 0.65),
-                fontSize: 13.5,
-              ),
-              prefixIcon:
-                  AdaptiveIcon(Icons.search_rounded, color: colors.primary, size: 20),
-              suffixIcon: _controller.text.isNotEmpty
-                  ? IconButton(
-                      icon: AdaptiveIcon(Icons.clear_rounded,
-                          color: colors.subtext, size: 18),
-                      onPressed: () {
-                        _controller.clear();
-                        setState(() {
-                          _userResults = [];
-                          _postResults = [];
-                          _hashtagResults = [];
-                        });
-                      })
-                  : null,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              contentPadding: const EdgeInsets.symmetric(vertical: 12),
             ),
           ),
         ),
         bottom: PreferredSize(
-          preferredSize: Size.fromHeight(showResults ? 52.0 : 0.0),
+          preferredSize: Size.fromHeight(showResults ? 48.0 : 1.0),
           child: showResults
               ? Column(
                   children: [
@@ -348,17 +344,16 @@ class _SearchScreenState extends State<SearchScreen>
                       LinearProgressIndicator(
                         minHeight: 2,
                         color: colors.primary,
-                        backgroundColor: colors.primary.withValues(alpha: 0.2),
+                        backgroundColor: colors.primary.withValues(alpha: 0.15),
                       ),
                     Container(
-                      margin: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 4),
+                      height: 40,
+                      margin: const EdgeInsets.fromLTRB(16, 2, 16, 6),
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
                         color: colors.cardElevated,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                            color: colors.border.withValues(alpha: 0.5)),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: colors.border),
                       ),
                       child: TabBar(
                         controller: _tabController,
@@ -366,22 +361,18 @@ class _SearchScreenState extends State<SearchScreen>
                         tabAlignment: TabAlignment.start,
                         indicator: BoxDecoration(
                           color: colors.primary,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.primary.withValues(alpha: 0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
+                          borderRadius: BorderRadius.circular(10),
                         ),
+                        indicatorSize: TabBarIndicatorSize.tab,
                         dividerColor: Colors.transparent,
-                        labelColor: Colors.white,
+                        labelColor: colors.onPrimary,
                         unselectedLabelColor: colors.subtext,
+                        labelPadding:
+                            const EdgeInsets.symmetric(horizontal: 12),
                         labelStyle: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w800),
+                            fontSize: 12.5, fontWeight: FontWeight.w700),
                         unselectedLabelStyle: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.w600),
+                            fontSize: 12.5, fontWeight: FontWeight.w600),
                         tabs: [
                           const Tab(text: 'Todo'),
                           Tab(
@@ -396,8 +387,8 @@ class _SearchScreenState extends State<SearchScreen>
                           ),
                           Tab(
                             text: _postResults.isEmpty
-                                ? 'Publicaciones'
-                                : 'Publicaciones (${_postResults.length})',
+                                ? 'Posts'
+                                : 'Posts (${_postResults.length})',
                           ),
                           Tab(
                             text: _hashtagResults.isEmpty
@@ -409,7 +400,7 @@ class _SearchScreenState extends State<SearchScreen>
                     ),
                   ],
                 )
-              : const SizedBox.shrink(),
+              : Divider(height: 1, color: colors.divider),
         ),
       ),
       body: showResults
@@ -879,66 +870,83 @@ class _SearchScreenState extends State<SearchScreen>
             ),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
               child: Row(
                 children: _recentSearches.map((term) {
                   return Container(
                     margin: const EdgeInsets.only(right: 8),
-                    child: InputChip(
-                      avatar: AdaptiveIcon(Icons.search_rounded,
-                          size: 14, color: colors.subtext),
-                      label: Text(term),
-                      labelStyle: TextStyle(
-                          color: colors.text,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600),
-                      backgroundColor: colors.cardElevated,
-                      side: BorderSide(
-                          color: colors.border.withValues(alpha: 0.5)),
-                      deleteIcon: AdaptiveIcon(Icons.close_rounded,
-                          size: 14, color: colors.subtext),
-                      onDeleted: () => _removeRecentSearch(term),
-                      onPressed: () => _selectRecent(term),
+                    padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
+                    decoration: BoxDecoration(
+                      color: colors.card,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: colors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        GestureDetector(
+                          onTap: () => _selectRecent(term),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AdaptiveIcon(Icons.history_rounded,
+                                  size: 13, color: colors.subtext),
+                              const SizedBox(width: 6),
+                              Text(
+                                term,
+                                style: TextStyle(
+                                  color: colors.text,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        GestureDetector(
+                          onTap: () => _removeRecentSearch(term),
+                          child: Padding(
+                            padding: const EdgeInsets.all(2),
+                            child: AdaptiveIcon(Icons.close_rounded,
+                                size: 13, color: colors.subtext),
+                          ),
+                        ),
+                      ],
                     ),
                   );
                 }).toList(),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
           ],
 
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             child: Builder(
               builder: (_) {
                 final lang = (_currentUser?.language ?? 'es').toLowerCase();
                 final headerText = lang == 'en'
-                    ? 'Related Hashtags'
+                    ? 'Trending Hashtags'
                     : (lang == 'fr'
                         ? 'Hashtags populaires'
                         : (lang == 'pt'
                             ? 'Hashtags populares'
                             : 'Hashtags populares'));
-                return Row(
-                  children: [
-                    AdaptiveIcon(Icons.tag_rounded, size: 16, color: colors.primary),
-                    const SizedBox(width: 6),
-                    Text(
-                      headerText,
-                      style: TextStyle(
-                        color: colors.text,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.1,
-                      ),
-                    ),
-                  ],
+                return Text(
+                  headerText,
+                  style: TextStyle(
+                    color: colors.text,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                  ),
                 );
               },
             ),
           ),
           SizedBox(
-            height: 44,
+            height: 36,
             child: Builder(
               builder: (context) {
                 final dynamicTags = _trendingHashtags.isNotEmpty
@@ -954,8 +962,7 @@ class _SearchScreenState extends State<SearchScreen>
 
                 return ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   physics: const BouncingScrollPhysics(),
                   itemCount: dynamicTags.length,
                   itemBuilder: (_, idx) {
@@ -974,33 +981,26 @@ class _SearchScreenState extends State<SearchScreen>
               },
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 16),
 
           _buildExploreMediaGrid(colors),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
           if (_suggestedCommunities.isNotEmpty) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      AdaptiveIcon(Icons.groups_rounded,
-                          size: 18, color: colors.primary),
-                      const SizedBox(width: 6),
-                      Text(
-                        'Comunidades Destacadas',
-                        style: TextStyle(
-                          color: colors.text,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.1,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'Comunidades destacadas',
+                    style: TextStyle(
+                      color: colors.text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
                   ),
                   GestureDetector(
                     onTap: () {
@@ -1014,7 +1014,7 @@ class _SearchScreenState extends State<SearchScreen>
                       'Ver todas',
                       style: TextStyle(
                         color: colors.primary,
-                        fontSize: 12,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1023,9 +1023,9 @@ class _SearchScreenState extends State<SearchScreen>
               ),
             ),
             SizedBox(
-              height: 110,
+              height: 126,
               child: ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
                 itemCount: _suggestedCommunities.length,
@@ -1040,13 +1040,12 @@ class _SearchScreenState extends State<SearchScreen>
                               CommunityDetailScreen(community: comm)),
                     ),
                     child: Container(
-                      width: 150,
-                      padding: const EdgeInsets.all(10),
+                      width: 168,
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: colors.card,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                            color: colors.border.withValues(alpha: 0.5)),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: colors.border),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1054,21 +1053,22 @@ class _SearchScreenState extends State<SearchScreen>
                           Row(
                             children: [
                               Container(
-                                width: 34,
-                                height: 34,
+                                width: 38,
+                                height: 38,
                                 decoration: BoxDecoration(
-                                  color: colors.primary.withValues(alpha: 0.15),
+                                  color: colors.inputBg,
                                   shape: BoxShape.circle,
+                                  border: Border.all(color: colors.border),
                                 ),
                                 child: comm.iconUrl.isNotEmpty
                                     ? ClipOval(
                                         child: CachedNetworkImage(
                                           imageUrl: comm.iconUrl,
                                           fit: BoxFit.cover,
-                                          errorWidget: (_, __, ___) => AdaptiveIcon(
-                                              Icons.groups_rounded,
-                                              size: 18,
-                                              color: colors.primary),
+                                          errorWidget: (_, __, ___) =>
+                                              AdaptiveIcon(Icons.groups_rounded,
+                                                  size: 18,
+                                                  color: colors.subtext),
                                         ),
                                       )
                                     : Center(
@@ -1079,8 +1079,8 @@ class _SearchScreenState extends State<SearchScreen>
                                               : 'C',
                                           style: TextStyle(
                                             fontWeight: FontWeight.w800,
-                                            color: colors.primary,
-                                            fontSize: 14,
+                                            color: colors.text,
+                                            fontSize: 15,
                                           ),
                                         ),
                                       ),
@@ -1088,17 +1088,19 @@ class _SearchScreenState extends State<SearchScreen>
                               const Spacer(),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
+                                    horizontal: 7, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: colors.primary.withValues(alpha: 0.12),
+                                  color: colors.inputBg,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
                                   comm.category,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 8.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: colors.primary,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: colors.subtext,
                                   ),
                                 ),
                               ),
@@ -1110,15 +1112,17 @@ class _SearchScreenState extends State<SearchScreen>
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w700,
                               color: colors.text,
+                              letterSpacing: -0.1,
                             ),
                           ),
+                          const SizedBox(height: 2),
                           Text(
-                            '${comm.membersCount} miembros',
+                            '${comm.membersCount} ${comm.membersCount == 1 ? 'miembro' : 'miembros'}',
                             style: TextStyle(
-                              fontSize: 10.5,
+                              fontSize: 11.5,
                               color: colors.subtext,
                             ),
                           ),
@@ -1129,25 +1133,19 @@ class _SearchScreenState extends State<SearchScreen>
                 },
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 16),
           ],
 
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Row(
-              children: [
-                AdaptiveIcon(Icons.person_add_outlined,
-                    size: 20, color: colors.primary),
-                const SizedBox(width: 8),
-                Text(
-                  'Cuentas sugeridas',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 17,
-                    color: colors.text,
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+            child: Text(
+              'Cuentas sugeridas',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+                color: colors.text,
+                letterSpacing: -0.2,
+              ),
             ),
           ),
           if (_loadingSuggested)
@@ -1163,21 +1161,27 @@ class _SearchScreenState extends State<SearchScreen>
               child: Center(
                 child: Text(
                   'Vuelve en unos días para ver sugerencias',
-                  style: TextStyle(color: colors.subtext, fontSize: 14),
+                  style: TextStyle(color: colors.subtext, fontSize: 13.5),
                   textAlign: TextAlign.center,
                 ),
               ),
             )
           else
             Container(
-              color: colors.card,
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colors.border),
+              ),
+              clipBehavior: Clip.antiAlias,
               child: ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: _suggested.length,
                 separatorBuilder: (_, __) => Divider(
                   height: 1,
-                  indent: 72,
+                  indent: 68,
                   endIndent: 16,
                   color: colors.divider,
                 ),
@@ -1187,7 +1191,7 @@ class _SearchScreenState extends State<SearchScreen>
                 ),
               ),
             ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 36),
         ],
       ),
     );
@@ -1199,57 +1203,31 @@ class _SearchScreenState extends State<SearchScreen>
       onTap: () => _selectHashtag(tag),
       child: Container(
         margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          color: colors.cardElevated,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: colors.border.withValues(alpha: 0.6)),
+          color: colors.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: colors.border),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (avatarUrl != null && avatarUrl.isNotEmpty) ...[
-              CircleAvatar(
-                radius: 10,
-                backgroundImage: NetworkImage(avatarUrl),
-                onBackgroundImageError: (_, __) {},
-                backgroundColor: colors.inputBg,
-              ),
-              const SizedBox(width: 6),
-            ] else ...[
-              Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
-                ),
-                child: AdaptiveIcon(Icons.tag_rounded, size: 12, color: colors.primary),
-              ),
-              const SizedBox(width: 6),
-            ],
             Text(
               '#$tag',
               style: TextStyle(
                 color: colors.text,
-                fontSize: 12,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w700,
               ),
             ),
             if (count != null && count > 0) ...[
-              const SizedBox(width: 5),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  '$count',
-                  style: TextStyle(
-                    color: colors.primary,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                  ),
+              const SizedBox(width: 6),
+              Text(
+                '$count',
+                style: TextStyle(
+                  color: colors.subtext,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
@@ -1324,15 +1302,15 @@ class _SearchScreenState extends State<SearchScreen>
     final displayList = mediaList.isNotEmpty ? mediaList : defaultMedia;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       child: GridView.builder(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        itemCount: displayList.length.clamp(0, 18),
+        itemCount: displayList.length.clamp(0, 9),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 3,
-          crossAxisSpacing: 2,
-          mainAxisSpacing: 2,
+          crossAxisSpacing: 6,
+          mainAxisSpacing: 6,
           childAspectRatio: 1.0,
         ),
         itemBuilder: (context, index) {
@@ -1362,15 +1340,18 @@ class _SearchScreenState extends State<SearchScreen>
                 _selectHashtag(tag);
               }
             },
-            child: Container(
-              color: colors.inputBg,
-              child: Image.network(
-                url,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  color: colors.inputBg,
-                  child: AdaptiveIcon(Icons.image_outlined,
-                      color: colors.subtext, size: 24),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                color: colors.inputBg,
+                child: Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    color: colors.inputBg,
+                    child: AdaptiveIcon(Icons.image_outlined,
+                        color: colors.subtext, size: 22),
+                  ),
                 ),
               ),
             ),
