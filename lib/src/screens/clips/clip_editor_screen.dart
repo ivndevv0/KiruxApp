@@ -181,7 +181,13 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
       ]);
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) => Theme(
+      data: ThemeData.dark().copyWith(
+          colorScheme: const ColorScheme.dark(
+              primary: Color(0xFF10D466),
+              secondary: Color(0xFF10D466),
+              surface: Color(0xFF101411))),
+      child: PopScope(
         canPop: !_publishing,
         child: Scaffold(
             backgroundColor: Colors.black,
@@ -352,7 +358,7 @@ class _ClipEditorScreenState extends State<ClipEditorScreen> {
                                     border: InputBorder.none)),
                           ]))))
             ]))),
-      );
+      ));
 }
 
 class _MusicPicker extends StatefulWidget {
