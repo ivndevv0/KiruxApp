@@ -540,7 +540,7 @@ class _NotifList extends StatelessWidget {
                       ),
                     ),
                     child: UserAvatar(
-                      avatarUrl: avatar,
+                      imageUrl: avatar,
                       username: username,
                       radius: 22,
                     ),
