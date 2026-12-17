@@ -1405,17 +1405,6 @@ class ClipPublishScreen extends StatefulWidget {
 }
 
 class _ClipPublishScreenState extends State<ClipPublishScreen> {
-  static const List<String> _fallbackTags = [
-    '#kirux',
-    '#clips',
-    '#humor',
-    '#gaming',
-    '#musica',
-    '#arte',
-    '#memes',
-    '#tecnologia',
-  ];
-
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   final _tagCtrl = TextEditingController();
@@ -1448,25 +1437,102 @@ class _ClipPublishScreenState extends State<ClipPublishScreen> {
     super.dispose();
   }
 
+  String _normalizeTagKey(String raw) {
+    final s = raw.trim().replaceFirst(RegExp(r'^#+'), '').toLowerCase();
+    const map = {
+      'á': 'a', 'é': 'e', 'í': 'i', 'ó': 'o', 'ú': 'u', 'ü': 'u',
+      'à': 'a', 'è': 'e', 'ì': 'i', 'ò': 'o', 'ù': 'u', 'ñ': 'n',
+    };
+    final buf = StringBuffer();
+    for (var i = 0; i < s.length; i++) {
+      final ch = s[i];
+      buf.write(map[ch] ?? ch);
+    }
+    return buf.toString();
+  }
+
+  int _scoreHashtagRelation(String qNorm, String tagKey) {
+    if (qNorm.isEmpty) return 1;
+    if (tagKey == qNorm) return 1000;
+    if (tagKey.startsWith(qNorm)) {
+      return 600 + max(0, 40 - (tagKey.length - qNorm.length));
+    }
+    if (tagKey.contains(qNorm)) return 350;
+    if (tagKey.length >= 3 && qNorm.startsWith(tagKey)) {
+      return 280 + tagKey.length * 10;
+    }
+
+    // Shared prefix stem: e.g. #holamundo <-> #holaadios share "hola"
+    var lcp = 0;
+    final minLen = min(qNorm.length, tagKey.length);
+    while (lcp < minLen && qNorm[lcp] == tagKey[lcp]) {
+      lcp++;
+    }
+    if (lcp >= 4 || (lcp >= 3 && qNorm.length <= 5)) {
+      return 120 + lcp * 32;
+    }
+
+    // Compound sub-stems (e.g. holamundo -> hola, mundo)
+    final stems = <String>{};
+    for (final seg in qNorm.split('_')) {
+      if (seg.length >= 4) stems.add(seg);
+    }
+    if (qNorm.length >= 6) {
+      stems.add(qNorm.substring(0, 4));
+      stems.add(qNorm.substring(0, 5));
+      stems.add(qNorm.substring(qNorm.length - 4));
+      stems.add(qNorm.substring(qNorm.length - 5));
+    }
+    for (final st in stems) {
+      if (st.length >= 4 &&
+          (tagKey.startsWith(st) || tagKey.endsWith(st) || tagKey.contains(st))) {
+        return 110 + st.length * 14;
+      }
+    }
+    return 0;
+  }
+
   Future<void> _loadTrendingHashtags() async {
     try {
-      final trending = await ApiService.getTrendingHashtags();
+      final uri = Uri.parse('${ApiClient.baseUrl}/api/clips/hashtags')
+          .replace(queryParameters: {'limit': '12'});
+      final resp = await ApiClient.authenticatedRequest(
+          (headers) => http.get(uri, headers: headers).timeout(const Duration(seconds: 6)));
       final byKey = <String, Map<String, dynamic>>{};
-      for (final item in trending) {
-        final raw = (item['hashtag'] ?? item['tag'] ?? item['name'] ?? '')
-            .toString()
-            .trim()
-            .replaceFirst(RegExp(r'^#+'), '');
-        if (raw.isEmpty) continue;
-        final key = raw.toLowerCase();
-        byKey[key] = {
-          'tag': '#$raw',
-          'count': (item['count'] as num? ?? 0).toInt(),
-        };
+      if (resp.statusCode == 200) {
+        final data = jsonDecode(resp.body);
+        final list = data is Map ? (data['hashtags'] ?? const []) : const [];
+        if (list is List) {
+          for (final item in list) {
+            final raw = (item is Map
+                    ? (item['hashtag'] ?? item['tag'] ?? item['name'] ?? '')
+                    : item)
+                .toString()
+                .trim()
+                .replaceFirst(RegExp(r'^#+'), '');
+            if (raw.isEmpty) continue;
+            final key = _normalizeTagKey(raw);
+            byKey[key] = {
+              'tag': '#$raw',
+              'count': item is Map ? (item['count'] as num? ?? 0).toInt() : 0,
+            };
+          }
+        }
       }
-      for (final fb in _fallbackTags) {
-        final key = fb.substring(1).toLowerCase();
-        byKey.putIfAbsent(key, () => {'tag': fb, 'count': 0});
+      if (byKey.isEmpty) {
+        final trending = await ApiService.getTrendingHashtags();
+        for (final item in trending) {
+          final raw = (item['hashtag'] ?? item['tag'] ?? item['name'] ?? '')
+              .toString()
+              .trim()
+              .replaceFirst(RegExp(r'^#+'), '');
+          if (raw.isEmpty) continue;
+          final key = _normalizeTagKey(raw);
+          byKey[key] = {
+            'tag': '#$raw',
+            'count': (item['count'] as num? ?? 0).toInt(),
+          };
+        }
       }
       if (!mounted) return;
       setState(() {
@@ -1474,40 +1540,38 @@ class _ClipPublishScreenState extends State<ClipPublishScreen> {
       });
       _onTagFieldChanged();
       _onDescChanged();
-    } catch (_) {
-      if (mounted && _catalogTags.isEmpty) {
-        setState(() {
-          _catalogTags = _fallbackTags
-              .map((t) => <String, dynamic>{'tag': t, 'count': 0})
-              .toList();
-        });
-      }
-    }
+    } catch (_) {}
   }
 
   List<Map<String, dynamic>> _filterLocalTags(String query) {
-    final q = query.trim().replaceFirst(RegExp(r'^#+'), '').toLowerCase();
-    final source = _catalogTags.isNotEmpty
-        ? _catalogTags
-        : _fallbackTags
-            .map((t) => <String, dynamic>{'tag': t, 'count': 0})
-            .toList();
-    return source
-        .where((item) {
-          final tag = (item['tag'] ?? '').toString();
-          final clean = tag.replaceFirst(RegExp(r'^#+'), '').toLowerCase();
-          return q.isEmpty || clean.startsWith(q) || clean.contains(q);
-        })
-        .take(8)
-        .toList();
+    final qNorm = _normalizeTagKey(query);
+    if (qNorm.isEmpty) {
+      return _catalogTags.take(8).toList();
+    }
+    final scored = <({Map<String, dynamic> item, int score})>[];
+    for (final item in _catalogTags) {
+      final tagKey = _normalizeTagKey((item['tag'] ?? '').toString());
+      final score = _scoreHashtagRelation(qNorm, tagKey);
+      if (score > 0) {
+        scored.add((item: item, score: score));
+      }
+    }
+    scored.sort((a, b) {
+      final byScore = b.score.compareTo(a.score);
+      if (byScore != 0) return byScore;
+      return ((b.item['count'] as num?) ?? 0)
+          .compareTo((a.item['count'] as num?) ?? 0);
+    });
+    return scored.take(8).map((e) => e.item).toList();
   }
 
   Future<void> _fetchRemoteHashtags(String query, bool forDesc) async {
     final cleanQ = query.trim().replaceFirst(RegExp(r'^#+'), '');
     if (cleanQ.isEmpty) return;
+    final qNorm = _normalizeTagKey(cleanQ);
     try {
-      final uri = Uri.parse('${ApiClient.baseUrl}/api/search/suggestions')
-          .replace(queryParameters: {'q': cleanQ, 'limit': '10'});
+      final uri = Uri.parse('${ApiClient.baseUrl}/api/clips/hashtags')
+          .replace(queryParameters: {'q': cleanQ, 'limit': '8'});
       final resp = await ApiClient.authenticatedRequest(
           (headers) => http.get(uri, headers: headers).timeout(const Duration(seconds: 6)));
       if (resp.statusCode != 200 || !mounted) return;
@@ -1525,11 +1589,13 @@ class _ClipPublishScreenState extends State<ClipPublishScreen> {
             .trim()
             .replaceFirst(RegExp(r'^#+'), '');
         if (name.isEmpty) continue;
+        final key = _normalizeTagKey(name);
+        if (_scoreHashtagRelation(qNorm, key) <= 0) continue;
         final count = item is Map ? (item['count'] as num? ?? 0).toInt() : 0;
-        merged[name.toLowerCase()] = {'tag': '#$name', 'count': count};
+        merged[key] = {'tag': '#$name', 'count': count};
       }
       for (final local in _filterLocalTags(cleanQ)) {
-        final key = (local['tag'] as String).substring(1).toLowerCase();
+        final key = _normalizeTagKey(local['tag'].toString());
         merged.putIfAbsent(key, () => local);
       }
       if (!mounted) return;

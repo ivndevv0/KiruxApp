@@ -1,7 +1,7 @@
 name: kirux
 description: Kirux Social Media App
 publish_to: 'none'
-version: 0.6.4+6385
+version: 0.6.5+6386
 
 environment:
   sdk: '>=2.19.0 <4.0.0'
@@ -49,6 +49,7 @@ flutter:
   assets:
     - assets/images/favicon.png
     - assets/images/maintenance_crystal.jpg
+    - assets/images/offline_crystal.jpg
     - assets/images/krix.jpeg
     - assets/images/profile-cover.png
     - assets/images/kirux-halloween-loop.gif

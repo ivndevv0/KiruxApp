@@ -10,7 +10,7 @@ import '../../theme/app_theme.dart';
 import 'register_screen.dart';
 import '../home/home_screen.dart';
 import 'forgot_password_screen.dart';
-import '../../widgets/dialogs/offline_minigame_dialog.dart';
+import '../system/offline_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final String? initialEmail;
@@ -61,14 +61,14 @@ class _LoginScreenState extends State<LoginScreen>
       TweenSequenceItem(tween: Tween(begin: -6.0, end: 0.0), weight: 1),
     ]).animate(CurvedAnimation(parent: _shakeCtrl, curve: Curves.easeOut));
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _showOfflineGameOnStartup();
+      _checkOfflineOnStartup();
     });
   }
 
-  Future<void> _showOfflineGameOnStartup() async {
+  Future<void> _checkOfflineOnStartup() async {
     final reachable = await ApiService.hasNetworkConnection();
     if (!reachable && mounted) {
-      await OfflineMinigameDialog.show(context);
+      await OfflineScreen.show(context);
     }
   }
 

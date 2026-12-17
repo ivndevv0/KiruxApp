@@ -24,7 +24,7 @@ import '../chat/dms_screen.dart';
 import '../../services/system/update_service.dart';
 import '../system/update_panel_screen.dart';
 import '../../services/system/app_refresh_service.dart';
-import '../../widgets/dialogs/offline_minigame_dialog.dart';
+import '../system/offline_screen.dart';
 import '../community/communities_screen.dart';
 import '../clips/clips_screen.dart';
 import '../clips/clip_editor_screen.dart';
@@ -57,7 +57,7 @@ class _HomeScreenState extends State<HomeScreen>
   bool _feedRefreshQueued = false;
   bool _hasMore = true;
   bool _isOfflineMode = false;
-  bool _offlineGameCheckDone = false;
+  bool _offlineCheckDone = false;
   bool _featureTourCheckStarted = false;
   static const String _featureTourSeenKey = 'kirux_feature_tour_seen_v1';
   static const int _feedPageSize = 20;
@@ -121,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen>
 
       unawaited(_loadActiveAds());
       unawaited(_loadFeed(refresh: true));
-      unawaited(_showOfflineGameOnStartup());
+      unawaited(_checkOfflineOnStartup());
       unawaited(_loadCurrentUser());
       unawaited(_checkEmailNoticeDismissed());
 
@@ -182,12 +182,22 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  Future<void> _showOfflineGameOnStartup() async {
-    if (_offlineGameCheckDone) return;
-    _offlineGameCheckDone = true;
+  Future<void> _checkOfflineOnStartup() async {
+    if (_offlineCheckDone) return;
+    _offlineCheckDone = true;
     final reachable = await ApiService.hasNetworkConnection();
     if (!reachable && mounted) {
-      await OfflineMinigameDialog.show(context);
+      setState(() => _isOfflineMode = true);
+      await OfflineScreen.show(
+        context,
+        onReconnected: () {
+          if (mounted) {
+            setState(() => _isOfflineMode = false);
+            unawaited(_loadFeed(refresh: true));
+            unawaited(_loadCurrentUser());
+          }
+        },
+      );
     }
   }
 
@@ -571,22 +581,36 @@ class _HomeScreenState extends State<HomeScreen>
         _feedRefreshQueued = true;
         return;
       }
-      final cached = await ApiService.getCachedFeed(
-        mode: requestMode,
-        filter: requestFilter,
-      );
       if (mounted) {
-        setState(() {
-          if (cached.isNotEmpty) {
+        if (isOffline) {
+          setState(() {
+            _isOfflineMode = true;
+          });
+          unawaited(
+            OfflineScreen.show(
+              context,
+              onReconnected: () {
+                if (mounted) {
+                  setState(() => _isOfflineMode = false);
+                  unawaited(_loadFeed(refresh: true));
+                }
+              },
+            ),
+          );
+          return;
+        }
+        final cached = await ApiService.getCachedFeed(
+          mode: requestMode,
+          filter: requestFilter,
+        );
+        if (mounted && cached.isNotEmpty) {
+          setState(() {
             _posts = cached;
             _loadedFeedPostIds
               ..clear()
               ..addAll(cached.map((post) => post.id));
-          }
-          if (isOffline) {
-            _isOfflineMode = true;
-          }
-        });
+          });
+        }
       }
 
       if (mounted) {
@@ -1232,16 +1256,6 @@ class _HomeScreenState extends State<HomeScreen>
               ),
             ),
             actions: [
-              if (_isOfflineMode)
-                IconButton(
-                  icon: AdaptiveIcon(
-                    Icons.sports_esports_rounded,
-                    color: colors.subtext,
-                    size: 22,
-                  ),
-                  tooltip: 'Minijuego Offline',
-                  onPressed: () => OfflineMinigameDialog.show(context),
-                ),
               IconButton(
                 icon: AdaptiveIcon(
                   Icons.search_rounded,
@@ -1357,102 +1371,6 @@ class _HomeScreenState extends State<HomeScreen>
           SliverToBoxAdapter(
             child: _buildNativeAdPost(colors, adIndex: 0),
           ),
-          if (_isOfflineMode)
-            SliverToBoxAdapter(
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(14, 8, 14, 8),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: Theme.of(context).brightness == Brightness.dark
-                        ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
-                        : [const Color(0xFFF1F5F9), const Color(0xFFE2E8F0)],
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.5),
-                    width: 1.2,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF59E0B).withValues(alpha: 0.16),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const AdaptiveIcon(
-                        Icons.wifi_off_rounded,
-                        size: 18,
-                        color: Color(0xFFF59E0B),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _posts.isNotEmpty
-                                ? 'Modo sin conexión'
-                                : 'Sin conexión a internet',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            _posts.isNotEmpty
-                                ? 'Mostrando publicaciones guardadas'
-                                : '¡Diviértete con el minijuego integrado!',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: colors.subtext,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      onPressed: () => OfflineMinigameDialog.show(context),
-                      icon: const AdaptiveIcon(Icons.sports_esports_rounded,
-                          size: 15),
-                      label: const Text(
-                        'Jugar 🎮',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
-                        foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        elevation: 0,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
           if (_isLoading && _posts.isEmpty)
             SliverList(
               delegate: SliverChildBuilderDelegate(
@@ -1671,12 +1589,20 @@ class _HomeScreenState extends State<HomeScreen>
                   children: [
                     if (_isOfflineMode)
                       ElevatedButton.icon(
-                        onPressed: () => OfflineMinigameDialog.show(context),
+                        onPressed: () => OfflineScreen.show(
+                          context,
+                          onReconnected: () {
+                            if (mounted) {
+                              setState(() => _isOfflineMode = false);
+                              unawaited(_loadFeed(refresh: true));
+                            }
+                          },
+                        ),
                         icon: const AdaptiveIcon(
-                          Icons.sports_esports_rounded,
+                          Icons.wifi_off_rounded,
                           size: 18,
                         ),
-                        label: const Text('Jugar sin conexión'),
+                        label: const Text('Reintentar conexión'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: colors.primary,
                           foregroundColor: colors.onPrimary,

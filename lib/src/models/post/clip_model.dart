@@ -119,15 +119,75 @@ class ClipEdit {
 }
 
 class ClipModel {
-  final String id, userId, username, avatarUrl, videoUrl, coverUrl, caption;
+  final String id, userId, username, fullName, avatarUrl, videoUrl, coverUrl, caption;
   final ClipEdit edit;
   final int likes, commentCount, bookmarkCount;
   final bool liked, bookmarked;
+  final bool isVerified, isMod, isDev, isCeo, isBetaTester, isSponsor;
+  final String? equippedBadgeId;
+
+  const ClipModel({
+    required this.id,
+    required this.userId,
+    required this.username,
+    required this.fullName,
+    required this.avatarUrl,
+    required this.videoUrl,
+    required this.coverUrl,
+    required this.caption,
+    required this.edit,
+    required this.likes,
+    required this.commentCount,
+    required this.bookmarkCount,
+    required this.liked,
+    required this.bookmarked,
+    this.isVerified = false,
+    this.isMod = false,
+    this.isDev = false,
+    this.isCeo = false,
+    this.isBetaTester = false,
+    this.isSponsor = false,
+    this.equippedBadgeId,
+  });
+
+  static bool _asBool(dynamic v) => v == true || v == 1 || v == '1' || v == 'true';
+
+  ClipModel copyWith({
+    int? likes,
+    int? commentCount,
+    int? bookmarkCount,
+    bool? liked,
+    bool? bookmarked,
+  }) =>
+      ClipModel(
+        id: id,
+        userId: userId,
+        username: username,
+        fullName: fullName,
+        avatarUrl: avatarUrl,
+        videoUrl: videoUrl,
+        coverUrl: coverUrl,
+        caption: caption,
+        edit: edit,
+        likes: likes ?? this.likes,
+        commentCount: commentCount ?? this.commentCount,
+        bookmarkCount: bookmarkCount ?? this.bookmarkCount,
+        liked: liked ?? this.liked,
+        bookmarked: bookmarked ?? this.bookmarked,
+        isVerified: isVerified,
+        isMod: isMod,
+        isDev: isDev,
+        isCeo: isCeo,
+        isBetaTester: isBetaTester,
+        isSponsor: isSponsor,
+        equippedBadgeId: equippedBadgeId,
+      );
 
   ClipModel.fromJson(Map<String, dynamic> j)
       : id = '${j['id']}',
         userId = '${j['user_id']}',
         username = '${j['username'] ?? 'usuario'}',
+        fullName = '${j['full_name'] ?? j['username'] ?? 'usuario'}'.trim(),
         avatarUrl = UrlHelper.fixMediaUrl(j['avatar_url']?.toString()),
         videoUrl = UrlHelper.fixMediaUrl(j['video_url']?.toString()),
         coverUrl = UrlHelper.fixMediaUrl(
@@ -139,7 +199,13 @@ class ClipModel {
         likes = (j['like_count'] as num? ?? 0).toInt(),
         commentCount = (j['comment_count'] as num? ?? 0).toInt(),
         bookmarkCount = (j['bookmark_count'] as num? ?? 0).toInt(),
-        liked = j['user_has_liked'] == true || j['user_has_liked'] == 1,
-        bookmarked =
-            j['user_has_bookmarked'] == true || j['user_has_bookmarked'] == 1;
+        liked = _asBool(j['user_has_liked']),
+        bookmarked = _asBool(j['user_has_bookmarked']),
+        isVerified = _asBool(j['is_verified']),
+        isMod = _asBool(j['is_mod']),
+        isDev = _asBool(j['is_dev']),
+        isCeo = _asBool(j['is_ceo']) || _asBool(j['is_founder']),
+        isBetaTester = _asBool(j['is_betatester']) || _asBool(j['is_beta_tester']),
+        isSponsor = _asBool(j['is_sponsor']),
+        equippedBadgeId = j['equipped_badge_id']?.toString();
 }

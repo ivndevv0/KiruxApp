@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:visibility_detector/visibility_detector.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../models/post/clip_model.dart';
 import '../../services/api/api_service.dart';
 import '../../services/api/clips_api.dart';
@@ -9,7 +10,9 @@ import '../../services/auth/auth_service.dart';
 import '../../services/media/clip_upload_service.dart';
 import '../../widgets/chat/send_to_kirux_sheet.dart';
 import '../../widgets/common/adaptive_icon.dart';
+import '../../widgets/common/badge_icon.dart';
 import '../../widgets/common/kirux_options_sheet.dart';
+import '../../widgets/common/sponsor_role_mark.dart';
 import '../../widgets/media/clip_player.dart';
 import '../../widgets/post/comments_sheet.dart';
 import '../profile/profile_screen.dart';
@@ -30,9 +33,38 @@ class ClipsScreen extends StatefulWidget {
 }
 
 class _ClipsScreenState extends State<ClipsScreen> {
+  static final Map<String, ({bool liked, int likes, bool bookmarked, int bookmarks})>
+      _interactionCache = {};
+
   final _pages = PageController();
   final List<ClipModel> _clips = [];
   final Set<String> _seenIds = <String>{};
+
+  ClipModel _applyCachedInteraction(ClipModel clip) {
+    final cached = _interactionCache[clip.id];
+    if (cached == null) return clip;
+    return clip.copyWith(
+      liked: cached.liked,
+      likes: cached.likes,
+      bookmarked: cached.bookmarked,
+      bookmarkCount: cached.bookmarks,
+    );
+  }
+
+  void _updateClipState(ClipModel updated) {
+    _interactionCache[updated.id] = (
+      liked: updated.liked,
+      likes: updated.likes,
+      bookmarked: updated.bookmarked,
+      bookmarks: updated.bookmarkCount,
+    );
+    final idx = _clips.indexWhere((c) => c.id == updated.id);
+    if (idx >= 0 && mounted) {
+      setState(() {
+        _clips[idx] = updated;
+      });
+    }
+  }
   bool _loading = false,
       _bgFetching = false,
       _started = false,
@@ -106,8 +138,10 @@ class _ClipsScreenState extends State<ClipsScreen> {
             if (_pages.hasClients) _pages.jumpToPage(0);
           }
           final ids = _clips.map((c) => c.id).toSet();
-          final additions =
-              page.clips.where((c) => !ids.contains(c.id)).toList();
+          final additions = page.clips
+              .where((c) => !ids.contains(c.id))
+              .map(_applyCachedInteraction)
+              .toList();
           _clips.addAll(additions);
           _next = page.next;
           if (_clips.isNotEmpty) {
@@ -138,8 +172,10 @@ class _ClipsScreenState extends State<ClipsScreen> {
       );
       if (!mounted || page.clips.isEmpty) return;
       final existingIds = _clips.map((c) => c.id).toSet();
-      final fresh =
-          page.clips.where((c) => !existingIds.contains(c.id)).toList();
+      final fresh = page.clips
+          .where((c) => !existingIds.contains(c.id))
+          .map(_applyCachedInteraction)
+          .toList();
       if (fresh.isEmpty) return;
       setState(() {
         final insertAt = _clips.isEmpty
@@ -178,117 +214,132 @@ class _ClipsScreenState extends State<ClipsScreen> {
       },
       child: Scaffold(
         backgroundColor: Colors.black,
-        appBar: AppBar(
-          backgroundColor: Colors.black,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          title: const Text(
-            'Clips',
-            style: TextStyle(fontWeight: FontWeight.w800),
-          ),
-        ),
-        body: Padding(
-          padding: EdgeInsets.only(bottom: isStandalone ? 0 : 88),
-          child: _clips.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: _loading
-                        ? const CircularProgressIndicator(
-                            color: Color(0xFF10D466),
-                          )
-                        : Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const AdaptiveIcon(
-                                Icons.video_library_outlined,
-                                color: Colors.white70,
-                                size: 44,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(bottom: isStandalone ? 0 : 88),
+              child: _clips.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: _loading
+                            ? const CircularProgressIndicator(
+                                color: Color(0xFF10D466),
+                              )
+                            : Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const AdaptiveIcon(
+                                    Icons.video_library_outlined,
+                                    color: Colors.white70,
+                                    size: 44,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    _error == null
+                                        ? 'Todavía no hay clips'
+                                        : 'No se pudieron cargar los clips',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  if (_error != null) ...[
+                                    const SizedBox(height: 12),
+                                    TextButton(
+                                      onPressed: () => _load(refresh: true),
+                                      child: const Text('Reintentar'),
+                                    ),
+                                  ],
+                                ],
                               ),
-                              const SizedBox(height: 16),
-                              Text(
-                                _error == null
-                                    ? 'Todavía no hay clips'
-                                    : 'No se pudieron cargar los clips',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              if (_error != null) ...[
-                                const SizedBox(height: 12),
-                                TextButton(
-                                  onPressed: () => _load(refresh: true),
-                                  child: const Text('Reintentar'),
-                                ),
-                              ],
-                            ],
-                          ),
-                  ),
-                )
-              : Stack(
-                  children: [
-                    PageView.builder(
-                      controller: _pages,
-                      scrollDirection: Axis.vertical,
-                      itemCount: _clips.length,
-                      onPageChanged: (index) {
-                        setState(() => _current = index);
-                        if (index >= 0 && index < _clips.length) {
-                          _seenIds.add(_clips[index].id);
-                        }
-                        if (index >= _clips.length - 3) {
-                          unawaited(_load());
-                        }
-                        unawaited(_fetchFreshSilently());
-                      },
-                      itemBuilder: (_, index) => _ClipPage(
-                        key: ValueKey(_clips[index].id),
-                        clip: _clips[index],
-                        active: widget.active &&
-                            _visible &&
-                            !_overlayOpen &&
-                            index == _current,
-                        open: _open,
-                        onDeleted: () {
-                          setState(() {
-                            _clips.removeAt(index);
-                            _current = _current.clamp(
-                              0,
-                              _clips.isEmpty ? 0 : _clips.length - 1,
-                            );
-                          });
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            if (mounted &&
-                                _pages.hasClients &&
-                                _clips.isNotEmpty) {
-                              _pages.jumpToPage(_current);
+                      ),
+                    )
+                  : Stack(
+                      children: [
+                        PageView.builder(
+                          controller: _pages,
+                          scrollDirection: Axis.vertical,
+                          itemCount: _clips.length,
+                          onPageChanged: (index) {
+                            setState(() => _current = index);
+                            if (index >= 0 && index < _clips.length) {
+                              _seenIds.add(_clips[index].id);
                             }
-                          });
-                        },
-                      ),
-                    ),
-                    if (_loading)
-                      const Align(
-                        alignment: Alignment.topCenter,
-                        child: LinearProgressIndicator(
-                          color: Color(0xFF10D466),
-                        ),
-                      ),
-                    if (_error != null)
-                      Align(
-                        alignment: Alignment.topCenter,
-                        child: TextButton(
-                          onPressed: _load,
-                          child: const Text(
-                            'No se cargaron más clips. Reintentar',
+                            if (index >= _clips.length - 3) {
+                              unawaited(_load());
+                            }
+                            unawaited(_fetchFreshSilently());
+                          },
+                          itemBuilder: (_, index) => _ClipPage(
+                            key: ValueKey(_clips[index].id),
+                            clip: _clips[index],
+                            active: widget.active &&
+                                _visible &&
+                                !_overlayOpen &&
+                                index == _current,
+                            open: _open,
+                            onUpdated: _updateClipState,
+                            onDeleted: () {
+                              setState(() {
+                                _clips.removeAt(index);
+                                _current = _current.clamp(
+                                  0,
+                                  _clips.isEmpty ? 0 : _clips.length - 1,
+                                );
+                              });
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted &&
+                                    _pages.hasClients &&
+                                    _clips.isNotEmpty) {
+                                  _pages.jumpToPage(_current);
+                                }
+                              });
+                            },
                           ),
                         ),
-                      ),
-                  ],
+                        if (_loading)
+                          const Align(
+                            alignment: Alignment.topCenter,
+                            child: LinearProgressIndicator(
+                              color: Color(0xFF10D466),
+                            ),
+                          ),
+                        if (_error != null)
+                          Align(
+                            alignment: Alignment.topCenter,
+                            child: TextButton(
+                              onPressed: _load,
+                              child: const Text(
+                                'No se cargaron más clips. Reintentar',
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+            if (isStandalone)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 8,
+                left: 12,
+                child: Material(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    icon: const AdaptiveIcon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    tooltip: 'Volver',
+                  ),
                 ),
+              ),
+          ],
         ),
       ),
     );
@@ -299,12 +350,14 @@ class _ClipPage extends StatefulWidget {
   final ClipModel clip;
   final bool active;
   final Future<void> Function(Future<void> Function()) open;
+  final ValueChanged<ClipModel> onUpdated;
   final VoidCallback onDeleted;
   const _ClipPage({
     super.key,
     required this.clip,
     required this.active,
     required this.open,
+    required this.onUpdated,
     required this.onDeleted,
   });
 
@@ -319,19 +372,61 @@ class _ClipPageState extends State<_ClipPage> {
   late int _bookmarks = widget.clip.bookmarkCount;
   bool _busy = false, _bookmarkBusy = false, _menuOpen = false;
 
+  @override
+  void didUpdateWidget(covariant _ClipPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.clip.id != widget.clip.id ||
+        oldWidget.clip.liked != widget.clip.liked ||
+        oldWidget.clip.likes != widget.clip.likes) {
+      _liked = widget.clip.liked;
+      _likes = widget.clip.likes;
+    }
+    if (oldWidget.clip.id != widget.clip.id ||
+        oldWidget.clip.bookmarked != widget.clip.bookmarked ||
+        oldWidget.clip.bookmarkCount != widget.clip.bookmarkCount) {
+      _bookmarked = widget.clip.bookmarked;
+      _bookmarks = widget.clip.bookmarkCount;
+    }
+  }
+
   Future<void> _like() async {
     if (_busy) return;
-    setState(() => _busy = true);
+    final prevLiked = _liked;
+    final prevLikes = _likes;
+    final optimisticLiked = !prevLiked;
+    final optimisticLikes = (prevLikes + (optimisticLiked ? 1 : -1)).clamp(0, 999999999);
+    setState(() {
+      _busy = true;
+      _liked = optimisticLiked;
+      _likes = optimisticLikes;
+    });
+    widget.onUpdated(
+      widget.clip.copyWith(liked: optimisticLiked, likes: optimisticLikes),
+    );
     try {
-      final liked = await ApiService.toggleLike(widget.clip.id);
+      final serverLiked = await ApiService.toggleLike(widget.clip.id);
       if (mounted) {
+        final finalLikes = serverLiked == optimisticLiked
+            ? optimisticLikes
+            : (prevLikes + (serverLiked == prevLiked ? 0 : (serverLiked ? 1 : -1)))
+                .clamp(0, 999999999);
         setState(() {
-          if (liked != _liked) _likes += liked ? 1 : -1;
-          _liked = liked;
+          _liked = serverLiked;
+          _likes = finalLikes;
         });
+        widget.onUpdated(
+          widget.clip.copyWith(liked: serverLiked, likes: finalLikes),
+        );
       }
     } catch (_) {
       if (mounted) {
+        setState(() {
+          _liked = prevLiked;
+          _likes = prevLikes;
+        });
+        widget.onUpdated(
+          widget.clip.copyWith(liked: prevLiked, likes: prevLikes),
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('No se pudo actualizar Me gusta.')),
         );
@@ -343,16 +438,22 @@ class _ClipPageState extends State<_ClipPage> {
 
   Future<void> _toggleBookmark() async {
     if (_bookmarkBusy) return;
+    final prevSaved = _bookmarked;
+    final prevCount = _bookmarks;
     setState(() => _bookmarkBusy = true);
     try {
       final saved = await ApiService.toggleBookmark(widget.clip.id);
       if (mounted) {
+        final nextCount = saved != prevSaved
+            ? (prevCount + (saved ? 1 : -1)).clamp(0, 999999)
+            : prevCount;
         setState(() {
-          if (saved != _bookmarked) {
-            _bookmarks = (_bookmarks + (saved ? 1 : -1)).clamp(0, 999999);
-          }
+          _bookmarks = nextCount;
           _bookmarked = saved;
         });
+        widget.onUpdated(
+          widget.clip.copyWith(bookmarked: saved, bookmarkCount: nextCount),
+        );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -507,8 +608,9 @@ class _ClipPageState extends State<_ClipPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextButton(
-                onPressed: () => widget.open(() async {
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => widget.open(() async {
                   await Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -516,19 +618,153 @@ class _ClipPageState extends State<_ClipPage> {
                     ),
                   );
                 }),
-                style: TextButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.zero,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: Text(
-                  '@${clip.username}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
-                    color: Colors.white70,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ClipOval(
+                      child: clip.avatarUrl.isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: clip.avatarUrl,
+                              width: 36,
+                              height: 36,
+                              fit: BoxFit.cover,
+                              errorWidget: (_, __, ___) => Container(
+                                width: 36,
+                                height: 36,
+                                color: const Color(0xFF1B2B21),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  clip.username.isNotEmpty
+                                      ? clip.username[0].toUpperCase()
+                                      : 'K',
+                                  style: const TextStyle(
+                                    color: Color(0xFF10D466),
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ),
+                            )
+                          : Container(
+                              width: 36,
+                              height: 36,
+                              color: const Color(0xFF1B2B21),
+                              alignment: Alignment.center,
+                              child: Text(
+                                clip.username.isNotEmpty
+                                    ? clip.username[0].toUpperCase()
+                                    : 'K',
+                                style: const TextStyle(
+                                  color: Color(0xFF10D466),
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ),
+                    ),
+                    const SizedBox(width: 10),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  clip.fullName.isNotEmpty
+                                      ? clip.fullName
+                                      : '@${clip.username}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 15.5,
+                                    color: Colors.white,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.black87,
+                                        blurRadius: 6,
+                                        offset: Offset(0, 1),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              if (clip.isVerified) ...[
+                                const SizedBox(width: 4),
+                                const AdaptiveIcon(
+                                  Icons.verified_rounded,
+                                  size: 16,
+                                  color: Color(0xFF007AFF),
+                                ),
+                              ],
+                              if (clip.isCeo) ...[
+                                const SizedBox(width: 3),
+                                const AdaptiveIcon(
+                                  Icons.star_rounded,
+                                  size: 15,
+                                  color: Colors.amber,
+                                ),
+                              ],
+                              if (clip.isDev) ...[
+                                const SizedBox(width: 3),
+                                const AdaptiveIcon(
+                                  Icons.code_rounded,
+                                  size: 15,
+                                  color: Colors.purpleAccent,
+                                ),
+                              ],
+                              if (clip.isMod) ...[
+                                const SizedBox(width: 3),
+                                const AdaptiveIcon(
+                                  Icons.shield_rounded,
+                                  size: 15,
+                                  color: Color(0xFF10D466),
+                                ),
+                              ],
+                              if (clip.isBetaTester) ...[
+                                const SizedBox(width: 3),
+                                const AdaptiveIcon(
+                                  Icons.science_rounded,
+                                  size: 15,
+                                  color: Color(0xFF06B6D4),
+                                ),
+                              ],
+                              if (clip.isSponsor) ...[
+                                const SizedBox(width: 3),
+                                const SponsorRoleMark(size: 11),
+                              ],
+                              if (clip.equippedBadgeId != null &&
+                                  clip.equippedBadgeId!.trim().isNotEmpty) ...[
+                                const SizedBox(width: 4),
+                                BadgeIcon(
+                                  badgeId: clip.equippedBadgeId,
+                                  size: 15,
+                                  simple: true,
+                                  showTooltip: false,
+                                ),
+                              ],
+                            ],
+                          ),
+                          if (clip.fullName.isNotEmpty &&
+                              clip.fullName.toLowerCase() !=
+                                  clip.username.toLowerCase())
+                            Text(
+                              '@${clip.username}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (title.isNotEmpty) ...[
