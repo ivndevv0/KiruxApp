@@ -45,7 +45,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   int _currentIndex = 0;
   List<PostModel> _posts = [];
 
@@ -75,10 +75,12 @@ class _HomeScreenState extends State<HomeScreen>
   bool _dismissedEmailNotice = false;
   List<Map<String, dynamic>> _activeAds = [];
   Timer? _maintenanceTimer;
+  bool _maintenanceNavigating = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _modeTabCtrl = TabController(length: 2, vsync: this);
     _feedScrollCtrl.addListener(_onFeedScroll);
     _modeTabCtrl.addListener(() async {
@@ -240,40 +242,58 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_checkMaintenanceStatus());
+    }
+  }
+
   void _listenMaintenance() {
     _maintenanceTimer?.cancel();
-    _maintenanceTimer = Timer.periodic(const Duration(minutes: 2), (_) async {
-      if (!mounted) return;
-      try {
-        final auth = Provider.of<AuthService>(context, listen: false);
+    unawaited(_checkMaintenanceStatus());
+    _maintenanceTimer = Timer.periodic(
+      const Duration(seconds: 25),
+      (_) => unawaited(_checkMaintenanceStatus()),
+    );
+  }
+
+  Future<void> _checkMaintenanceStatus() async {
+    if (!mounted || _maintenanceNavigating) return;
+    try {
+      final auth = Provider.of<AuthService>(context, listen: false);
+      if (auth.canBypassMaintenance ||
+          (_currentUser != null && _currentUser!.canBypassMaintenance)) {
+        return;
+      }
+      final status = await ApiService.getMaintenanceStatus();
+      if (status['enabled'] == true && mounted && !_maintenanceNavigating) {
+        // Double-check privileges before redirecting
         if (auth.canBypassMaintenance ||
             (_currentUser != null && _currentUser!.canBypassMaintenance)) {
           return;
         }
-        final status = await ApiService.getMaintenanceStatus();
-        if (status['enabled'] == true && mounted) {
-          // Double-check privileges before redirecting
-          if (auth.canBypassMaintenance ||
-              (_currentUser != null && _currentUser!.canBypassMaintenance)) {
-            return;
-          }
-          final msg = status['message']?.toString() ?? '';
-          await PushNotificationService.showLocalNotification(
+        _maintenanceNavigating = true;
+        _maintenanceTimer?.cancel();
+        _maintenanceTimer = null;
+        final msg = status['message']?.toString() ?? '';
+        unawaited(
+          PushNotificationService.showLocalNotification(
             title: 'Kirux — Mantenimiento',
             body: msg.isEmpty ? 'Kirux entrará en mantenimiento pronto' : msg,
             payloadData: {'type': 'maintenance', 'message': msg},
+          ),
+        );
+        if (mounted) {
+          Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+            MaterialPageRoute(
+              builder: (_) => MaintenanceScreen(message: msg),
+            ),
+            (route) => false,
           );
-          if (mounted) {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(
-                builder: (_) => MaintenanceScreen(message: msg),
-              ),
-              (route) => false,
-            );
-          }
         }
-      } catch (_) {}
-    });
+      }
+    } catch (_) {}
   }
 
   Future<void> _loadCurrentUser() async {
@@ -387,6 +407,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _maintenanceTimer?.cancel();
     _maintenanceTimer = null;
     AppRefreshService.instance.unregisterListener('home_feed');

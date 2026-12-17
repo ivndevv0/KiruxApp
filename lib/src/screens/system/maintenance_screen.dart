@@ -1,4 +1,3 @@
-import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../services/auth/auth_service.dart';
@@ -94,10 +93,11 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
+                stops: const [0.0, 0.5, 1.0],
                 colors: [
-                  Colors.black.withValues(alpha: 0.45),
-                  Colors.black.withValues(alpha: 0.65),
-                  Colors.black.withValues(alpha: 0.92),
+                  Colors.black.withValues(alpha: 0.38),
+                  Colors.black.withValues(alpha: 0.62),
+                  Colors.black.withValues(alpha: 0.90),
                 ],
               ),
             ),
@@ -105,96 +105,93 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(26, 30, 26, 26),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF060807).withValues(alpha: 0.78),
-                          borderRadius: BorderRadius.circular(28),
-                          border: Border.all(
-                            color: const Color(0xFF10D466).withValues(alpha: 0.30),
-                            width: 1,
+                  constraints: const BoxConstraints(maxWidth: 400),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ClipOval(
+                        child: Image.asset(
+                          'assets/images/favicon.png',
+                          width: 64,
+                          height: 64,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const AdaptiveIcon(
+                            Icons.build_rounded,
+                            color: Color(0xFF10D466),
+                            size: 44,
                           ),
                         ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ClipOval(
-                              child: Image.asset(
-                                'assets/images/logo.png',
-                                width: 52,
-                                height: 52,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const AdaptiveIcon(
-                                  Icons.build_rounded,
-                                  color: Color(0xFF10D466),
-                                  size: 40,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            const Text(
-                              'Estamos en mantenimiento',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 23,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.6,
-                                height: 1.15,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              _currentMessage,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.76),
-                                fontSize: 14.5,
-                                height: 1.5,
-                              ),
-                            ),
-                            const SizedBox(height: 26),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 48,
-                              child: FilledButton(
-                                onPressed: _checking ? null : _recheckStatus,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFF10D466),
-                                  foregroundColor: const Color(0xFF021208),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
-                                child: _checking
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.2,
-                                          color: Color(0xFF021208),
-                                        ),
-                                      )
-                                    : const Text(
-                                        'Comprobar de nuevo',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 14.5,
-                                        ),
-                                      ),
-                              ),
+                      ),
+                      const SizedBox(height: 22),
+                      const Text(
+                        'Estamos en mantenimiento',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 25,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.6,
+                          height: 1.15,
+                          shadows: [
+                            Shadow(
+                              color: Colors.black54,
+                              blurRadius: 16,
+                              offset: Offset(0, 2),
                             ),
                           ],
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 14),
+                      Text(
+                        _currentMessage,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.84),
+                          fontSize: 15,
+                          height: 1.5,
+                          shadows: const [
+                            Shadow(
+                              color: Colors.black54,
+                              blurRadius: 12,
+                              offset: Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: FilledButton(
+                          onPressed: _checking ? null : _recheckStatus,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF10D466),
+                            foregroundColor: const Color(0xFF021208),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: _checking
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.2,
+                                    color: Color(0xFF021208),
+                                  ),
+                                )
+                              : const Text(
+                                  'Comprobar de nuevo',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

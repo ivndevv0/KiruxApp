@@ -22,7 +22,6 @@ import '../../services/system/app_refresh_service.dart';
 import '../../utils/url_helper.dart';
 import '../../widgets/dialogs/profile_media_cropper_dialog.dart';
 import '../chat/chat_screen.dart';
-import '../notifications/notifications_screen.dart';
 import '../search/search_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
@@ -1099,14 +1098,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final titleFontSize = (screenWidth * 0.056).clamp(19.0, 23.0).toDouble();
     final notchHeight = (avatarSize * 0.66).roundToDouble();
     final earnedBadges = _userBadges.where((badge) => badge.owned).toList();
+    final equippedBadges =
+        earnedBadges.where((badge) => badge.equipped).toList();
     final equippedBadgeId = user.equippedBadgeId;
-    final visibleBadgeIds = equippedBadgeId != null &&
-            earnedBadges.any((badge) => badge.id == equippedBadgeId)
-        ? <String>[equippedBadgeId]
-        : <String>[];
-    final visibleBadges = visibleBadgeIds
-        .map((id) => earnedBadges.firstWhere((badge) => badge.id == id))
-        .toList();
+    final visibleBadges = equippedBadges.isNotEmpty
+        ? equippedBadges
+        : (equippedBadgeId != null
+            ? earnedBadges
+                .where((badge) => badge.id == equippedBadgeId)
+                .toList()
+            : const <BadgeModel>[]);
 
     return Card(
       color: Colors.transparent,
@@ -1831,32 +1832,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               ),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 10),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          width: 46,
-                          height: 46,
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const NotificationsScreen(),
-                              ),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: colors.card,
-                              side: BorderSide(color: colors.border),
-                              padding: EdgeInsets.zero,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                            ),
-                            child: AdaptiveIcon(
-                              Icons.notifications_none_rounded,
-                              size: 20,
-                              color: textColor,
                             ),
                           ),
                         ),

@@ -20,8 +20,9 @@ class BadgesScreen extends StatefulWidget {
 }
 
 class _BadgesScreenState extends State<BadgesScreen> {
+  static const int _maxEquippedBadges = 8;
   List<BadgeModel> _badges = const [];
-  String? _equippedId;
+  Set<String> _equippedIds = <String>{};
   String _filter = 'Todas';
   bool _loading = true;
   String? _error;
@@ -44,8 +45,10 @@ class _BadgesScreenState extends State<BadgesScreen> {
       if (!mounted) return;
       setState(() {
         _badges = badges;
-        final equipped = badges.where((badge) => badge.equipped).toList();
-        _equippedId = equipped.isEmpty ? null : equipped.first.id;
+        _equippedIds = badges
+            .where((badge) => badge.equipped)
+            .map((badge) => badge.id)
+            .toSet();
         _loading = false;
       });
     } catch (_) {
@@ -171,27 +174,38 @@ class _BadgesScreenState extends State<BadgesScreen> {
     );
   }
 
-  Future<void> _equip(BadgeModel badge) async {
-    final success = await ApiService.equipBadge(badge.id);
+  Future<void> _toggleEquip(BadgeModel badge) async {
+    final currentlyEquipped = _equippedIds.contains(badge.id);
+    if (!currentlyEquipped && _equippedIds.length >= _maxEquippedBadges) {
+      _message('Puedes equipar hasta $_maxEquippedBadges insignias a la vez.');
+      return;
+    }
+    final nextEquipped = !currentlyEquipped;
+    final success =
+        await ApiService.equipBadge(badge.id, equipped: nextEquipped);
     if (!mounted) return;
     if (!success) {
       _message(
-          'No se pudo equipar. Comprueba que la insignia siga en tu colección.');
+        nextEquipped
+            ? 'No se pudo equipar. Comprueba que la insignia siga en tu colección.'
+            : 'No se pudo actualizar el perfil.',
+      );
       return;
     }
-    setState(() => _equippedId = badge.id);
-    _message('Insignia equipada en tu perfil.');
-  }
-
-  Future<void> _clearEquipped() async {
-    final success = await ApiService.equipBadge(null);
-    if (!mounted) return;
-    if (success) {
-      setState(() => _equippedId = null);
-      _message('Insignia quitada del perfil.');
-    } else {
-      _message('No se pudo actualizar el perfil.');
-    }
+    setState(() {
+      final updated = Set<String>.from(_equippedIds);
+      if (nextEquipped) {
+        updated.add(badge.id);
+      } else {
+        updated.remove(badge.id);
+      }
+      _equippedIds = updated;
+    });
+    _message(
+      nextEquipped
+          ? 'Insignia equipada en tu perfil.'
+          : 'Insignia quitada del perfil.',
+    );
   }
 
   void _message(String text) {
@@ -236,6 +250,9 @@ class _BadgesScreenState extends State<BadgesScreen> {
                               child: _CollectionSummary(
                                 count: ownedCount,
                                 total: _badges.length,
+                                equippedCount: _equippedIds.length,
+                                maxEquipped: _maxEquippedBadges,
+                                showEquippedCount: widget.isOwn,
                                 colors: colors,
                               ),
                             ),
@@ -305,10 +322,11 @@ class _BadgesScreenState extends State<BadgesScreen> {
                                     key: ValueKey(visible[index].id),
                                     badge: visible[index],
                                     isOwn: widget.isOwn,
-                                    equipped: _equippedId == visible[index].id,
+                                    equipped:
+                                        _equippedIds.contains(visible[index].id),
                                     onClaim: () => _claim(visible[index]),
-                                    onEquip: () => _equip(visible[index]),
-                                    onClearEquipped: _clearEquipped,
+                                    onToggleEquip: () =>
+                                        _toggleEquip(visible[index]),
                                     colors: colors,
                                   ),
                                 ),
@@ -322,10 +340,19 @@ class _BadgesScreenState extends State<BadgesScreen> {
 }
 
 class _CollectionSummary extends StatelessWidget {
-  const _CollectionSummary(
-      {required this.count, required this.total, required this.colors});
+  const _CollectionSummary({
+    required this.count,
+    required this.total,
+    required this.equippedCount,
+    required this.maxEquipped,
+    required this.showEquippedCount,
+    required this.colors,
+  });
   final int count;
   final int total;
+  final int equippedCount;
+  final int maxEquipped;
+  final bool showEquippedCount;
   final AppColors colors;
 
   @override
@@ -365,11 +392,24 @@ class _CollectionSummary extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Expanded(
-                child: Text('$count de $total conseguidas',
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800))),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('$count de $total conseguidas',
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800)),
+                    if (showEquippedCount) ...[
+                      const SizedBox(height: 2),
+                      Text('Equipadas: $equippedCount / $maxEquipped',
+                          style: TextStyle(
+                              color: Colors.white.withValues(alpha: .82),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600)),
+                    ],
+                  ],
+                )),
           ]),
           const SizedBox(height: 14),
           ClipRRect(
@@ -392,15 +432,13 @@ class _BadgeCard extends StatelessWidget {
       required this.isOwn,
       required this.equipped,
       required this.onClaim,
-      required this.onEquip,
-      required this.onClearEquipped,
+      required this.onToggleEquip,
       required this.colors});
   final BadgeModel badge;
   final bool isOwn;
   final bool equipped;
   final VoidCallback onClaim;
-  final VoidCallback onEquip;
-  final VoidCallback onClearEquipped;
+  final VoidCallback onToggleEquip;
   final AppColors colors;
 
   String get _requirement {
@@ -508,7 +546,7 @@ class _BadgeCard extends StatelessWidget {
               const SizedBox(height: 13),
               Wrap(spacing: 8, runSpacing: 8, children: [
                 OutlinedButton.icon(
-                    onPressed: equipped ? onClearEquipped : onEquip,
+                    onPressed: onToggleEquip,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: colors.primary,
                       side: BorderSide(

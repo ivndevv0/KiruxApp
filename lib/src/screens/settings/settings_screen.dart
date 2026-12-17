@@ -14,7 +14,6 @@ import '../../theme/app_theme.dart';
 import '../../utils/url_helper.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import '../system/legal_screen.dart';
-import '../system/help_center_screen.dart';
 import '../profile/edit_profile_screen.dart';
 import '../auth/login_screen.dart';
 import '../../widgets/sheets/account_switcher_sheet.dart';
@@ -1968,10 +1967,7 @@ class _SettingsScreenState extends State<SettingsScreen>
                     isDark: isDark,
                     textColor: textColor,
                     subtextColor: subtextColor,
-                    onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                            builder: (_) => const HelpCenterScreen())),
+                    onTap: () => UrlHelper.openUrl('https://www.kirux.eu/help'),
                   ),
                   _LinkTile(
                     icon: Icons.support_agent_rounded,

@@ -2048,14 +2048,18 @@ class ApiService {
         : 'No se pudo borrar la insignia');
   }
 
-  static Future<bool> equipBadge(String? badgeId) async {
+  static Future<bool> equipBadge(String? badgeId, {bool? equipped}) async {
     try {
       final headers = await _authHeaders();
+      final payload = <String, dynamic>{'badgeId': badgeId};
+      if (equipped != null) {
+        payload['equipped'] = equipped;
+      }
       final resp = await http
           .post(
             Uri.parse('$_base/api/stickers/badges/equip'),
             headers: headers,
-            body: jsonEncode({'badgeId': badgeId}),
+            body: jsonEncode(payload),
           )
           .timeout(const Duration(seconds: 10));
       return resp.statusCode == 200;

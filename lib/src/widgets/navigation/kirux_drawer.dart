@@ -14,7 +14,6 @@ import '../../screens/profile/bookmarks_screen.dart';
 import '../../screens/settings/settings_screen.dart';
 import '../../screens/shop/emerald_shop_screen.dart';
 import '../../screens/suggestions/suggestions_screen.dart';
-import '../../screens/system/help_center_screen.dart';
 import '../../screens/system/legal_screen.dart';
 import '../../screens/chat/krix_chat_screen.dart';
 import '../../services/auth/auth_service.dart';
@@ -262,8 +261,8 @@ class KiruxDrawer extends StatelessWidget {
                           label: 'Verificaciones',
                           onTap: () async {
                             Navigator.pop(context);
-                            final opened =
-                                await UrlHelper.openUrl('https://kirux.eu/login');
+                            final opened = await UrlHelper.openUrl(
+                                'https://www.kirux.eu/login');
                             if (!opened && context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
@@ -386,14 +385,19 @@ class KiruxDrawer extends StatelessWidget {
                         _DrawerItem(
                           icon: Icons.help_outline_rounded,
                           label: 'Centro de ayuda y Soporte',
-                          onTap: () {
+                          onTap: () async {
                             Navigator.pop(context);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const HelpCenterScreen(),
-                              ),
-                            );
+                            final opened = await UrlHelper.openUrl(
+                                'https://www.kirux.eu/help');
+                            if (!opened && context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'No se pudo abrir el Centro de ayuda.',
+                                  ),
+                                ),
+                              );
+                            }
                           },
                         ),
                       ],
