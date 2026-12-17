@@ -822,14 +822,8 @@ class _HomeScreenState extends State<HomeScreen>
                 ElevatedButton(
                   onPressed: () async {
                     final text = _repostController.text.trim();
-                    final opinion =
-                        text.isNotEmpty ? '\n\n[Repost opinion]: $text' : '';
-                    final targetAuthor =
-                        post.repostInfo?.originalAuthor ?? post.username;
-                    final targetContent =
-                        post.repostInfo?.originalContent ?? post.cleanContent;
                     final finalContent =
-                        'RT @$targetAuthor: $targetContent$opinion';
+                        text.isNotEmpty ? '[Repost opinion]: $text' : '';
                     Navigator.pop(ctx);
                     _repostController.clear();
                     try {

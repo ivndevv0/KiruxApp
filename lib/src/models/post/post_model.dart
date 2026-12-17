@@ -7,12 +7,16 @@ class RepostInfo {
   final String? originalAuthor;
   final String originalContent;
   final String? commentary;
+  final bool isPoll;
+  final String? pollQuestion;
 
   const RepostInfo({
     this.originalPostId,
     this.originalAuthor,
     required this.originalContent,
     this.commentary,
+    this.isPoll = false,
+    this.pollQuestion,
   });
 }
 
@@ -71,6 +75,11 @@ class PostModel {
         .replaceAll(RegExp(r'\[IMAGES:.*?\]'), '')
         .replaceAll(RegExp(r'\[PINNED\]'), '')
         .replaceAll(RegExp(r'\[GRADIENT:[a-zA-Z0-9_-]+\]'), '')
+        .replaceAll(RegExp(r'\[IS_POLL\]', caseSensitive: false), '')
+        .replaceAll(
+            RegExp(r'^RT\s+@[a-zA-Z0-9_.-]+:\s*',
+                caseSensitive: false, multiLine: true),
+            '')
         .replaceAll('[ANONYMOUS]', '')
         .replaceAll('[UPDATE]', '');
 
@@ -101,6 +110,19 @@ class PostModel {
         raw.startsWith('RT @');
     if (!hasRepostTag) return null;
 
+    final bool hasPoll = raw.contains('[IS_POLL]') || raw.contains('[POLL:');
+    String? pollQuestion;
+    final pollTag = extractTagWithBrackets(raw, '[POLL:');
+    if (pollTag != null && pollTag.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(pollTag);
+        if (decoded is Map && decoded['question'] != null) {
+          final q = decoded['question'].toString().trim();
+          if (q.isNotEmpty) pollQuestion = q;
+        }
+      } catch (_) {}
+    }
+
     String? originalPostId;
     final repostMatch =
         RegExp(r'\[REPOST:([a-zA-Z0-9_-]+)\]', caseSensitive: false)
@@ -109,9 +131,10 @@ class PostModel {
       originalPostId = repostMatch.group(1);
     }
 
-    String rest = raw
+    String rest = stripBalancedTag(raw, '[POLL:')
         .replaceAll(
             RegExp(r'\[REPOST:[a-zA-Z0-9_-]+\]\s*', caseSensitive: false), '')
+        .replaceAll(RegExp(r'\[IS_POLL\]\s*', caseSensitive: false), '')
         .trim();
 
     String? commentary;
@@ -123,25 +146,27 @@ class PostModel {
       rest = rest.substring(0, opinionMatch.start).trim();
     }
 
-    String? originalAuthor;
     String originalContent = rest;
-
     final rtMatch =
-        RegExp(r'^RT\s*@([a-zA-Z0-9_\.]+):\s*([\s\S]*)', caseSensitive: false)
+        RegExp(r'^RT\s*@([a-zA-Z0-9_\.-]+):\s*([\s\S]*)', caseSensitive: false)
             .firstMatch(rest);
     if (rtMatch != null) {
-      originalAuthor = rtMatch.group(1);
       originalContent = rtMatch.group(2)?.trim() ?? '';
     }
 
     originalContent = formatCleanContent(originalContent);
+    if (hasPoll && originalContent.isEmpty && pollQuestion != null) {
+      originalContent = pollQuestion;
+    }
 
     return RepostInfo(
       originalPostId: originalPostId,
-      originalAuthor: originalAuthor,
+      originalAuthor: null,
       originalContent: originalContent,
       commentary:
           commentary != null && commentary.isNotEmpty ? commentary : null,
+      isPoll: hasPoll,
+      pollQuestion: pollQuestion,
     );
   }
 

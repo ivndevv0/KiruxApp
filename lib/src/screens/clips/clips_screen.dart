@@ -566,9 +566,8 @@ class _ClipPageState extends State<_ClipPage> {
       );
       if (result == null || !mounted) return;
       try {
-        final repostBody = result.isNotEmpty
-            ? '[REPOST:${clip.id}] RT @${clip.username}:\n$title\n\n[Repost opinion]: $result'
-            : '[REPOST:${clip.id}] RT @${clip.username}:\n$title';
+        final repostBody =
+            result.isNotEmpty ? '[Repost opinion]: $result' : '';
         await ApiService.repostPost(clip.id, repostBody);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(

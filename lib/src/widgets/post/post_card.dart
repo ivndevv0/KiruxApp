@@ -492,16 +492,8 @@ class _PostCardState extends State<PostCard>
                 ElevatedButton(
                   onPressed: () async {
                     final text = textController.text.trim();
-                    final opinion =
-                        text.isNotEmpty ? '\n\n[Repost opinion]: $text' : '';
-                    final targetAuthor =
-                        _currentPost.repostInfo?.originalAuthor ??
-                            _currentPost.username;
-                    final targetContent =
-                        _currentPost.repostInfo?.originalContent ??
-                            _currentPost.cleanContent;
                     final finalContent =
-                        'RT @$targetAuthor: $targetContent$opinion';
+                        text.isNotEmpty ? '[Repost opinion]: $text' : '';
                     Navigator.pop(ctx);
                     try {
                       await ApiService.repostPost(
@@ -774,7 +766,9 @@ class _PostCardState extends State<PostCard>
     final imageMediaList =
         mediaList.where((u) => !UrlHelper.isVideoUrl(u)).toList();
     final detectedUrl = _extractFirstUrl(post.content);
-    final poll = post.pollData ?? _extractPoll(post.content);
+    final poll = post.repostInfo != null
+        ? null
+        : (post.pollData ?? _extractPoll(post.content));
 
     return VisibilityDetector(
       key: Key('post-view-${post.id}'),
@@ -1635,15 +1629,19 @@ class _PostCardState extends State<PostCard>
                         color: colors.primary.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: AdaptiveIcon(Icons.repeat_rounded,
-                          size: 14, color: colors.primary),
+                      child: AdaptiveIcon(
+                          repostInfo.isPoll
+                              ? Icons.poll_rounded
+                              : Icons.repeat_rounded,
+                          size: 14,
+                          color: colors.primary),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        repostInfo.originalAuthor != null
-                            ? 'Publicación original de @${repostInfo.originalAuthor}'
-                            : 'Publicación original',
+                        repostInfo.isPoll
+                            ? 'Encuesta'
+                            : 'Publicación reposteada',
                         style: TextStyle(
                           color: colors.primary,
                           fontWeight: FontWeight.w800,

@@ -46,6 +46,8 @@ class _CommentsSheetState extends State<CommentsSheet> {
   bool _showStickers = false;
   String? _replyingTo;
   String? _replyingToUsername;
+  final Set<String> _expandedCommentIds = <String>{};
+  final Map<String, String> _parentById = <String, String>{};
 
   Timer? _mentionDebounce;
   List<UserModel> _mentionSuggestions = [];
@@ -141,6 +143,37 @@ class _CommentsSheetState extends State<CommentsSheet> {
     return list;
   }
 
+  void _rebuildParentIndex() {
+    _parentById.clear();
+    void index(CommentModel node) {
+      final children = node.replies;
+      if (children == null) return;
+      for (final ch in children) {
+        _parentById[ch.id] = node.id;
+        index(ch);
+      }
+    }
+
+    for (final root in _comments) {
+      index(root);
+    }
+  }
+
+  void _expandWithAncestors(String? commentId) {
+    String? cur = commentId;
+    int guard = 0;
+    while (cur != null && cur.isNotEmpty && guard < 20) {
+      _expandedCommentIds.add(cur);
+      cur = _parentById[cur];
+      guard++;
+    }
+  }
+
+  int _totalCommentCount() {
+    return _comments.fold<int>(
+        0, (sum, c) => sum + 1 + _getAllReplies(c).length);
+  }
+
   Future<void> _load({bool showSpinner = true, bool loadMore = false}) async {
     if (_isLoadingMoreComments || (loadMore && !_hasMoreComments)) return;
     if (loadMore) {
@@ -177,6 +210,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
           _commentsBeforeId = page.beforeId;
           _commentsOffset = page.nextOffset ?? _commentsOffset;
           _hasMoreComments = page.hasMore && page.comments.isNotEmpty;
+          _rebuildParentIndex();
         });
         if (!_hasMoreComments) {
           final total = _comments.fold<int>(
@@ -214,12 +248,13 @@ class _CommentsSheetState extends State<CommentsSheet> {
       return;
     }
     HapticFeedback.lightImpact();
+    final repliedParentId = _replyingTo;
     setState(() => _isSending = true);
     try {
       await ApiService.addComment(
         widget.postId,
         text,
-        parentId: _replyingTo,
+        parentId: repliedParentId,
         stickerUrl: stickerUrl,
         replyToUsername: _replyingToUsername,
       );
@@ -228,6 +263,9 @@ class _CommentsSheetState extends State<CommentsSheet> {
       _replyingToUsername = null;
       _showStickers = false;
       _focusNode.unfocus();
+      if (repliedParentId != null) {
+        _expandWithAncestors(repliedParentId);
+      }
       await _load(showSpinner: false);
     } catch (e) {
       if (mounted) {
@@ -318,32 +356,117 @@ class _CommentsSheetState extends State<CommentsSheet> {
   }
 
   void _startReply(CommentModel targetComment, {CommentModel? rootComment}) {
-    final targetId = targetComment.id;
     setState(() {
-      _replyingTo = targetId;
+      _replyingTo = targetComment.id;
       _replyingToUsername = targetComment.username;
     });
-
-    final mention = '@${targetComment.username} ';
-    if (!_controller.text.contains(mention)) {
-      _controller.text = '$mention${_controller.text}';
-    }
-    _controller.selection = TextSelection.fromPosition(
-      TextPosition(offset: _controller.text.length),
-    );
     _focusNode.requestFocus();
   }
 
   void _cancelReply() {
     setState(() {
-      final oldPrefix =
-          _replyingToUsername != null ? '@$_replyingToUsername ' : null;
       _replyingTo = null;
       _replyingToUsername = null;
-      if (oldPrefix != null && _controller.text.startsWith(oldPrefix)) {
-        _controller.text = _controller.text.substring(oldPrefix.length);
-      }
     });
+  }
+
+  Widget _buildCommentThreadNode(
+    CommentModel node,
+    int depth,
+    AppColors colors,
+  ) {
+    final directReplies = node.replies ?? const <CommentModel>[];
+    final totalDescendants = _getAllReplies(node).length;
+    final isExpanded = _expandedCommentIds.contains(node.id);
+    final double leftIndent = depth < 3 ? 28.0 : 12.0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _CommentTile(
+          comment: node,
+          isReply: depth > 0,
+          postAuthorId: widget.postAuthorId,
+          currentUser: widget.currentUser,
+          onReply: () => _startReply(node),
+          onLike: () => _toggleCommentLike(node.id),
+          onDelete: () => _deleteComment(node),
+        ),
+        if (directReplies.isNotEmpty) ...[
+          Padding(
+            padding: EdgeInsets.only(left: depth > 0 ? 34 : 44, bottom: 6),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () {
+                setState(() {
+                  if (isExpanded) {
+                    _expandedCommentIds.remove(node.id);
+                  } else {
+                    _expandedCommentIds.add(node.id);
+                  }
+                });
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: colors.primary.withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isExpanded
+                          ? Icons.keyboard_arrow_down_rounded
+                          : Icons.chevron_right_rounded,
+                      size: 16,
+                      color: colors.primary,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      isExpanded
+                          ? 'Ocultar respuestas'
+                          : '$totalDescendants ${totalDescendants == 1 ? 'respuesta' : 'respuestas'}',
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (isExpanded)
+            Container(
+              margin: EdgeInsets.only(left: leftIndent, bottom: 6),
+              padding: const EdgeInsets.only(left: 10),
+              decoration: BoxDecoration(
+                border: Border(
+                  left: BorderSide(
+                    color: colors.border.withValues(alpha: 0.7),
+                    width: 1.5,
+                  ),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: directReplies
+                    .map((child) => Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: _buildCommentThreadNode(
+                              child, depth + 1, colors),
+                        ))
+                    .toList(),
+              ),
+            ),
+        ],
+      ],
+    );
   }
 
   Future<void> _toggleCommentLike(String commentId) async {
@@ -384,7 +507,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Comentarios (${_comments.length})',
+                      'Comentarios (${_totalCommentCount()})',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
@@ -476,47 +599,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                   );
                                 }
                                 final c = _comments[i];
-                                final replies = _getAllReplies(c);
-                                return Column(
-                                  children: [
-                                    _CommentTile(
-                                      comment: c,
-                                      postAuthorId: widget.postAuthorId,
-                                      currentUser: widget.currentUser,
-                                      onReply: () => _startReply(c),
-                                      onLike: () => _toggleCommentLike(c.id),
-                                      onDelete: () => _deleteComment(c),
-                                    ),
-                                    if (replies.isNotEmpty)
-                                      Padding(
-                                        padding:
-                                            const EdgeInsets.only(left: 44),
-                                        child: Column(
-                                          children: replies.map((reply) {
-                                            return Padding(
-                                              padding:
-                                                  const EdgeInsets.only(top: 4),
-                                              child: _CommentTile(
-                                                comment: reply,
-                                                isReply: true,
-                                                postAuthorId:
-                                                    widget.postAuthorId,
-                                                currentUser: widget.currentUser,
-                                                onReply: () => _startReply(
-                                                    reply,
-                                                    rootComment: c),
-                                                onLike: () =>
-                                                    _toggleCommentLike(
-                                                        reply.id),
-                                                onDelete: () =>
-                                                    _deleteComment(reply),
-                                              ),
-                                            );
-                                          }).toList(),
-                                        ),
-                                      ),
-                                  ],
-                                );
+                                return _buildCommentThreadNode(c, 0, colors);
                               },
                             ),
                           ),
@@ -533,7 +616,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Respondiendo a @$_replyingToUsername',
+                          'Respondiendo a ${_replyingToUsername ?? ''}',
                           style: TextStyle(
                             color: colors.primary,
                             fontSize: 12,
@@ -805,18 +888,6 @@ class _CommentTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (isReply)
-            Container(
-              margin: const EdgeInsets.only(right: 6, top: 8),
-              width: 12,
-              height: 12,
-              decoration: BoxDecoration(
-                border: Border(
-                  left: BorderSide(color: colors.border, width: 1.5),
-                  bottom: BorderSide(color: colors.border, width: 1.5),
-                ),
-              ),
-            ),
           GestureDetector(
             onTap: isAnonymous
                 ? null
@@ -961,53 +1032,6 @@ class _CommentTile extends StatelessWidget {
                       ),
                     ],
                   ),
-                  () {
-                    String? replyTarget = comment.replyToUsername;
-                    if ((replyTarget == null || replyTarget.isEmpty) &&
-                        isReply) {
-                      final trimmed = comment.content.trim();
-                      if (trimmed.startsWith('@')) {
-                        final m = RegExp(r'^@([a-zA-Z0-9_\u00C0-\u017F]+)')
-                            .firstMatch(trimmed);
-                        if (m != null) replyTarget = m.group(1);
-                      }
-                    }
-                    if (isReply &&
-                        replyTarget != null &&
-                        replyTarget.isNotEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.only(top: 3),
-                        child: Row(
-                          children: [
-                            AdaptiveIcon(Icons.reply_rounded,
-                                size: 12,
-                                color: colors.primary.withValues(alpha: 0.8)),
-                            const SizedBox(width: 3),
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ProfileScreen(
-                                        initialUsername: replyTarget!),
-                                  ),
-                                );
-                              },
-                              child: Text(
-                                'en respuesta a @$replyTarget',
-                                style: TextStyle(
-                                  color: colors.primary.withValues(alpha: 0.9),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                    return const SizedBox.shrink();
-                  }(),
                   if (comment.content.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     _buildCommentContent(comment.content, colors, context),

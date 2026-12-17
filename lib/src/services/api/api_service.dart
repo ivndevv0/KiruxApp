@@ -735,9 +735,10 @@ class ApiService {
     String? beforeId,
   }) async {
     final uid = await _getUid();
+    final effectiveLimit = limit < 200 ? 200 : limit;
     final uri = Uri.parse('$_base/api/posts/$postId/comments').replace(
       queryParameters: {
-        'limit': limit.toString(),
+        'limit': effectiveLimit.toString(),
         if (offset > 0) 'offset': offset.toString(),
         if (uid != null && uid.isNotEmpty) 'viewerId': uid,
         if (before != null && before.isNotEmpty) 'before': before,
@@ -758,7 +759,9 @@ class ApiService {
     final List comments = decoded is List
         ? decoded
         : (decoded is Map ? (decoded['comments'] as List? ?? []) : []);
-    final parsedComments = comments.map((j) {
+    final List<Map<String, dynamic>> rawMaps = [];
+    final Map<String, Map<String, dynamic>> byId = {};
+    for (final j in comments) {
       final m = Map<String, dynamic>.from(j as Map);
       if (m['profiles'] is Map) {
         final prof = Map<String, dynamic>.from(m['profiles'] as Map);
@@ -767,20 +770,33 @@ class ApiService {
       }
       m['likeCount'] ??= 0;
       m['userHasLiked'] ??= false;
-      m['replies'] ??= [];
-      return CommentModel.fromJson(m);
-    }).toList();
+      m['replies'] = <Map<String, dynamic>>[];
+      rawMaps.add(m);
+      final id = m['id']?.toString() ?? '';
+      if (id.isNotEmpty) byId[id] = m;
+    }
+    final List<Map<String, dynamic>> rootMaps = [];
+    for (final m in rawMaps) {
+      final id = m['id']?.toString() ?? '';
+      final pid = m['parent_id']?.toString();
+      if (pid != null && pid.isNotEmpty && pid != id && byId.containsKey(pid)) {
+        (byId[pid]!['replies'] as List<Map<String, dynamic>>).add(m);
+      } else {
+        rootMaps.add(m);
+      }
+    }
+    final parsedComments = rootMaps.map((m) => CommentModel.fromJson(m)).toList();
     final response = decoded is Map ? decoded : const <String, dynamic>{};
     return CommentPage(
       comments: parsedComments,
       hasMore: response.containsKey('hasMore')
           ? response['hasMore'] == true
-          : parsedComments.length >= limit,
+          : rawMaps.length >= effectiveLimit,
       before: response['nextBefore']?.toString(),
       beforeId: response['nextBeforeId']?.toString(),
       nextOffset:
-          !response.containsKey('hasMore') && parsedComments.length >= limit
-              ? offset + parsedComments.length
+          !response.containsKey('hasMore') && rawMaps.length >= effectiveLimit
+              ? offset + rawMaps.length
               : null,
     );
   }
