@@ -94,7 +94,11 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
     _scrollDown();
 
     try {
-      final reply = await KrixService.chat(t);
+      final history = _msgs.take(_msgs.length - 1)
+          .where((m) => !m.isError)
+          .map((m) => {'role': m.isUser ? 'user' : 'assistant', 'content': m.text})
+          .toList();
+      final reply = await KrixService.chat(t, history: history);
       if (!mounted) return;
       final cleanReply = reply.trim().isEmpty
           ? 'No recibí una respuesta en este momento. Intenta de nuevo.'

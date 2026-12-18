@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../config/app_config.dart';
+import 'api_client.dart';
 
 class KrixService {
   static Future<String> chat(
     String text, {
     String? context,
+    List<Map<String, String>> history = const [],
   }) async {
     final cleanText = text.trim();
     if (cleanText.isEmpty) {
@@ -18,11 +20,12 @@ class KrixService {
         ? '$cleanText\n\nContexto:\n$cleanContext'
         : cleanText;
 
+    final headers = await ApiClient.authHeaders();
     final resp = await http
         .post(
           uri,
-          headers: const {'Content-Type': 'application/json'},
-          body: jsonEncode({'text': fullText}),
+          headers: {...headers, 'Content-Type': 'application/json'},
+          body: jsonEncode({'text': fullText, 'history': history}),
         )
         .timeout(const Duration(seconds: 120));
 
