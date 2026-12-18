@@ -161,7 +161,7 @@ class PostModel {
 
     return RepostInfo(
       originalPostId: originalPostId,
-      originalAuthor: null,
+      originalAuthor: rtMatch?.group(1),
       originalContent: originalContent,
       commentary:
           commentary != null && commentary.isNotEmpty ? commentary : null,

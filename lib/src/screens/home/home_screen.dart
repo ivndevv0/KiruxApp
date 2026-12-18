@@ -749,7 +749,7 @@ class _HomeScreenState extends State<HomeScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('No se puede repostear contenido anónimo'),
+            content: Text('No se puede responder a contenido anónimo'),
             behavior: SnackBarBehavior.floating,
             backgroundColor: AppTheme.errorColor,
           ),
@@ -792,7 +792,7 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Repostear',
+                  'Responder',
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 18,
@@ -865,7 +865,7 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   child: const Text(
-                    'Repostear',
+                    'Responder',
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),

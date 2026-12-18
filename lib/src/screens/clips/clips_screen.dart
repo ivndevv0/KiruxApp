@@ -535,7 +535,7 @@ class _ClipPageState extends State<_ClipPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Repostear clip',
+                'Responder al clip',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 17,
@@ -578,7 +578,7 @@ class _ClipPageState extends State<_ClipPage> {
                   ),
                 ),
                 child: const Text(
-                  'Repostear',
+                  'Responder',
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
@@ -594,7 +594,7 @@ class _ClipPageState extends State<_ClipPage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Clip reposteado'),
+              content: Text('Respuesta publicada'),
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -602,7 +602,7 @@ class _ClipPageState extends State<_ClipPage> {
       } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No se pudo repostear el clip.')),
+            const SnackBar(content: Text('No se pudo publicar la respuesta.')),
           );
         }
       }
@@ -619,9 +619,9 @@ class _ClipPageState extends State<_ClipPage> {
       options: [
         const KiruxSheetOption<String>(
           value: 'repost',
-          label: 'Repostear clip',
+          label: 'Responder al clip',
           subtitle: 'Compártelo en tu perfil o añade tu opinión',
-          icon: Icons.repeat_rounded,
+          icon: Icons.reply_rounded,
         ),
         const KiruxSheetOption<String>(
           value: 'send',
@@ -1089,11 +1089,11 @@ class _ClipPageState extends State<_ClipPage> {
               IconButton(
                 onPressed: _repostClip,
                 icon: const AdaptiveIcon(
-                  Icons.repeat_rounded,
+                  Icons.reply_rounded,
                   color: Colors.white,
                   size: 30,
                 ),
-                tooltip: 'Repostear clip',
+                tooltip: 'Responder al clip',
               ),
               const SizedBox(height: 14),
               IconButton(

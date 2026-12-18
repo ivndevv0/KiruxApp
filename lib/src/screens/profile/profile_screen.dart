@@ -2415,8 +2415,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       const SizedBox(width: 8),
                                       _profileFilterChip(
                                         'respuestas',
-                                        'Reposts',
-                                        Icons.repeat_rounded,
+                                        'Respuestas',
+                                        Icons.reply_rounded,
                                         colors,
                                       ),
                                       const SizedBox(width: 8),

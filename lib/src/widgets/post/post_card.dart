@@ -1,3 +1,4 @@
+import 'quoted_response_card.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -829,14 +830,14 @@ class _PostCardState extends State<PostCard>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.08),
+                        color: Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          AdaptiveIcon(Icons.repeat_rounded,
-                              size: 14, color: colors.primary),
+                          AdaptiveIcon(Icons.reply_rounded,
+                              size: 14, color: colors.subtext),
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
@@ -921,7 +922,8 @@ class _PostCardState extends State<PostCard>
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => ProfileScreen(userId: post.userId),
+                              builder: (_) =>
+                                  ProfileScreen(userId: post.userId),
                             ),
                           ),
                         ),
@@ -1226,7 +1228,8 @@ class _PostCardState extends State<PostCard>
                           poll: poll,
                           centerOptions: post.isAnonymous,
                         ),
-                      if (imageMediaList.length > 1) ...[
+                      if (post.repostInfo == null &&
+                          imageMediaList.length > 1) ...[
                         const SizedBox(height: 6),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1327,7 +1330,8 @@ class _PostCardState extends State<PostCard>
                             ],
                           ),
                         ),
-                      ] else if (imageMediaList.length == 1) ...[
+                      ] else if (post.repostInfo == null &&
+                          imageMediaList.length == 1) ...[
                         const SizedBox(height: 6),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -1437,8 +1441,8 @@ class _PostCardState extends State<PostCard>
                             onTap: () => _openComments(context),
                           ),
                           _ActionBtn(
-                            icon: Icons.repeat_rounded,
-                            activeIcon: Icons.repeat_rounded,
+                            icon: Icons.reply_rounded,
+                            activeIcon: Icons.reply_rounded,
                             color: subColor,
                             activeColor: colors.primary,
                             label: '',
@@ -1589,90 +1593,74 @@ class _PostCardState extends State<PostCard>
     Color textColor,
     Color subtextColor,
   ) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: colors.inputBg.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: colors.primary.withValues(alpha: 0.35),
-          width: 1.2,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(18),
-          onTap: repostInfo.originalPostId == null
-              ? null
-              : () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => PostThreadScreen(
-                        postId: repostInfo.originalPostId!,
-                        currentUser: widget.currentUser,
+    final images = _currentPost.imageUrls.isNotEmpty
+        ? _currentPost.imageUrls.where((u) => !UrlHelper.isVideoUrl(u)).toList()
+        : <String>[
+            if (_currentPost.imageUrl != null &&
+                !UrlHelper.isVideoUrl(_currentPost.imageUrl!))
+              _currentPost.imageUrl!
+          ];
+    return QuotedResponseCard(
+      colors: colors,
+      author: repostInfo.originalAuthor,
+      content: repostInfo.originalContent,
+      isPoll: repostInfo.isPoll,
+      onOpen: repostInfo.originalPostId == null
+          ? null
+          : () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => PostThreadScreen(
+                      postId: repostInfo.originalPostId!,
+                      currentUser: widget.currentUser))),
+      media: images.isEmpty
+          ? null
+          : SizedBox(
+              height: 220,
+              child: Stack(alignment: Alignment.bottomRight, children: [
+                PageView.builder(
+                  itemCount: images.length,
+                  onPageChanged: (i) =>
+                      setState(() => _currentCarouselIndex = i),
+                  itemBuilder: (_, i) => Semantics(
+                    label:
+                        'Imagen ${i + 1} de ${images.length} de la publicación original',
+                    button: true,
+                    child: GestureDetector(
+                      onTap: () => _showImageViewer(context, images[i]),
+                      child: CachedNetworkImage(
+                        imageUrl: UrlHelper.thumbnailUrl(images[i],
+                            width: _feedImageDecodeWidth(context)),
+                        width: double.infinity,
+                        height: 220,
+                        fit: BoxFit.contain,
+                        memCacheWidth: _feedImageDecodeWidth(context),
+                        placeholder: (_, __) => Center(
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: colors.primary)),
+                        errorWidget: (_, __, ___) => Center(
+                            child: Text('No se pudo cargar la imagen',
+                                style: TextStyle(color: colors.subtext))),
                       ),
                     ),
                   ),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.15),
-                        shape: BoxShape.circle,
-                      ),
-                      child: AdaptiveIcon(
-                          repostInfo.isPoll
-                              ? Icons.poll_rounded
-                              : Icons.repeat_rounded,
-                          size: 14,
-                          color: colors.primary),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        repostInfo.isPoll
-                            ? 'Encuesta'
-                            : 'Publicación reposteada',
-                        style: TextStyle(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (repostInfo.originalPostId != null)
-                      AdaptiveIcon(Icons.open_in_new_rounded,
-                          size: 15, color: subtextColor),
-                  ],
                 ),
-                if (repostInfo.originalContent.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    repostInfo.originalContent,
-                    style: TextStyle(
-                      color: textColor.withValues(alpha: 0.95),
-                      fontSize: 13.5,
-                      height: 1.35,
-                      fontWeight: FontWeight.w400,
-                    ),
-                    maxLines: 6,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ],
+                if (images.length > 1)
+                  Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: DecoratedBox(
+                          decoration: BoxDecoration(
+                              color: Colors.black87,
+                              borderRadius: BorderRadius.circular(8)),
+                          child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              child: Text(
+                                  '${_currentCarouselIndex + 1}/${images.length}',
+                                  style: const TextStyle(
+                                      color: Colors.white, fontSize: 12))))),
+              ]),
             ),
-          ),
-        ),
-      ),
     );
   }
 
