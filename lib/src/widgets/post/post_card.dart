@@ -913,22 +913,20 @@ class _PostCardState extends State<PostCard>
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      UserAvatar(
-                        radius: 20,
-                        imageUrl: post.avatarUrl,
-                        username: post.username,
-                        isAnonymous: post.isAnonymous,
-                        onTap: post.isAnonymous
-                            ? null
-                            : () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        ProfileScreen(userId: post.userId),
-                                  ),
-                                ),
-                      ),
-                      const SizedBox(width: 10),
+                      if (!post.isAnonymous) ...[
+                        UserAvatar(
+                          radius: 20,
+                          imageUrl: post.avatarUrl,
+                          username: post.username,
+                          onTap: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ProfileScreen(userId: post.userId),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1226,6 +1224,7 @@ class _PostCardState extends State<PostCard>
                         PostPollWidget(
                           postId: post.id,
                           poll: poll,
+                          centerOptions: post.isAnonymous,
                         ),
                       if (imageMediaList.length > 1) ...[
                         const SizedBox(height: 6),

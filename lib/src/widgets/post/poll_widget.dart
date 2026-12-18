@@ -7,11 +7,13 @@ import '../../theme/app_theme.dart';
 class PostPollWidget extends StatefulWidget {
   final PollModel poll;
   final String postId;
+  final bool centerOptions;
 
   const PostPollWidget({
     super.key,
     required this.poll,
     required this.postId,
+    this.centerOptions = false,
   });
 
   @override
@@ -68,6 +70,10 @@ class _PostPollWidgetState extends State<PostPollWidget> {
     final colors = AppColors.of(context);
     final hasVoted = _poll.hasVoted;
     final total = _poll.totalVotes;
+    // Keep the label on the same axis before and after the vote.
+    final sideWidth = widget.centerOptions && hasVoted
+        ? (MediaQuery.textScalerOf(context).scale(12) * 3.75).clamp(44.0, 68.0)
+        : null;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -114,6 +120,9 @@ class _PostPollWidgetState extends State<PostPollWidget> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(11),
                   child: Stack(
+                    alignment: widget.centerOptions
+                        ? Alignment.centerLeft
+                        : Alignment.topLeft,
                     children: [
                       if (hasVoted)
                         FractionallySizedBox(
@@ -130,15 +139,27 @@ class _PostPollWidgetState extends State<PostPollWidget> {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Row(
                           children: [
-                            if (isSelected)
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: AdaptiveIcon(Icons.check_circle_rounded,
-                                    size: 16, color: colors.primary),
+                            if (isSelected || sideWidth != null)
+                              SizedBox(
+                                width: sideWidth ?? 24,
+                                child: isSelected
+                                    ? Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: AdaptiveIcon(
+                                          Icons.check_circle_rounded,
+                                          size: 16,
+                                          color: colors.primary,
+                                        ),
+                                      )
+                                    : null,
                               ),
                             Expanded(
                               child: Text(
                                 opt.text,
+                                textAlign: widget.centerOptions
+                                    ? TextAlign.center
+                                    : TextAlign.start,
+                                maxLines: widget.centerOptions ? 1 : null,
                                 style: TextStyle(
                                   color: isSelected ? colors.primary : colors.text,
                                   fontWeight: isSelected
@@ -150,12 +171,21 @@ class _PostPollWidgetState extends State<PostPollWidget> {
                               ),
                             ),
                             if (hasVoted)
-                              Text(
-                                '${pct.toStringAsFixed(0)}%',
-                                style: TextStyle(
-                                  color: isSelected ? colors.primary : colors.subtext,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 12,
+                              SizedBox(
+                                width: sideWidth,
+                                child: FittedBox(
+                                  alignment: Alignment.centerRight,
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '${pct.toStringAsFixed(0)}%',
+                                    style: TextStyle(
+                                      color: isSelected
+                                          ? colors.primary
+                                          : colors.subtext,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12,
+                                    ),
+                                  ),
                                 ),
                               ),
                           ],
