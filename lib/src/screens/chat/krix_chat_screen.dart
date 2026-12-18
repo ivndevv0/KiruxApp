@@ -1,3 +1,6 @@
+import 'dart:async';
+import '../../services/api/krix_conversation_store.dart';
+import '../../services/auth/auth_service.dart';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
@@ -23,6 +26,49 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
   final _focusNode = FocusNode();
   final List<_KrixMessage> _msgs = [];
   bool _loading = false;
+  late final Future<void> _conversationReady;
+  String? _conversationOwner;
+  Future<void> _conversationWrites = Future.value();
+
+  Future<void> _restoreConversation() async {
+    _conversationOwner = await AuthService.getCurrentUserId();
+    if (_conversationOwner == null || _conversationOwner!.isEmpty) return;
+    try {
+      final data = await KrixConversationStore.load(_conversationOwner!);
+      final messages = data
+          .whereType<Map>()
+          .where((m) => m['text'] is String && m['isUser'] is bool)
+          .map((m) => _KrixMessage(
+                text: m['text'] as String,
+                isUser: m['isUser'] as bool,
+                timestamp:
+                    DateTime.tryParse(m['timestamp']?.toString() ?? '') ??
+                        DateTime.now(),
+              ))
+          .toList();
+      if (!mounted) return;
+      setState(() => _msgs.addAll(messages));
+      _scrollDown();
+    } catch (_) {}
+  }
+
+  Future<void> _saveConversation() {
+    final owner = _conversationOwner;
+    if (owner == null || owner.isEmpty) return Future.value();
+    final messages = _msgs.where((m) => !m.isError).toList();
+    final snapshot = messages
+        .map((m) => <String, dynamic>{
+              'text': m.text,
+              'isUser': m.isUser,
+              'timestamp': m.timestamp.toIso8601String()
+            })
+        .toList();
+    return _conversationWrites =
+        _conversationWrites.catchError((_) {}).then((_) async {
+      await KrixConversationStore.save(owner, snapshot);
+    });
+  }
+
   bool _hasText = false;
   int? _copiedIndex;
 
@@ -52,6 +98,7 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
   @override
   void initState() {
     super.initState();
+    _conversationReady = _restoreConversation();
     _ctrl.addListener(_onInputChanged);
     final initial = widget.initialPrompt?.trim();
     if (initial != null && initial.isNotEmpty) {
@@ -78,6 +125,9 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
   }
 
   Future<void> _send(String text) async {
+    await _conversationReady;
+    if (!mounted || _conversationOwner != await AuthService.getCurrentUserId())
+      return;
     final t = text.trim();
     if (t.isEmpty || _loading) return;
     HapticFeedback.lightImpact();
@@ -90,13 +140,16 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
       ));
       _loading = true;
     });
+    unawaited(_saveConversation());
     _ctrl.clear();
     _scrollDown();
 
     try {
-      final history = _msgs.take(_msgs.length - 1)
+      final history = _msgs
+          .take(_msgs.length - 1)
           .where((m) => !m.isError)
-          .map((m) => {'role': m.isUser ? 'user' : 'assistant', 'content': m.text})
+          .map((m) =>
+              {'role': m.isUser ? 'user' : 'assistant', 'content': m.text})
           .toList();
       final reply = await KrixService.chat(t, history: history);
       if (!mounted) return;
@@ -127,16 +180,20 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
         _loading = false;
       });
     }
+    unawaited(_saveConversation());
     _scrollDown();
   }
 
-  void _clearConversation() {
+  void _clearConversation() async {
+    await _conversationReady;
+    if (!mounted) return;
     if (_msgs.isEmpty || _loading) return;
     HapticFeedback.selectionClick();
     setState(() {
       _msgs.clear();
       _copiedIndex = null;
     });
+    unawaited(_saveConversation());
   }
 
   void _copyMessage(int index, String text) {

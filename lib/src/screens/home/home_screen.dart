@@ -87,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen>
     _modeTabCtrl.addListener(() async {
       if (!_modeTabCtrl.indexIsChanging) {
         final newMode = _modeTabCtrl.index == 0 ? 'publico' : 'anonimos';
+        if (newMode == _currentMode) return;
         setState(() => _currentMode = newMode);
         final cached = await ApiService.getCachedFeed(
           mode: newMode,
@@ -376,7 +377,9 @@ class _HomeScreenState extends State<HomeScreen>
         userId,
         filter: requestFilter,
         mode: requestMode,
-        seen: requestFilter == 'algoritmo' && _seenFeedPostIds.isNotEmpty
+        seen: requestMode == 'publico' &&
+                requestFilter == 'algoritmo' &&
+                _seenFeedPostIds.isNotEmpty
             ? _seenFeedPostIds.join(',')
             : null,
         limit: 12,
@@ -493,14 +496,17 @@ class _HomeScreenState extends State<HomeScreen>
       }
 
       await _loadSeenFeedPosts(userId ?? '');
-      final cursorPagination = requestFilter == 'recientes' ||
+      final cursorPagination = requestMode == 'anonimos' ||
+          requestFilter == 'recientes' ||
           requestFilter == 'siguiendo' ||
           requestFilter == 'populares';
       final newPosts = await ApiService.getFeed(
         userId ?? '',
         filter: requestFilter,
         mode: requestMode,
-        seen: requestFilter == 'algoritmo' && _seenFeedPostIds.isNotEmpty
+        seen: requestMode == 'publico' &&
+                requestFilter == 'algoritmo' &&
+                _seenFeedPostIds.isNotEmpty
             ? _seenFeedPostIds.join(',')
             : null,
         before: !refresh && cursorPagination ? _feedBefore : null,
@@ -1326,7 +1332,7 @@ class _HomeScreenState extends State<HomeScreen>
                               isSelected: _currentMode == 'anonimos',
                               onTap: () => _selectFeedPill(
                                 mode: 'anonimos',
-                                filter: _currentFilter,
+                                filter: 'recientes',
                               ),
                             ),
                             _buildFeedPill(
