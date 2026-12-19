@@ -708,81 +708,66 @@ class _BadgeGridTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = equipped
-        ? colors.primary.withValues(alpha: customizeMode ? 0.95 : 0.6)
-        : (locked && badge.eligible
-            ? badge.rarityColor.withValues(alpha: 0.7)
-            : colors.border.withValues(alpha: 0.45));
-
     return Semantics(
       button: true,
       label:
           '${badge.name}, ${locked ? 'bloqueada' : (equipped ? 'equipada' : 'conseguida')}',
       child: Material(
-        color: colors.cardElevated,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(16),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: borderColor,
-                width: equipped && customizeMode ? 2.0 : 1.0,
+          child: Stack(
+            children: [
+              Center(
+                child: Opacity(
+                  opacity: locked ? 0.6 : 1.0,
+                  child: BadgeIcon(
+                    badgeId: badge.id,
+                    badgeName: badge.name,
+                    iconUrl: badge.iconUrl,
+                    iconText: badge.iconEmoji,
+                    iconData: badge.icon,
+                    accentColor: badge.rarityColor,
+                    size: 52,
+                    showTooltip: false,
+                    simple: true,
+                  ),
+                ),
               ),
-            ),
-            child: Stack(
-              children: [
-                Center(
-                  child: Opacity(
-                    opacity: locked ? 0.65 : 1.0,
-                    child: BadgeIcon(
-                      badgeId: badge.id,
-                      badgeName: badge.name,
-                      iconUrl: badge.iconUrl,
-                      iconText: badge.iconEmoji,
-                      iconData: badge.icon,
-                      accentColor: badge.rarityColor,
-                      size: 40,
-                      showTooltip: false,
-                      simple: true,
+              if (equipped)
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: colors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.check_rounded,
+                      size: 12,
+                      color: colors.onPrimary,
+                    ),
+                  ),
+                )
+              else if (locked && badge.eligible)
+                Positioned(
+                  top: 7,
+                  right: 7,
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: colors.primary,
+                      shape: BoxShape.circle,
                     ),
                   ),
                 ),
-                if (equipped)
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Container(
-                      width: 16,
-                      height: 16,
-                      decoration: BoxDecoration(
-                        color: colors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: 11,
-                        color: colors.onPrimary,
-                      ),
-                    ),
-                  )
-                else if (locked && badge.eligible)
-                  Positioned(
-                    top: 7,
-                    right: 7,
-                    child: Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: colors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
         ),
       ),
