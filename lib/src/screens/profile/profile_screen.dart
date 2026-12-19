@@ -1728,15 +1728,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   color: Color(0xFFFFC857),
                                 ),
                               for (final badge in visibleBadges)
-                                Tooltip(
-                                  message: badge.name,
-                                  child: BadgeIcon(
-                                    badgeId: badge.id,
-                                    badgeName: badge.name,
-                                    iconUrl: badge.iconUrl,
-                                    iconData: badge.icon,
-                                    accentColor: badge.rarityColor,
-                                    size: 16,
+                                GestureDetector(
+                                  onTap: () =>
+                                      _showProfileBadgeSheet(badge, colors),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(2),
+                                    child: BadgeIcon(
+                                      badgeId: badge.id,
+                                      badgeName: badge.name,
+                                      iconUrl: badge.iconUrl,
+                                      iconText: badge.iconEmoji,
+                                      iconData: badge.icon,
+                                      accentColor: badge.rarityColor,
+                                      size: 20,
+                                      showTooltip: false,
+                                    ),
                                   ),
                                 ),
                             ],
@@ -1814,10 +1821,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ],
                       ),
                     ),
-                  ],
-                  if (visibleBadges.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    _buildProfileBadges(visibleBadges, colors),
                   ],
                   const SizedBox(height: 18),
                   Row(
@@ -2059,37 +2062,141 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildProfileBadges(List<BadgeModel> badges, AppColors colors) {
-    if (badges.length > 1) {
-      return ExpansionTile(
-        key: ValueKey(
-            'equipped-badges-${badges.map((badge) => badge.id).join('-')}'),
-        tilePadding: const EdgeInsets.symmetric(horizontal: 12),
-        childrenPadding: const EdgeInsets.only(bottom: 8),
-        title: Text('Insignias equipadas (${badges.length})',
-            style: TextStyle(color: colors.text, fontWeight: FontWeight.w700)),
-        subtitle: Text(badges.map((badge) => badge.name).join(' · '),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: colors.subtext, fontSize: 12)),
-        iconColor: colors.primary,
-        collapsedIconColor: colors.subtext,
-        children: [
-          for (final badge in badges)
-            Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: _ProfileBadgeInfoCard(
-                    key: ValueKey('badge-${badge.id}'),
-                    badge: badge,
-                    colors: colors))
-        ],
-      );
-    }
-    final badge = badges.first;
-    return _ProfileBadgeInfoCard(
-      key: ValueKey('badge-${badge.id}'),
-      badge: badge,
-      colors: colors,
+  void _showProfileBadgeSheet(BadgeModel badge, AppColors colors) {
+    final awardedAt = badge.awardedAt ?? badge.claimedAt;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(24)),
+              border: Border(
+                top: BorderSide(color: colors.border.withValues(alpha: 0.7)),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 18),
+                  decoration: BoxDecoration(
+                    color: colors.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                Container(
+                  width: 78,
+                  height: 78,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.card,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: badge.rarityColor.withValues(alpha: 0.55),
+                      width: 1.8,
+                    ),
+                  ),
+                  child: BadgeIcon(
+                    badgeId: badge.id,
+                    badgeName: badge.name,
+                    iconUrl: badge.iconUrl,
+                    iconText: badge.iconEmoji,
+                    iconData: badge.icon,
+                    accentColor: badge.rarityColor,
+                    size: 46,
+                    simple: true,
+                    showTooltip: false,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  badge.name,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: colors.text,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: badge.rarityLabel,
+                        style: TextStyle(
+                          color: badge.rarityColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.7,
+                        ),
+                      ),
+                      TextSpan(
+                        text: ' \u00b7 Conseguida',
+                        style: TextStyle(
+                          color: colors.subtext,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (badge.description?.trim().isNotEmpty == true ||
+                    awardedAt != null) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: colors.card,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: colors.border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (badge.description?.trim().isNotEmpty == true)
+                          Text(
+                            badge.description!.trim(),
+                            style: TextStyle(
+                              color: colors.text.withValues(alpha: 0.9),
+                              fontSize: 13.5,
+                              height: 1.45,
+                            ),
+                          ),
+                        if (awardedAt != null) ...[
+                          if (badge.description?.trim().isNotEmpty == true)
+                            const SizedBox(height: 8),
+                          Text(
+                            'Obtenida el ${MaterialLocalizations.of(sheetContext).formatMediumDate(awardedAt.toLocal())}',
+                            style: TextStyle(
+                              color: colors.subtext,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
