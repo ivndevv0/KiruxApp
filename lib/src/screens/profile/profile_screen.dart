@@ -557,15 +557,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } else {
       displayed.removeWhere((post) => post.isRepost);
     }
-    if (_profileFilter == 'multimedia') {
-      displayed.removeWhere(
-        (post) =>
-            post.imageUrls.isEmpty &&
-            (post.imageUrl == null || post.imageUrl!.isEmpty) &&
-            (post.videoUrl == null || post.videoUrl!.isEmpty) &&
-            (post.stickerUrl == null || post.stickerUrl!.isEmpty),
-      );
-    }
     displayed.sort((a, b) {
       if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
       if (_profileFilter == 'virales') {
@@ -1175,12 +1166,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final user = _user!;
     final bannerUrl = user.bannerUrl;
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final textScaler = MediaQuery.textScalerOf(context);
-    final bannerHeight = (screenWidth * 0.44).clamp(156.0, 200.0).toDouble();
-    final avatarSize = screenWidth < 370 ? 76.0 : 84.0;
+    final bannerHeight = (screenWidth * 0.46).clamp(160.0, 206.0).toDouble();
+    final avatarSize = screenWidth < 370 ? 80.0 : 88.0;
     final avatarNameGap = screenWidth < 370 ? 12.0 : 14.0;
-    final titleFontSize = (screenWidth * 0.056).clamp(19.0, 23.0).toDouble();
-    final notchHeight = (avatarSize * 0.66).roundToDouble();
+    final titleFontSize = (screenWidth * 0.056).clamp(20.0, 23.0).toDouble();
     final earnedBadges = _userBadges.where((badge) => badge.owned).toList();
     final equippedBadges =
         earnedBadges.where((badge) => badge.equipped).toList();
@@ -1193,20 +1182,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 .toList()
             : const <BadgeModel>[]);
 
-    return Card(
-      color: Colors.transparent,
-      clipBehavior: Clip.antiAlias,
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: colors.border),
-      ),
-      elevation: 0,
+    return SizedBox(
+      width: double.infinity,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final cardWidth = constraints.maxWidth.isFinite
               ? constraints.maxWidth
-              : (screenWidth - 32).clamp(280.0, 1200.0).toDouble();
+              : screenWidth.clamp(280.0, 1200.0).toDouble();
 
           final equipped = _emeraldProfile['equipped'] is Map
               ? Map<String, dynamic>.from(_emeraldProfile['equipped'] as Map)
@@ -1246,8 +1228,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               .map((c) => _parseEmeraldHex(c))
               .whereType<Color>()
               .toList();
-          final effectiveAvatarRingColor =
-              eqFrameColors.isNotEmpty ? eqFrameColors.first : _avatarRingColor;
 
           final eqThemeMeta = eqTheme?['metadata'] is Map
               ? Map<String, dynamic>.from(eqTheme!['metadata'] as Map)
@@ -1266,7 +1246,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ? equippedFontFamily
                 : null,
             fontSize: titleFontSize,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w800,
             color: textColor,
             letterSpacing: -0.3,
             height: 1.15,
@@ -1275,54 +1255,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
             color: subtextColor.withValues(alpha: 0.85),
             fontSize: 14,
             fontWeight: FontWeight.w500,
-            height: 1.2,
+            height: 1.25,
           );
 
-          final textDirection = Directionality.of(context);
-          final namePainter = TextPainter(
-            text: TextSpan(text: user.fullName, style: nameStyle),
-            maxLines: 1,
-            textDirection: textDirection,
-            textScaler: textScaler,
-          )..layout();
-          final usernamePainter = TextPainter(
-            text: TextSpan(text: '@${user.username}', style: usernameStyle),
-            maxLines: 1,
-            textDirection: textDirection,
-            textScaler: textScaler,
-          )..layout();
+          final avatarTop = bannerHeight - avatarSize * 0.56;
+          final textTop = bannerHeight + 8.0;
+          final headerStackHeight =
+              math.max(avatarTop + avatarSize, textTop + 50.0);
 
-          final inlineIconsWidth =
-              (user.staffRole == StaffRole.owner ? 26.0 : 0.0) +
-                  (user.isVerified ? 26.0 : 0.0);
-          final desiredTextWidth = math.max(
-            namePainter.width + inlineIconsWidth,
-            usernamePainter.width,
-          );
-          final rawNotchWidth =
-              16.0 + avatarSize + avatarNameGap + desiredTextWidth + 16.0;
-          final minNotchWidth = cardWidth * 0.62;
-          final maxNotchWidth = math.min(
-            cardWidth * 0.72,
-            cardWidth - (isOwn ? 76.0 : 64.0),
-          );
-          final effectiveMaxNotch = math.max(minNotchWidth, maxNotchWidth);
-          final notchWidth =
-              rawNotchWidth.clamp(minNotchWidth, effectiveMaxNotch).toDouble();
-
-          const notchTopInset = 8.0;
-          final textBlockHeight =
-              4.0 + namePainter.height + 2.0 + usernamePainter.height;
-          final headerRowHeight = math.max(avatarSize, textBlockHeight);
-          final avatarTop = bannerHeight - notchHeight + notchTopInset;
-          final headerStackHeight = math.max(
-            bannerHeight,
-            avatarTop + headerRowHeight,
-          );
-          final cutoutContentWidth = math.max(
-            avatarSize + avatarNameGap + 48.0,
-            notchWidth - 26.0,
-          );
+          Future<void> openBadgesView() async {
+            if (!isOwn && visibleBadges.length == 1) {
+              _showProfileBadgeSheet(visibleBadges.first, colors);
+              return;
+            }
+            await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => BadgesScreen(userId: user.id, isOwn: isOwn),
+              ),
+            );
+            if (mounted && isOwn) await _load(silent: true);
+          }
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1338,12 +1291,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       left: 0,
                       right: 0,
                       height: bannerHeight,
-                      child: ClipPath(
-                        clipper: _ProfileBannerNotchClipper(
-                          notchWidth: notchWidth,
-                          notchHeight: notchHeight,
-                          cornerRadius: 12.0,
-                        ),
+                      child: GestureDetector(
+                        onLongPress: isOwn ? _pickBanner : null,
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
@@ -1395,25 +1344,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 errorBuilder: (_, __, ___) =>
                                     _buildBannerFallback(colors),
                               ),
-                            if (eqThemeColors.isNotEmpty)
-                              Positioned(
-                                top: 0,
-                                left: 0,
-                                right: 0,
-                                height: 4,
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: eqThemeColors.length > 1
-                                          ? eqThemeColors
-                                          : [
-                                              eqThemeColors.first,
-                                              colors.primary,
-                                            ],
-                                    ),
-                                  ),
-                                ),
-                              ),
                             if (eqEffect != null)
                               Positioned.fill(
                                 child: IgnorePointer(
@@ -1434,6 +1364,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                 ),
                               ),
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              height: 44,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Colors.transparent,
+                                        colors.bg.withValues(alpha: 0.65),
+                                        colors.bg,
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                             for (final sticker in eqStickers)
                               Positioned(
                                 left: (((sticker['x'] as num?)?.toDouble() ??
@@ -1460,66 +1411,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                 ),
                               ),
-                            if (isOwn)
-                              Positioned(
-                                right: 12,
-                                bottom: 12,
-                                child: GestureDetector(
-                                  onTap: () async {
-                                    final value =
-                                        await showKiruxOptionsSheet<String>(
-                                      context,
-                                      title: 'Banner del perfil',
-                                      options: [
-                                        const KiruxSheetOption<String>(
-                                          value: 'change',
-                                          label: 'Cambiar banner',
-                                          icon: Icons.photo_camera_rounded,
-                                        ),
-                                        if (bannerUrl != null &&
-                                            bannerUrl.isNotEmpty)
-                                          const KiruxSheetOption<String>(
-                                            value: 'remove',
-                                            label: 'Quitar banner',
-                                            icon: Icons.delete_outline_rounded,
-                                            destructive: true,
-                                          ),
-                                      ],
-                                    );
-                                    if (!mounted || value == null) return;
-                                    if (value == 'change') _pickBanner();
-                                    if (value == 'remove') _removeBanner();
-                                  },
-                                  child: Container(
-                                    width: 40,
-                                    height: 40,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.55),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.18),
-                                      ),
-                                    ),
-                                    child: _isUploadingBanner
-                                        ? const SizedBox(
-                                            width: 16,
-                                            height: 16,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 2,
-                                              color: Colors.white,
-                                            ),
-                                          )
-                                        : const AdaptiveIcon(
-                                            Icons.photo_camera_rounded,
-                                            color: Colors.white,
-                                            size: 18,
-                                          ),
-                                  ),
-                                ),
-                              ),
                           ],
                         ),
                       ),
@@ -1527,149 +1418,104 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Positioned(
                       top: avatarTop,
                       left: 16,
-                      width: cutoutContentWidth,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          GestureDetector(
-                            onTap: isOwn ? _pickAvatar : null,
-                            onLongPress: isOwn ? _showAvatarRingPicker : null,
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                Container(
-                                  width: avatarSize,
-                                  height: avatarSize,
-                                  padding: EdgeInsets.all(
-                                      eqFrameColors.length > 1 ? 3.5 : 0),
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: eqFrameColors.length > 1
-                                        ? LinearGradient(
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                            colors: eqFrameColors,
-                                          )
-                                        : null,
-                                    border: eqFrameColors.length > 1
-                                        ? null
-                                        : Border.all(
-                                            color: effectiveAvatarRingColor,
-                                            width: 3.5,
-                                          ),
+                      child: GestureDetector(
+                        onTap: isOwn ? _pickAvatar : null,
+                        onLongPress: isOwn ? _showAvatarRingPicker : null,
+                        child: Container(
+                          width: avatarSize,
+                          height: avatarSize,
+                          padding: EdgeInsets.all(
+                              eqFrameColors.length > 1 ? 3.5 : 0),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: colors.bg,
+                            gradient: eqFrameColors.length > 1
+                                ? LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: eqFrameColors,
+                                  )
+                                : null,
+                            border: eqFrameColors.length > 1
+                                ? null
+                                : Border.all(
+                                    color: colors.bg,
+                                    width: 3,
                                   ),
-                                  child: ClipOval(
-                                    child: user.avatarUrl.isNotEmpty
-                                        ? CachedNetworkImage(
-                                            imageUrl: user.avatarUrl,
-                                            fit: BoxFit.cover,
-                                            placeholder: (_, __) => Container(
-                                              color: colors.surface,
-                                              child: AdaptiveIcon(
-                                                Icons.person,
-                                                size: 40,
-                                                color: subtextColor,
-                                              ),
-                                            ),
-                                            errorWidget: (_, __, ___) =>
-                                                Container(
-                                              color: colors.surface,
-                                              child: AdaptiveIcon(
-                                                Icons.person,
-                                                size: 40,
-                                                color: subtextColor,
-                                              ),
-                                            ),
-                                          )
-                                        : Container(
-                                            color: colors.surface,
-                                            child: AdaptiveIcon(
-                                              Icons.person,
-                                              size: 40,
-                                              color: subtextColor,
-                                            ),
-                                          ),
-                                  ),
-                                ),
-                                if (isOwn)
-                                  Positioned(
-                                    right: -2,
-                                    bottom: -2,
-                                    child: Container(
-                                      width: 28,
-                                      height: 28,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: colors.primary,
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: colors.bg,
-                                          width: 2.5,
-                                        ),
+                          ),
+                          child: ClipOval(
+                            child: user.avatarUrl.isNotEmpty
+                                ? CachedNetworkImage(
+                                    imageUrl: user.avatarUrl,
+                                    fit: BoxFit.cover,
+                                    placeholder: (_, __) => Container(
+                                      color: colors.surface,
+                                      child: AdaptiveIcon(
+                                        Icons.person,
+                                        size: 40,
+                                        color: subtextColor,
                                       ),
-                                      child: _isUploadingAvatar
-                                          ? SizedBox(
-                                              width: 12,
-                                              height: 12,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2,
-                                                color: colors.onPrimary,
-                                              ),
-                                            )
-                                          : AdaptiveIcon(
-                                              Icons.photo_camera_rounded,
-                                              color: colors.onPrimary,
-                                              size: 13,
-                                            ),
+                                    ),
+                                    errorWidget: (_, __, ___) => Container(
+                                      color: colors.surface,
+                                      child: AdaptiveIcon(
+                                        Icons.person,
+                                        size: 40,
+                                        color: subtextColor,
+                                      ),
+                                    ),
+                                  )
+                                : Container(
+                                    color: colors.surface,
+                                    child: AdaptiveIcon(
+                                      Icons.person,
+                                      size: 40,
+                                      color: subtextColor,
                                     ),
                                   ),
-                              ],
-                            ),
                           ),
-                          SizedBox(width: avatarNameGap),
-                          Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          user.fullName,
-                                          style: nameStyle,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      if (user.staffRole ==
-                                          StaffRole.owner) ...[
-                                        const SizedBox(width: 6),
-                                        const FounderCrown(size: 20),
-                                      ],
-                                      if (user.isVerified) ...[
-                                        const SizedBox(width: 6),
-                                        const AdaptiveIcon(
-                                          Icons.verified_rounded,
-                                          size: 20,
-                                          color: Color(0xFF1D9BF0),
-                                          semanticLabel: 'Cuenta verificada',
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '@${user.username}',
-                                    style: usernameStyle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      top: textTop,
+                      left: 16 + avatarSize + avatarNameGap,
+                      right: 16,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  user.fullName,
+                                  style: nameStyle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
+                              if (user.staffRole == StaffRole.owner) ...[
+                                const SizedBox(width: 6),
+                                const FounderCrown(size: 19),
+                              ],
+                              if (user.isVerified) ...[
+                                const SizedBox(width: 6),
+                                const AdaptiveIcon(
+                                  Icons.verified_rounded,
+                                  size: 19,
+                                  color: Color(0xFF1D9BF0),
+                                  semanticLabel: 'Cuenta verificada',
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '@${user.username}',
+                            style: usernameStyle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -1678,94 +1524,143 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                   if (isOwn ||
-                      earnedBadges.isNotEmpty ||
+                      visibleBadges.isNotEmpty ||
                       user.isStaff ||
                       user.isBetaTester ||
                       user.accountPrivate) ...[
-                    const SizedBox(height: 3),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Expanded(
-                          child: Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              if (user.staffRole == StaffRole.dev)
-                                const _ProfileBadgeChip(
-                                  label: 'DESARROLLADOR',
-                                  icon: Icons.code_rounded,
-                                  color: Color(0xFFB68CFF),
-                                )
-                              else if (user.staffRole == StaffRole.admin)
-                                const _ProfileBadgeChip(
-                                  label: 'ADMIN',
-                                  icon: Icons.bolt_rounded,
-                                  color: Color(0xFF39D98A),
-                                )
-                              else if (user.staffRole == StaffRole.mod)
-                                const _ProfileBadgeChip(
-                                  label: 'MODERADOR',
-                                  icon: Icons.shield_rounded,
-                                  color: Color(0xFF70A7FF),
-                                ),
-                              if (user.isBetaTester ||
-                                  user.staffRole == StaffRole.betatester)
-                                const _ProfileBadgeChip(
-                                  label: 'BETA TESTER',
-                                  icon: Icons.science_rounded,
-                                  color: Color(0xFF49D8E8),
-                                ),
-                              if (user.accountPrivate)
-                                const _ProfileBadgeChip(
-                                  label: 'CUENTA PRIVADA',
-                                  icon: Icons.lock_rounded,
-                                  color: Color(0xFFFFC857),
-                                ),
-                              for (final badge in visibleBadges)
-                                GestureDetector(
-                                  onTap: () =>
-                                      _showProfileBadgeSheet(badge, colors),
-                                  behavior: HitTestBehavior.opaque,
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(2),
-                                    child: BadgeIcon(
-                                      badgeId: badge.id,
-                                      badgeName: badge.name,
-                                      iconUrl: badge.iconUrl,
-                                      iconText: badge.iconEmoji,
-                                      iconData: badge.icon,
-                                      accentColor: badge.rarityColor,
-                                      size: 20,
-                                      showTooltip: false,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        TextButton(
-                          onPressed: () async {
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    BadgesScreen(userId: user.id, isOwn: isOwn),
+                        if (visibleBadges.isNotEmpty || isOwn)
+                          GestureDetector(
+                            onTap: openBadgesView,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
                               ),
-                            );
-                            if (mounted && isOwn) await _load(silent: true);
-                          },
-                          style: TextButton.styleFrom(
-                            foregroundColor: colors.primary,
-                            visualDensity: VisualDensity.compact,
+                              decoration: BoxDecoration(
+                                color: colors.cardElevated,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: colors.border.withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: visibleBadges.isEmpty
+                                  ? Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AdaptiveIcon(
+                                          Icons.workspace_premium_rounded,
+                                          size: 16,
+                                          color: colors.primary,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          'Insignias',
+                                          style: TextStyle(
+                                            color: colors.text,
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  : Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        SizedBox(
+                                          width: visibleBadges.length == 1
+                                              ? 26
+                                              : 44,
+                                          height: 26,
+                                          child: Stack(
+                                            clipBehavior: Clip.none,
+                                            children: [
+                                              for (int i = 0;
+                                                  i <
+                                                      math.min(
+                                                          visibleBadges.length,
+                                                          2);
+                                                  i++)
+                                                Positioned(
+                                                  left: i * 18.0,
+                                                  top: 0,
+                                                  child: BadgeIcon(
+                                                    badgeId:
+                                                        visibleBadges[i].id,
+                                                    badgeName:
+                                                        visibleBadges[i].name,
+                                                    iconUrl: visibleBadges[i]
+                                                        .iconUrl,
+                                                    iconText: visibleBadges[i]
+                                                        .iconEmoji,
+                                                    iconData:
+                                                        visibleBadges[i].icon,
+                                                    accentColor:
+                                                        visibleBadges[i]
+                                                            .rarityColor,
+                                                    size: 26,
+                                                    simple: true,
+                                                    showTooltip: false,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (visibleBadges.length > 2) ...[
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            '+${visibleBadges.length - 2}',
+                                            style: TextStyle(
+                                              color: colors.text,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                            ),
                           ),
-                          child: const Text('Insignias'),
-                        ),
+                        if (user.staffRole == StaffRole.dev)
+                          const _ProfileBadgeChip(
+                            label: 'DESARROLLADOR',
+                            icon: Icons.code_rounded,
+                            color: Color(0xFFB68CFF),
+                          )
+                        else if (user.staffRole == StaffRole.admin)
+                          const _ProfileBadgeChip(
+                            label: 'ADMIN',
+                            icon: Icons.bolt_rounded,
+                            color: Color(0xFF39D98A),
+                          )
+                        else if (user.staffRole == StaffRole.mod)
+                          const _ProfileBadgeChip(
+                            label: 'MODERADOR',
+                            icon: Icons.shield_rounded,
+                            color: Color(0xFF70A7FF),
+                          ),
+                        if (user.isBetaTester ||
+                            user.staffRole == StaffRole.betatester)
+                          const _ProfileBadgeChip(
+                            label: 'BETA TESTER',
+                            icon: Icons.science_rounded,
+                            color: Color(0xFF49D8E8),
+                          ),
+                        if (user.accountPrivate)
+                          const _ProfileBadgeChip(
+                            label: 'CUENTA PRIVADA',
+                            icon: Icons.lock_rounded,
+                            color: Color(0xFFFFC857),
+                          ),
                       ],
                     ),
                   ],
@@ -2502,14 +2397,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       _profileFilterChip(
                                         'virales',
                                         'Destacados',
-                                        Icons.trending_up_rounded,
-                                        colors,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      _profileFilterChip(
-                                        'multimedia',
-                                        'Multimedia',
-                                        Icons.photo_library_outlined,
+                                        Icons.favorite_border_rounded,
                                         colors,
                                       ),
                                       if (isOwn) ...[
@@ -2638,19 +2526,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   child: Column(
                                     children: [
                                       AdaptiveIcon(
-                                        _profileFilter == 'multimedia'
-                                            ? Icons.photo_library_outlined
-                                            : Icons.forum_outlined,
+                                        Icons.forum_outlined,
                                         size: 42,
                                         color: subtextColor,
                                       ),
                                       const SizedBox(height: 12),
                                       Text(
-                                        _profileFilter == 'multimedia'
-                                            ? 'Aún no hay contenido multimedia'
-                                            : (isOwn
-                                                ? 'Tu perfil empieza aquí'
-                                                : 'Aún no hay publicaciones'),
+                                        isOwn
+                                            ? 'Tu perfil empieza aquí'
+                                            : 'Aún no hay publicaciones',
                                         style: TextStyle(
                                           color: textColor,
                                           fontSize: 16,
@@ -2660,11 +2544,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                       ),
                                       const SizedBox(height: 6),
                                       Text(
-                                        _profileFilter == 'multimedia'
-                                            ? 'Las fotos y vídeos aparecerán en esta sección.'
-                                            : (isOwn
-                                                ? 'Comparte una idea para empezar la conversación.'
-                                                : 'Cuando publique, sus posts aparecerán aquí.'),
+                                        isOwn
+                                            ? 'Comparte una idea para empezar la conversación.'
+                                            : 'Cuando publique, sus posts aparecerán aquí.',
                                         style: TextStyle(
                                           color: subtextColor,
                                           fontSize: 13,
