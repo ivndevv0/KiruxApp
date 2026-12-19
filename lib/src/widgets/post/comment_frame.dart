@@ -19,9 +19,18 @@ class CommentFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     final border = BorderSide(color: colors.border.withValues(alpha: .5));
-    Widget action(String label, IconData icon, VoidCallback onTap) => Expanded(
+    final hasReplies = replyCount > 0 && onToggleReplies != null;
+    const outerRadius = BorderRadius.all(Radius.circular(14));
+    Widget action(
+      String label,
+      IconData icon,
+      VoidCallback onTap,
+      BorderRadius radius,
+    ) =>
+        Expanded(
           child: InkWell(
               onTap: onTap,
+              borderRadius: radius,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 44),
                 child: Padding(
@@ -42,41 +51,61 @@ class CommentFrame extends StatelessWidget {
                         ])),
               )),
         );
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(
-          decoration: BoxDecoration(
-              color: colors.inputBg,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(14)),
-              border: Border.fromBorderSide(border)),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: body),
-      Container(
-        decoration: BoxDecoration(
-            color: colors.primary.withValues(alpha: .06),
-            border: Border(left: border, right: border, bottom: border)),
-        child: Material(
-            color: Colors.transparent,
-            child: Row(children: [
-              action('Responder', Icons.reply_rounded, onReply),
-              if (replyCount > 0 && onToggleReplies != null) ...[
-                SizedBox(
-                    width: 1,
-                    height: 26,
-                    child: ColoredBox(color: border.color)),
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.inputBg,
+        borderRadius: outerRadius,
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: outerRadius,
+        border: Border.fromBorderSide(border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: body,
+          ),
+          SizedBox(height: 1, child: ColoredBox(color: border.color)),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: .06),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: Row(children: [
                 action(
+                  'Responder',
+                  Icons.reply_rounded,
+                  onReply,
+                  hasReplies
+                      ? const BorderRadius.only(bottomLeft: Radius.circular(13))
+                      : const BorderRadius.vertical(
+                          bottom: Radius.circular(13)),
+                ),
+                if (hasReplies) ...[
+                  SizedBox(
+                      width: 1,
+                      height: 26,
+                      child: ColoredBox(color: border.color)),
+                  action(
                     expanded
                         ? 'Ocultar respuestas'
-                        : replyCount.toString() +
-                            ' ' +
-                            (replyCount == 1 ? 'respuesta' : 'respuestas'),
+                        : '$replyCount ${replyCount == 1 ? 'respuesta' : 'respuestas'}',
                     expanded
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.keyboard_arrow_down_rounded,
-                    onToggleReplies!),
-              ],
-            ])),
+                    onToggleReplies!,
+                    const BorderRadius.only(bottomRight: Radius.circular(13)),
+                  ),
+                ],
+              ]),
+            ),
+          ),
+        ],
       ),
-    ]);
+    );
   }
 }
