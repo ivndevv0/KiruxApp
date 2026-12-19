@@ -1579,7 +1579,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         SizedBox(
                                           width: visibleBadges.length == 1
                                               ? 26
-                                              : 44,
+                                              : 46,
                                           height: 26,
                                           child: Stack(
                                             clipBehavior: Clip.none,
@@ -1591,25 +1591,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                                           2);
                                                   i++)
                                                 Positioned(
-                                                  left: i * 18.0,
+                                                  left: i * 19.0,
                                                   top: 0,
-                                                  child: BadgeIcon(
-                                                    badgeId:
-                                                        visibleBadges[i].id,
-                                                    badgeName:
-                                                        visibleBadges[i].name,
-                                                    iconUrl: visibleBadges[i]
-                                                        .iconUrl,
-                                                    iconText: visibleBadges[i]
-                                                        .iconEmoji,
-                                                    iconData:
-                                                        visibleBadges[i].icon,
-                                                    accentColor:
-                                                        visibleBadges[i]
-                                                            .rarityColor,
-                                                    size: 26,
-                                                    simple: true,
-                                                    showTooltip: false,
+                                                  width: 26,
+                                                  height: 26,
+                                                  child: FittedBox(
+                                                    fit: BoxFit.contain,
+                                                    child: BadgeIcon(
+                                                      badgeId:
+                                                          visibleBadges[i].id,
+                                                      badgeName:
+                                                          visibleBadges[i].name,
+                                                      iconUrl: visibleBadges[i]
+                                                          .iconUrl,
+                                                      iconText: visibleBadges[i]
+                                                          .iconEmoji,
+                                                      iconData:
+                                                          visibleBadges[i].icon,
+                                                      accentColor:
+                                                          visibleBadges[i]
+                                                              .rarityColor,
+                                                      size: 15,
+                                                      simple: true,
+                                                      showTooltip: false,
+                                                    ),
                                                   ),
                                                 ),
                                             ],
@@ -1986,16 +1991,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
-              BadgeIcon(
-                badgeId: badge.id,
-                badgeName: badge.name,
-                iconUrl: badge.iconUrl,
-                iconText: badge.iconEmoji,
-                iconData: badge.icon,
-                accentColor: badge.rarityColor,
-                size: 72,
-                simple: true,
-                showTooltip: false,
+              SizedBox(
+                width: 82,
+                height: 82,
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: BadgeIcon(
+                    badgeId: badge.id,
+                    badgeName: badge.name,
+                    iconUrl: badge.iconUrl,
+                    iconText: badge.iconEmoji,
+                    iconData: badge.icon,
+                    accentColor: badge.rarityColor,
+                    size: 46,
+                    simple: true,
+                    showTooltip: false,
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               Text(

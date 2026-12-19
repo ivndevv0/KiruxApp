@@ -325,16 +325,23 @@ class _BadgesScreenState extends State<BadgesScreen> {
                       const SizedBox(height: 26),
                       Opacity(
                         opacity: badge.owned ? 1.0 : 0.85,
-                        child: BadgeIcon(
-                          badgeId: badge.id,
-                          badgeName: badge.name,
-                          iconUrl: badge.iconUrl,
-                          iconText: badge.iconEmoji,
-                          iconData: badge.icon,
-                          accentColor: badge.rarityColor,
-                          size: 76,
-                          showTooltip: false,
-                          simple: true,
+                        child: SizedBox(
+                          width: 84,
+                          height: 84,
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: BadgeIcon(
+                              badgeId: badge.id,
+                              badgeName: badge.name,
+                              iconUrl: badge.iconUrl,
+                              iconText: badge.iconEmoji,
+                              iconData: badge.icon,
+                              accentColor: badge.rarityColor,
+                              size: 46,
+                              showTooltip: false,
+                              simple: true,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -721,18 +728,24 @@ class _BadgeGridTile extends StatelessWidget {
           child: Stack(
             children: [
               Center(
-                child: Opacity(
-                  opacity: locked ? 0.6 : 1.0,
-                  child: BadgeIcon(
-                    badgeId: badge.id,
-                    badgeName: badge.name,
-                    iconUrl: badge.iconUrl,
-                    iconText: badge.iconEmoji,
-                    iconData: badge.icon,
-                    accentColor: badge.rarityColor,
-                    size: 52,
-                    showTooltip: false,
-                    simple: true,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Opacity(
+                    opacity: locked ? 0.6 : 1.0,
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: BadgeIcon(
+                        badgeId: badge.id,
+                        badgeName: badge.name,
+                        iconUrl: badge.iconUrl,
+                        iconText: badge.iconEmoji,
+                        iconData: badge.icon,
+                        accentColor: badge.rarityColor,
+                        size: 32,
+                        showTooltip: false,
+                        simple: true,
+                      ),
+                    ),
                   ),
                 ),
               ),
