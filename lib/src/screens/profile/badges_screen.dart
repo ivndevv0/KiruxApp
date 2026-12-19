@@ -285,9 +285,11 @@ class _BadgesScreenState extends State<BadgesScreen> {
     final colors = AppColors.of(context);
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetCtx) {
+        final bottomInset = MediaQuery.of(sheetCtx).padding.bottom;
         return StatefulBuilder(
           builder: (ctx, setSheetState) {
             final isEquipped = _equippedIds.contains(badge.id);
@@ -306,15 +308,10 @@ class _BadgesScreenState extends State<BadgesScreen> {
                 color: colors.cardElevated,
                 borderRadius:
                     const BorderRadius.vertical(top: Radius.circular(26)),
-                border: Border(
-                  top: BorderSide(color: colors.border.withValues(alpha: 0.7)),
-                ),
               ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
-                  child: Column(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(20, 12, 20, bottomInset + 22),
+                child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
@@ -368,9 +365,6 @@ class _BadgesScreenState extends State<BadgesScreen> {
                         decoration: BoxDecoration(
                           color: colors.card,
                           borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: colors.border.withValues(alpha: 0.65),
-                          ),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -471,7 +465,6 @@ class _BadgesScreenState extends State<BadgesScreen> {
                     ],
                   ),
                 ),
-              ),
             );
           },
         );
