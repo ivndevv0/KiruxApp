@@ -1454,7 +1454,7 @@ class _UserTileState extends State<_UserTile> {
                       ),
                       if (widget.user.isVerified) ...[
                         const SizedBox(width: 4),
-                        const AdaptiveIcon(Icons.verified,
+                        const AdaptiveIcon(Icons.verified_rounded,
                             size: 16, color: Color(0xFF007AFF)),
                       ],
                       if (role != StaffRole.none) ...[

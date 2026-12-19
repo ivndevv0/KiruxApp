@@ -1,3 +1,4 @@
+import '../../widgets/profile/profile_sections_scroller.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -2387,18 +2388,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                             SliverToBoxAdapter(
                               key: _profilePostsSectionKey,
-                              child: SizedBox(
-                                height: 60,
-                                child: SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    8,
-                                    16,
-                                    8,
-                                  ),
-                                  child: Row(
-                                    children: [
+                              child: ProfileSectionsScroller(children: [
                                       _profileFilterChip(
                                         'todos',
                                         'Publicaciones',
@@ -2443,10 +2433,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                           onTap: _openBookmarks,
                                         ),
                                       ],
-                                    ],
-                                  ),
-                                ),
-                              ),
+
+                              ]),
                             ),
                             if (_profileFilter == 'clips') ...[
                               if (_clipsLoading && _userClips.isEmpty)

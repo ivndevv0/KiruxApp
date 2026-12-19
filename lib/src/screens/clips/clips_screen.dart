@@ -1035,10 +1035,10 @@ class _ClipPageState extends State<_ClipPage> {
             ],
           ),
         ),
-        // Raised right-side action buttons with Like, Comments, Bookmark (Guardar), and 3-dot modal window
+        // Keep clip actions above the bottom safe area and beside the caption.
         Positioned(
           right: 12,
-          bottom: 168 + bottomSafe * 0.35,
+          bottom: 32 + bottomSafe,
           child: Column(
             children: [
               IconButton(

@@ -321,7 +321,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Row(children: [
-          const AdaptiveIcon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+          const AdaptiveIcon(Icons.check_circle_rounded,
+              color: Colors.white, size: 18),
           const SizedBox(width: 8),
           Text(profileRefreshFailed
               ? 'Perfil guardado; vuelve a cargar para actualizar la vista.'
@@ -432,9 +433,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                   });
                   startCountdown();
                 } else {
-                  setModalState(() => modalError =
-                      res['error']?.toString() ??
-                          'No se pudo enviar el código');
+                  setModalState(() => modalError = res['error']?.toString() ??
+                      'No se pudo enviar el código');
                 }
               } catch (e) {
                 if (ctx.mounted) {
@@ -495,9 +495,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                     behavior: SnackBarBehavior.floating,
                   ));
                 } else if (ctx.mounted) {
-                  setModalState(() => modalError =
-                      res['error']?.toString() ??
-                          'Código incorrecto o expirado');
+                  setModalState(() => modalError = res['error']?.toString() ??
+                      'Código incorrecto o expirado');
                 }
               } catch (e) {
                 if (ctx.mounted) {
@@ -894,7 +893,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               border: Border.all(color: colors.primary.withValues(alpha: 0.3)),
             ),
             child: Row(children: [
-              AdaptiveIcon(Icons.restore_rounded, color: colors.primary, size: 18),
+              AdaptiveIcon(Icons.restore_rounded,
+                  color: colors.primary, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('Recuperamos tu borrador de edición del perfil.',
@@ -1099,7 +1099,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                             ? Image.memory(_avatarBytes!, fit: BoxFit.cover)
                             : (widget.user.avatarUrl.isNotEmpty
                                 ? Image.network(
-                                    UrlHelper.fixMediaUrl(widget.user.avatarUrl),
+                                    UrlHelper.fixMediaUrl(
+                                        widget.user.avatarUrl),
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) =>
                                         const AdaptiveIcon(Icons.person,
@@ -1137,14 +1138,15 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             side: BorderSide(color: colors.border.withValues(alpha: 0.7)),
           ),
           child: ListTile(
-            leading:
-                AdaptiveIcon(Icons.workspace_premium_rounded, color: colors.primary),
+            leading: AdaptiveIcon(Icons.workspace_premium_rounded,
+                color: colors.primary),
             title: Text('Insignias del perfil',
                 style:
                     TextStyle(color: colors.text, fontWeight: FontWeight.w800)),
             subtitle: Text('Elige qué insignia mostrar en tu perfil.',
                 style: TextStyle(color: colors.subtext, fontSize: 12)),
-            trailing: AdaptiveIcon(Icons.chevron_right_rounded, color: colors.subtext),
+            trailing: AdaptiveIcon(Icons.chevron_right_rounded,
+                color: colors.subtext),
             onTap: () async {
               await Navigator.push(
                 context,
@@ -1350,7 +1352,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                AdaptiveIcon(Icons.lock_outlined, size: 16, color: colors.primary),
+                AdaptiveIcon(Icons.lock_outlined,
+                    size: 16, color: colors.primary),
                 const SizedBox(width: 6),
                 Text('Privacidad',
                     style: TextStyle(
@@ -1571,7 +1574,7 @@ class _KField extends StatelessWidget {
                             fontWeight: FontWeight.w600)),
                   ),
                   if (maxLength != null)
-                    Text('${value.text.length}/$maxLength',
+                    Text('${value.text.characters.length}/$maxLength',
                         style: TextStyle(
                             color: colors.subtext.withValues(alpha: .8),
                             fontSize: 10,
@@ -1595,8 +1598,8 @@ class _KField extends StatelessWidget {
                       color: colors.subtext.withValues(alpha: .6),
                       fontWeight: FontWeight.w400),
                   prefixText: prefixText,
-                  prefixStyle:
-                      TextStyle(color: colors.primary, fontWeight: FontWeight.w600),
+                  prefixStyle: TextStyle(
+                      color: colors.primary, fontWeight: FontWeight.w600),
                   isDense: true,
                   filled: false,
                   counterText: '',

@@ -1,3 +1,4 @@
+import 'comment_frame.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -389,58 +390,16 @@ class _CommentsSheetState extends State<CommentsSheet> {
           postAuthorId: widget.postAuthorId,
           currentUser: widget.currentUser,
           onReply: () => _startReply(node),
+          replyCount: totalDescendants,
+          repliesExpanded: isExpanded,
+          onToggleReplies: directReplies.isEmpty ? null : () => setState(() {
+            if(isExpanded) { _expandedCommentIds.remove(node.id); }
+            else { _expandedCommentIds.add(node.id); }
+          }),
           onLike: () => _toggleCommentLike(node.id),
           onDelete: () => _deleteComment(node),
         ),
         if (directReplies.isNotEmpty) ...[
-          Padding(
-            padding: EdgeInsets.only(left: depth > 0 ? 34 : 44, bottom: 6),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(999),
-              onTap: () {
-                setState(() {
-                  if (isExpanded) {
-                    _expandedCommentIds.remove(node.id);
-                  } else {
-                    _expandedCommentIds.add(node.id);
-                  }
-                });
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: colors.primary.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isExpanded
-                          ? Icons.keyboard_arrow_down_rounded
-                          : Icons.chevron_right_rounded,
-                      size: 16,
-                      color: colors.primary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      isExpanded
-                          ? 'Ocultar respuestas'
-                          : '$totalDescendants ${totalDescendants == 1 ? 'respuesta' : 'respuestas'}',
-                      style: TextStyle(
-                        color: colors.primary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
           if (isExpanded)
             Container(
               margin: EdgeInsets.only(left: leftIndent, bottom: 6),
@@ -841,6 +800,9 @@ class _CommentTile extends StatelessWidget {
   final VoidCallback onReply;
   final VoidCallback onLike;
   final VoidCallback? onDelete;
+  final int replyCount;
+  final bool repliesExpanded;
+  final VoidCallback? onToggleReplies;
 
   const _CommentTile({
     required this.comment,
@@ -850,6 +812,9 @@ class _CommentTile extends StatelessWidget {
     required this.onReply,
     required this.onLike,
     this.onDelete,
+    this.replyCount = 0,
+    this.repliesExpanded = false,
+    this.onToggleReplies,
   });
 
   String _formatDate(DateTime date) {
@@ -928,14 +893,12 @@ class _CommentTile extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: colors.inputBg,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: colors.border.withValues(alpha: 0.5)),
-              ),
-              child: Column(
+            child: CommentFrame(
+              onReply: onReply,
+              replyCount: replyCount,
+              expanded: repliesExpanded,
+              onToggleReplies: onToggleReplies,
+              body: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
@@ -973,21 +936,21 @@ class _CommentTile extends StatelessWidget {
                       if (!isAnonymous) ...[
                         if (comment.isVerified) ...[
                           const SizedBox(width: 4),
-                          const AdaptiveIcon(Icons.verified,
+                          const AdaptiveIcon(Icons.verified_rounded,
                               size: 13, color: Color(0xFF007AFF)),
                         ],
                         if (comment.isMod) ...[
                           const SizedBox(width: 4),
-                          AdaptiveIcon(Icons.shield, size: 13, color: colors.primary),
+                          AdaptiveIcon(Icons.shield_rounded, size: 13, color: colors.primary),
                         ],
                         if (comment.isDev) ...[
                           const SizedBox(width: 4),
-                          const AdaptiveIcon(Icons.code,
+                          const AdaptiveIcon(Icons.code_rounded,
                               size: 13, color: Colors.purpleAccent),
                         ],
                         if (comment.isCeo) ...[
                           const SizedBox(width: 4),
-                          const AdaptiveIcon(Icons.star, size: 13, color: Colors.amber),
+                          const AdaptiveIcon(Icons.star_rounded, size: 13, color: Colors.amber),
                         ],
                         if (comment.isBetatester) ...[
                           const SizedBox(width: 4),
@@ -1004,7 +967,7 @@ class _CommentTile extends StatelessWidget {
                         if (comment.equippedBadgeId != null &&
                             comment.equippedBadgeId!.isNotEmpty) ...[
                           const SizedBox(width: 4),
-                          BadgeIcon(badgeId: comment.equippedBadgeId, size: 13),
+                          BadgeIcon(badgeId: comment.equippedBadgeId, size: 13, simple: true),
                         ],
                       ],
                       if (isAuthorOfPost) ...[
@@ -1092,18 +1055,6 @@ class _CommentTile extends StatelessWidget {
                                 ),
                               ],
                             ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 18),
-                      GestureDetector(
-                        onTap: onReply,
-                        child: Text(
-                          'Responder',
-                          style: TextStyle(
-                            color: colors.primary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
