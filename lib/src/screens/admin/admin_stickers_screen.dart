@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/system/visible_refresh.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../services/api/api_service.dart';
 import 'admin_theme.dart';
@@ -11,7 +12,12 @@ class AdminStickersScreen extends StatefulWidget {
 }
 
 class _AdminStickersScreenState extends State<AdminStickersScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, VisibleRefresh<AdminStickersScreen> {
+  @override
+  Future<void> refreshVisibleContent() async {
+    if (!_loading) await _load(silent: true);
+  }
+
   late TabController _tabCtrl;
   List<Map<String, dynamic>> _pending = [];
   List<Map<String, dynamic>> _approved = [];
@@ -33,18 +39,27 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    final results = await Future.wait([
-      ApiService.getPendingStickers(),
-      ApiService.getApprovedStickers(),
-    ]);
-    if (!mounted) return;
-    setState(() {
-      _pending = results[0];
-      _approved = results[1];
-      _loading = false;
-    });
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) setState(() => _loading = true);
+    try {
+      final results = await Future.wait([
+        ApiService.getPendingStickers(),
+        ApiService.getApprovedStickers(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _pending = results[0];
+        _approved = results[1];
+      });
+    } catch (error) {
+      if (!silent && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudieron cargar los stickers.')),
+        );
+      }
+    } finally {
+      if (mounted && !silent) setState(() => _loading = false);
+    }
   }
 
   Future<void> _approve(Map<String, dynamic> item) async {
@@ -255,12 +270,6 @@ class _AdminStickersScreenState extends State<AdminStickersScreen>
             letterSpacing: -0.3,
           ),
         ),
-        actions: [
-          IconButton(
-            icon: AdaptiveIcon(Icons.refresh_rounded, color: p.subtext, size: 20),
-            onPressed: _load,
-          ),
-        ],
         bottom: TabBar(
           controller: _tabCtrl,
           indicatorColor: p.accent,

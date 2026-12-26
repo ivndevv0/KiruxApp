@@ -1388,16 +1388,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                   : parentColors.border.withValues(alpha: 0.6),
                               width: isSelected ? 2 : 1,
                             ),
-                            boxShadow: isSelected
-                                ? [
-                                    BoxShadow(
-                                      color: parentColors.primary
-                                          .withValues(alpha: 0.25),
-                                      blurRadius: 14,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                  ]
-                                : null,
+                            boxShadow: isSelected ? [] : null,
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2711,16 +2702,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                     ? theme.primary
                                     : headerSub.withValues(alpha: 0.16),
                                 shape: BoxShape.circle,
-                                boxShadow: active
-                                    ? [
-                                        BoxShadow(
-                                          color: theme.primary
-                                              .withValues(alpha: 0.34),
-                                          blurRadius: 12,
-                                          offset: const Offset(0, 3),
-                                        ),
-                                      ]
-                                    : null,
+                                boxShadow: active ? [] : null,
                               ),
                               child: Material(
                                 color: Colors.transparent,
@@ -3044,15 +3026,7 @@ class _SmoothSwipeToReplyState extends State<_SmoothSwipeToReply>
                           ? theme.primary
                           : theme.primary.withValues(alpha: 0.22),
                       shape: BoxShape.circle,
-                      boxShadow: progress >= 1.0
-                          ? [
-                              BoxShadow(
-                                color: theme.primary.withValues(alpha: 0.4),
-                                blurRadius: 8,
-                                spreadRadius: 1,
-                              ),
-                            ]
-                          : null,
+                      boxShadow: progress >= 1.0 ? [] : null,
                     ),
                     child: AdaptiveIcon(
                       Icons.reply_rounded,

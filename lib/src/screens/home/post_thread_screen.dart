@@ -4,6 +4,8 @@ import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../models/post/post_model.dart';
 import '../../models/user/user_model.dart';
 import '../../services/api/api_service.dart';
+import '../../services/system/visible_refresh.dart';
+import '../../widgets/post/comments_sheet.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/post/post_card.dart';
 
@@ -11,30 +13,47 @@ class PostThreadScreen extends StatefulWidget {
   const PostThreadScreen({
     super.key,
     required this.postId,
+    this.initialPost,
     this.currentUser,
   });
 
   final String postId;
+  final PostModel? initialPost;
   final UserModel? currentUser;
 
   @override
   State<PostThreadScreen> createState() => _PostThreadScreenState();
 }
 
-class _PostThreadScreenState extends State<PostThreadScreen> {
+class _PostThreadScreenState extends State<PostThreadScreen>
+    with VisibleRefresh<PostThreadScreen> {
   PostModel? _original;
   List<PostModel> _responses = const [];
   bool _loading = true;
+  bool _isFetching = false;
+  final _replyFocus = FocusNode();
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    _original = widget.initialPost;
     _load();
   }
 
-  Future<void> _load() async {
-    if (mounted) {
+  @override
+  void dispose() {
+    _replyFocus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Future<void> refreshVisibleContent() => _load(silent: true);
+
+  Future<void> _load({bool silent = false}) async {
+    if (_isFetching) return;
+    _isFetching = true;
+    if (!silent) {
       setState(() {
         _loading = true;
         _error = null;
@@ -50,13 +69,17 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
         _original = values[0] as PostModel;
         _responses = values[1] as List<PostModel>;
         _loading = false;
+        _error = null;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = error.toString().replaceFirst('Exception: ', '');
+        if (!silent || _original == null)
+          _error = error.toString().replaceFirst('Exception: ', '');
         _loading = false;
       });
+    } finally {
+      _isFetching = false;
     }
   }
 
@@ -112,70 +135,62 @@ class _PostThreadScreenState extends State<PostThreadScreen> {
     return Scaffold(
       backgroundColor: colors.bg,
       appBar: AppBar(
-        title: const Text('Publicación y respuestas'),
+        title: const Text('Publicación'),
+        centerTitle: true,
         backgroundColor: colors.bg,
         foregroundColor: colors.text,
       ),
-      body: _loading && _original == null
-          ? Center(child: CircularProgressIndicator(color: colors.primary))
-          : _error != null && _original == null
-              ? _errorView(colors)
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  color: colors.primary,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.only(top: 10, bottom: 28),
-                    children: [
-                      if (_original != null)
-                        PostCard(
-                          key: ValueKey('thread_original_${_original!.id}'),
-                          post: _original!,
-                          currentUser: widget.currentUser,
-                          onLikeToggled: () => _toggleLike(_original!),
-                        ),
+      body: _original == null
+          ? _loading
+              ? Center(child: CircularProgressIndicator(color: colors.primary))
+              : _errorView(colors)
+          : SafeArea(
+              top: false,
+              child: CommentsSheet(
+                postId: widget.postId,
+                postAuthorId: _original!.userId,
+                currentUser: widget.currentUser,
+                composerFocusNode: _replyFocus,
+                onCommentCountChanged: (count) {
+                  final original = _original;
+                  if (mounted &&
+                      original != null &&
+                      count != original.commentCount) {
+                    setState(() =>
+                        _original = original.copyWith(commentCount: count));
+                  }
+                },
+                leadingContent: Column(
+                  children: [
+                    PostCard(
+                      post: _original!,
+                      fullWidth: true,
+                      currentUser: widget.currentUser,
+                      onLikeToggled: () => _toggleLike(_original!),
+                      onCommentRequested: _replyFocus.requestFocus,
+                    ),
+                    if (_responses.isNotEmpty) ...[
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
-                        child: Row(children: [
-                          AdaptiveIcon(Icons.forum_outlined,
-                              color: colors.primary, size: 18),
-                          const SizedBox(width: 8),
-                          Text('Respuestas',
-                              style: TextStyle(
-                                  color: colors.text,
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800)),
-                          const Spacer(),
-                          Text('${_responses.length}',
-                              style: TextStyle(
-                                  color: colors.subtext,
-                                  fontWeight: FontWeight.w700)),
-                        ]),
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text('Respuestas en publicaciones',
+                              style: Theme.of(context).textTheme.titleMedium),
+                        ),
                       ),
-                      if (_responses.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 32, 24, 42),
-                          child: Column(children: [
-                            AdaptiveIcon(Icons.chat_bubble_outline_rounded,
-                                color: colors.subtext, size: 34),
-                            const SizedBox(height: 10),
-                            Text('Aún no hay respuestas',
-                                style: TextStyle(
-                                    color: colors.text,
-                                    fontWeight: FontWeight.w700)),
-                          ]),
-                        )
-                      else
-                        for (final response in _responses)
-                          PostCard(
-                            key: ValueKey('thread_response_${response.id}'),
-                            post: response,
-                            currentUser: widget.currentUser,
-                            onLikeToggled: () => _toggleLike(response),
-                          ),
+                      for (final response in _responses)
+                        PostCard(
+                          key: ValueKey(response.id),
+                          post: response,
+                          currentUser: widget.currentUser,
+                          onLikeToggled: () => _toggleLike(response),
+                        ),
                     ],
-                  ),
+                    const Divider(height: 1),
+                  ],
                 ),
+              ),
+            ),
     );
   }
 

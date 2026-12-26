@@ -2,6 +2,7 @@ import '../../widgets/profile/profile_sections_scroller.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../services/system/visible_refresh.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
@@ -12,7 +13,6 @@ import '../../services/api/api_service.dart';
 import '../../services/api/clips_api.dart';
 import '../../services/api/emeralds_api.dart';
 import '../../services/media/clip_upload_service.dart';
-import '../../widgets/common/kirux_options_sheet.dart';
 import '../../models/user/user_model.dart';
 import '../../models/post/clip_model.dart';
 import '../../models/post/post_model.dart';
@@ -21,7 +21,6 @@ import '../../models/badges/badge_model.dart';
 import '../../widgets/common/badge_icon.dart';
 import '../../theme/app_theme.dart';
 import '../home/home_screen.dart' show PostCard, HomeScreen;
-import '../admin/admin_screen.dart';
 import 'bookmarks_screen.dart';
 import 'edit_profile_screen.dart';
 import 'badges_screen.dart';
@@ -30,7 +29,6 @@ import '../../services/system/app_refresh_service.dart';
 import '../../utils/url_helper.dart';
 import '../../widgets/dialogs/profile_media_cropper_dialog.dart';
 import '../chat/chat_screen.dart';
-import '../search/search_screen.dart';
 import 'package:flutter/gestures.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -83,7 +81,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isFollowing = false;
   bool _isRequested = false;
   bool _isTogglingFollow = false;
-  bool _isAdmin = false;
   bool _isUploadingBanner = false;
   bool _isUploadingAvatar = false;
   bool _isStartingChat = false;
@@ -199,7 +196,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _isFollowing = fetchedUser?.isFollowing ?? false;
       _isRequested = fetchedUser?.isRequested ?? false;
         _isBlocked = fetchedUser?.isBlockedByMe ?? false;
-        _isAdmin = fetchedUser?.isAdmin ?? false;
         _isLoading = false;
       });
       if (fetchedUser != null) {
@@ -1160,7 +1156,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required Color textColor,
     required Color subtextColor,
     required bool isOwn,
-    required bool isAdmin,
     required bool isLocked,
   }) {
     final user = _user!;
@@ -2178,12 +2173,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final auth = Provider.of<AuthService>(context);
     final currentId = auth.currentUserId;
     final isOwn = currentId != null && _user?.id == currentId;
-    final isAdmin = _isAdmin ||
-        (isOwn &&
-            (_user?.isMod == true ||
-                _user?.isDev == true ||
-                _user?.isCeo == true));
-
     final isPrivateAndLocked =
         (_user?.accountPrivate == true) && !isOwn && !_isFollowing;
 
@@ -2237,42 +2226,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Buscar en Kirux',
-            icon: AdaptiveIcon(Icons.search_rounded, color: colors.text),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const SearchScreen()),
-            ),
-          ),
           if (isOwn)
             IconButton(
               tooltip: 'Cambiar de cuenta',
               icon: AdaptiveIcon(Icons.swap_horiz_rounded, color: colors.primary),
               onPressed: () => AccountSwitcherSheet.show(context),
-            ),
-          if (isAdmin)
-            IconButton(
-              tooltip: 'Panel de Administraci\\u00f3n',
-              icon: Transform.translate(
-                offset: const Offset(0, 4),
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.18),
-                    shape: BoxShape.circle,
-                  ),
-                  child: AdaptiveIcon(
-                    Icons.shield_rounded,
-                    color: colors.primary,
-                    size: 20,
-                  ),
-                ),
-              ),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const AdminScreen()),
-              ),
             ),
           if (!isOwn && _user != null) ...[
             IconButton(
@@ -2359,7 +2317,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 textColor: textColor,
                                 subtextColor: subtextColor,
                                 isOwn: isOwn,
-                                isAdmin: isAdmin,
                                 isLocked: true,
                               ),
                             ),
@@ -2378,7 +2335,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 textColor: textColor,
                                 subtextColor: subtextColor,
                                 isOwn: isOwn,
-                                isAdmin: isAdmin,
                                 isLocked: false,
                               ),
                             ),
@@ -2840,7 +2796,8 @@ class _FollowListScreen extends StatefulWidget {
   State<_FollowListScreen> createState() => _FollowListScreenState();
 }
 
-class _FollowListScreenState extends State<_FollowListScreen> {
+class _FollowListScreenState extends State<_FollowListScreen>
+    with VisibleRefresh<_FollowListScreen> {
   late Future<List<UserModel>> _usersFuture;
 
   Future<List<UserModel>> _fetchUsers() => widget.type == 'followers'
@@ -2851,6 +2808,12 @@ class _FollowListScreenState extends State<_FollowListScreen> {
   void initState() {
     super.initState();
     _usersFuture = _fetchUsers();
+  }
+
+  @override
+  Future<void> refreshVisibleContent() async {
+    final profiles = await _fetchUsers();
+    if (mounted) setState(() => _usersFuture = Future.value(profiles));
   }
 
   Future<void> _refresh() async {
@@ -2871,18 +2834,12 @@ class _FollowListScreenState extends State<_FollowListScreen> {
         title: Text(widget.title),
         backgroundColor: colors.surface,
         foregroundColor: colors.text,
-        actions: [
-          IconButton(
-            tooltip: 'Actualizar lista',
-            onPressed: _refresh,
-            icon: AdaptiveIcon(Icons.refresh_rounded, color: colors.primary),
-          ),
-        ],
       ),
       body: FutureBuilder<List<UserModel>>(
         future: _usersFuture,
         builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
+          if (snapshot.connectionState != ConnectionState.done &&
+              !snapshot.hasData) {
             return Center(
               child: CircularProgressIndicator(color: colors.primary),
             );

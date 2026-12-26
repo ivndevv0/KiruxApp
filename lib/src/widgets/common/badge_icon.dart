@@ -163,16 +163,6 @@ class BadgeIcon extends StatelessWidget {
                 ],
               ),
         border: Border.all(color: color, width: 1.2),
-        boxShadow: simple
-            ? const []
-            : [
-                BoxShadow(
-                  color: color.withValues(alpha: .32),
-                  blurRadius: size * .75,
-                  spreadRadius: size * .06,
-                  offset: const Offset(0, 2),
-                ),
-              ],
       ),
       child: ClipOval(
         child: Stack(

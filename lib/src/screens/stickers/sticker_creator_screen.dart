@@ -328,12 +328,6 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                          color:
-                              const Color(0xFF00C853).withValues(alpha: 0.15),
-                          blurRadius: 30,
-                          spreadRadius: 2,
-                        ),
-                        BoxShadow(
                           color: Colors.black.withValues(alpha: 0.8),
                           blurRadius: 24,
                           offset: const Offset(0, 10),
@@ -518,12 +512,8 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
                               ? Colors.white70
                               : _selectedColor,
                           shape: BoxShape.circle,
-                          boxShadow: _selectedTool == DrawingTool.neon
-                              ? [
-                                  BoxShadow(
-                                      color: _selectedColor, blurRadius: 10)
-                                ]
-                              : null,
+                          boxShadow:
+                              _selectedTool == DrawingTool.neon ? [] : null,
                         ),
                       ),
                     ),
@@ -577,13 +567,7 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
                                     isSelected ? Colors.white : Colors.white24,
                                 width: isSelected ? 3 : 1,
                               ),
-                              boxShadow: isSelected
-                                  ? [
-                                      BoxShadow(
-                                          color: color.withValues(alpha: 0.8),
-                                          blurRadius: 12)
-                                    ]
-                                  : null,
+                              boxShadow: isSelected ? [] : null,
                             ),
                           ),
                         );
@@ -1554,9 +1538,6 @@ class _StickerCreatorScreenState extends State<StickerCreatorScreen> {
         decoration: BoxDecoration(
           color: isSelected ? const Color(0xFF00C853) : const Color(0xFF1E293B),
           borderRadius: BorderRadius.circular(14),
-          boxShadow: isSelected
-              ? [const BoxShadow(color: Color(0x6600C853), blurRadius: 10)]
-              : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

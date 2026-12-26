@@ -105,13 +105,7 @@ class AppColors extends ThemeExtension<AppColors> {
         offset: Offset(0, 3),
       ),
     ],
-    glowShadow: [
-      BoxShadow(
-        color: Color(0x1F10D466),
-        blurRadius: 12,
-        offset: Offset(0, 4),
-      ),
-    ],
+    glowShadow: [],
   );
 
   static const AppColors dark = AppColors(
@@ -150,13 +144,7 @@ class AppColors extends ThemeExtension<AppColors> {
         offset: Offset(0, 4),
       ),
     ],
-    glowShadow: [
-      BoxShadow(
-        color: Color(0x1F10D466),
-        blurRadius: 12,
-        offset: Offset(0, 4),
-      ),
-    ],
+    glowShadow: [],
   );
 
   static const AppColors midnight = AppColors(
@@ -195,13 +183,7 @@ class AppColors extends ThemeExtension<AppColors> {
         offset: Offset(0, 4),
       ),
     ],
-    glowShadow: [
-      BoxShadow(
-        color: Color(0x1F38BDF8),
-        blurRadius: 12,
-        offset: Offset(0, 4),
-      ),
-    ],
+    glowShadow: [],
   );
 
   static const AppColors cyberpunk = AppColors(
@@ -240,13 +222,7 @@ class AppColors extends ThemeExtension<AppColors> {
         offset: Offset(0, 4),
       ),
     ],
-    glowShadow: [
-      BoxShadow(
-        color: Color(0x1FF5D90A),
-        blurRadius: 12,
-        offset: Offset(0, 4),
-      ),
-    ],
+    glowShadow: [],
   );
 
   static const AppColors sunset = AppColors(
@@ -285,13 +261,7 @@ class AppColors extends ThemeExtension<AppColors> {
         offset: Offset(0, 4),
       ),
     ],
-    glowShadow: [
-      BoxShadow(
-        color: Color(0x1FFF6B4A),
-        blurRadius: 12,
-        offset: Offset(0, 4),
-      ),
-    ],
+    glowShadow: [],
   );
 
   static const AppColors aurora = AppColors(
@@ -330,13 +300,7 @@ class AppColors extends ThemeExtension<AppColors> {
         offset: Offset(0, 4),
       ),
     ],
-    glowShadow: [
-      BoxShadow(
-        color: Color(0x1F14B8A6),
-        blurRadius: 12,
-        offset: Offset(0, 4),
-      ),
-    ],
+    glowShadow: [],
   );
 
   static const AppColors nebula = AppColors(
@@ -375,13 +339,7 @@ class AppColors extends ThemeExtension<AppColors> {
         offset: Offset(0, 4),
       ),
     ],
-    glowShadow: [
-      BoxShadow(
-        color: Color(0x1FA855F7),
-        blurRadius: 12,
-        offset: Offset(0, 4),
-      ),
-    ],
+    glowShadow: [],
   );
 
   static const AppColors spring = AppColors(
@@ -416,9 +374,7 @@ class AppColors extends ThemeExtension<AppColors> {
     cardShadow: [
       BoxShadow(color: Color(0x3D000000), blurRadius: 14, offset: Offset(0, 4)),
     ],
-    glowShadow: [
-      BoxShadow(color: Color(0x1F10B981), blurRadius: 12, offset: Offset(0, 4)),
-    ],
+    glowShadow: [],
   );
 
   static const AppColors autumn = AppColors(
@@ -453,9 +409,7 @@ class AppColors extends ThemeExtension<AppColors> {
     cardShadow: [
       BoxShadow(color: Color(0x3D000000), blurRadius: 14, offset: Offset(0, 4)),
     ],
-    glowShadow: [
-      BoxShadow(color: Color(0x1FF59E0B), blurRadius: 12, offset: Offset(0, 4)),
-    ],
+    glowShadow: [],
   );
 
   @override

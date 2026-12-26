@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../../services/system/visible_refresh.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 
 import '../../models/suggestion_model.dart';
@@ -14,7 +15,8 @@ class SuggestionsScreen extends StatefulWidget {
   State<SuggestionsScreen> createState() => _SuggestionsScreenState();
 }
 
-class _SuggestionsScreenState extends State<SuggestionsScreen> {
+class _SuggestionsScreenState extends State<SuggestionsScreen>
+    with VisibleRefresh<SuggestionsScreen> {
   final ScrollController _scrollController = ScrollController();
   final Set<String> _pendingVotes = <String>{};
   List<SuggestionModel> _suggestions = const [];
@@ -23,10 +25,20 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
   bool _hasMore = true;
   String? _error;
   String? _viewerId;
-  String _sort = 'top';
   int _offset = 0;
   int _requestGeneration = 0;
   static const int _pageSize = 20;
+
+  @override
+  Future<void> refreshVisibleContent() async {
+    if (!_loading &&
+        !_loadingMore &&
+        _pendingVotes.isEmpty &&
+        (!_scrollController.hasClients ||
+            _scrollController.position.pixels < 80)) {
+      await _load(refresh: true, silent: true);
+    }
+  }
 
   @override
   void initState() {
@@ -80,7 +92,7 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
 
     try {
       final page = await SuggestionsApi.list(
-        sort: _sort,
+        sort: 'top',
         offset: refresh ? 0 : _offset,
         limit: _pageSize,
       );
@@ -101,9 +113,9 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
       });
     } catch (error) {
       if (!mounted || generation != _requestGeneration) return;
-      if (refresh || _suggestions.isEmpty) {
+      if (_suggestions.isEmpty || (refresh && !silent)) {
         setState(() => _error = _message(error));
-      } else {
+      } else if (!silent) {
         _showMessage(_message(error));
       }
     } finally {
@@ -117,12 +129,6 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
   }
 
   Future<void> _loadMore() => _load(refresh: false, silent: true);
-
-  Future<void> _changeSort(String sort) async {
-    if (sort == _sort) return;
-    setState(() => _sort = sort);
-    await _load(refresh: true);
-  }
 
   Future<void> _toggleVote(SuggestionModel suggestion) async {
     if (suggestion.creatorId == _viewerId) {
@@ -274,7 +280,6 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
     titleController.dispose();
     descriptionController.dispose();
     if (created == true && mounted) {
-      setState(() => _sort = 'recent');
       await _load(refresh: true);
       _showMessage('Sugerencia publicada.');
     }
@@ -334,13 +339,6 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
         elevation: 0,
         title: const Text('Sugerencias',
             style: TextStyle(fontWeight: FontWeight.w800)),
-        actions: [
-          IconButton(
-            tooltip: 'Actualizar',
-            onPressed: _loading ? null : () => _load(refresh: true),
-            icon: const AdaptiveIcon(Icons.refresh_rounded),
-          ),
-        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _showCreateSheet,
@@ -435,79 +433,22 @@ class _SuggestionsScreenState extends State<SuggestionsScreen> {
         ),
       );
 
-  Widget _buildIntro(AppColors colors) => Container(
-        margin: const EdgeInsets.only(bottom: 16),
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              colors.primary.withValues(alpha: 0.2),
-              colors.cardElevated,
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
-        ),
+  Widget _buildIntro(AppColors colors) => Padding(
+        padding: const EdgeInsets.only(bottom: 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: AdaptiveIcon(Icons.lightbulb_rounded,
-                    color: colors.primary, size: 25),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text('Ideas que mejoran Kirux',
-                    style: TextStyle(
-                        color: colors.text,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 17)),
-              ),
-            ]),
-            const SizedBox(height: 11),
-            Text(
-                'Publica una propuesta y apoya con tu voto las que te gustaría ver. No puedes votar tu propia idea.',
+            Text('Ideas que mejoran Kirux',
+                style: TextStyle(
+                    color: colors.text,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17)),
+            const SizedBox(height: 6),
+            Text('Publica una propuesta y vota por tus favoritas.',
                 style: TextStyle(color: colors.subtext, height: 1.4)),
-            const SizedBox(height: 15),
-            Wrap(
-              spacing: 8,
-              children: [
-                _sortChip(colors, 'top', 'Más votadas', Icons.trending_up),
-                _sortChip(colors, 'recent', 'Recientes', Icons.schedule),
-              ],
-            ),
           ],
         ),
       );
-
-  Widget _sortChip(
-      AppColors colors, String value, String label, IconData icon) {
-    final selected = _sort == value;
-    return ChoiceChip(
-      selected: selected,
-      showCheckmark: false,
-      onSelected: (_) => _changeSort(value),
-      avatar: AdaptiveIcon(icon,
-          size: 17, color: selected ? colors.onPrimary : colors.subtext),
-      label: Text(label),
-      labelStyle: TextStyle(
-          color: selected ? colors.onPrimary : colors.subtext,
-          fontWeight: FontWeight.w700),
-      selectedColor: colors.primary,
-      backgroundColor: colors.card,
-      side: BorderSide(color: selected ? colors.primary : colors.border),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-    );
-  }
 
   Widget _buildSuggestionCard(AppColors colors, SuggestionModel suggestion) {
     final isOwn = suggestion.creatorId == _viewerId;

@@ -1035,15 +1035,7 @@ class _CommunityPostBottomSheetState extends State<CommunityPostBottomSheet> {
               borderRadius: BorderRadius.circular(15),
               gradient: canSubmit ? colors.primaryGradient : null,
               color: canSubmit ? null : colors.border.withValues(alpha: 0.4),
-              boxShadow: canSubmit
-                  ? [
-                      BoxShadow(
-                        color: colors.primary.withValues(alpha: 0.18),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ]
-                  : null,
+              boxShadow: canSubmit ? [] : null,
             ),
             child: ElevatedButton(
               onPressed: _isPosting || !canSubmit ? null : _submitPost,

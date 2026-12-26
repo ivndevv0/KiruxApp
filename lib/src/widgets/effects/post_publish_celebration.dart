@@ -196,18 +196,6 @@ class _PostPublishCelebrationState extends State<PostPublishCelebration>
                               const Color(0xFF10B981),
                             ],
                           ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: colors.primary.withValues(alpha: 0.6),
-                              blurRadius: 36,
-                              spreadRadius: 6,
-                            ),
-                            BoxShadow(
-                              color: const Color(0xFF10B981).withValues(alpha: 0.4),
-                              blurRadius: 48,
-                              spreadRadius: 10,
-                            ),
-                          ],
                         ),
                         child: AnimatedBuilder(
                           animation: _tickCtrl,

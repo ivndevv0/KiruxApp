@@ -17,6 +17,7 @@ class ClipsApi {
     String? postId,
     String? userId,
     Iterable<String>? seen,
+    String? history,
     int limit = 12,
   }) async {
     final seenList = seen == null
@@ -29,6 +30,7 @@ class ClipsApi {
       if (postId != null && postId.isNotEmpty) 'postId': postId,
       if (userId != null && userId.isNotEmpty) 'userId': userId,
       if (seenList.isNotEmpty) 'seen': seenList.join(','),
+      if (history != null) 'history': history,
     });
     final response = await ApiClient.authenticatedRequest((headers) =>
         http.get(uri, headers: headers).timeout(const Duration(seconds: 20)));

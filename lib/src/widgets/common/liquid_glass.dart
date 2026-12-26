@@ -141,13 +141,6 @@ class LiquidGlassPill extends StatelessWidget {
                 color: accent.withValues(alpha: 0.9),
                 width: 1,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: accent.withValues(alpha: 0.28),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: child,
           )

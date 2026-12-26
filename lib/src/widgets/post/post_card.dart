@@ -51,6 +51,8 @@ class PostCard extends StatefulWidget {
   final VoidCallback? onShare;
   final VoidCallback? onRepost;
   final VoidCallback? onEdited;
+  final bool fullWidth;
+  final VoidCallback? onCommentRequested;
 
   const PostCard({
     super.key,
@@ -61,6 +63,8 @@ class PostCard extends StatefulWidget {
     this.onShare,
     this.onRepost,
     this.onEdited,
+    this.fullWidth = false,
+    this.onCommentRequested,
   });
 
   @override
@@ -161,7 +165,11 @@ class _PostCardState extends State<PostCard>
   }
 
   void _onPostVisibilityChanged(VisibilityInfo info) {
-    final visible = info.visibleFraction >= 0.5;
+    if (!mounted) return;
+    final viewport = MediaQuery.sizeOf(context).height;
+    final visible = info.visibleBounds.height >=
+            (info.size.height < viewport ? info.size.height : viewport) * 0.5 &&
+        info.visibleFraction > 0;
     if (visible == _viewVisible) return;
     _viewVisible = visible;
     if (visible && !_viewRecordedForPost && !_viewRequestInFlight) {
@@ -175,16 +183,24 @@ class _PostCardState extends State<PostCard>
         _viewRequestInFlight) {
       return;
     }
+    final postId = _currentPost.id;
+    final viewerId = widget.currentUser!.id;
     _viewRequestInFlight = true;
     try {
-      final count = await ApiService.recordPostView(_currentPost.id);
+      final count = await ApiService.recordPostView(postId);
+      if (!mounted ||
+          postId != _currentPost.id ||
+          viewerId != widget.currentUser?.id) return;
       _viewRecordedForPost = true;
-      if (mounted && count != _currentPost.viewCount) {
+      if (count != _currentPost.viewCount) {
         setState(() => _currentPost = _currentPost.copyWith(viewCount: count));
       }
     } catch (_) {
     } finally {
       _viewRequestInFlight = false;
+      if (mounted && _viewVisible && viewerId != widget.currentUser?.id) {
+        unawaited(_recordPostView());
+      }
     }
   }
 
@@ -392,7 +408,29 @@ class _PostCardState extends State<PostCard>
     return PostModel.formatCleanContent(content);
   }
 
+  String _detailTimestamp(BuildContext context, DateTime date) {
+    final local = date.toLocal();
+    final labels = MaterialLocalizations.of(context);
+    return '${labels.formatTimeOfDay(TimeOfDay.fromDateTime(local))} · ${labels.formatShortDate(local)}';
+  }
+
+  void _openThread() {
+    final post = _currentPost;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => PostThreadScreen(
+        postId: post.id,
+        initialPost: post,
+        currentUser: widget.currentUser,
+      ),
+    ));
+  }
+
   void _openComments(BuildContext context) {
+    final onCommentRequested = widget.onCommentRequested;
+    if (onCommentRequested != null) {
+      onCommentRequested();
+      return;
+    }
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -774,762 +812,803 @@ class _PostCardState extends State<PostCard>
     return VisibilityDetector(
       key: Key('post-view-${post.id}'),
       onVisibilityChanged: _onPostVisibilityChanged,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: post.isPinned
-                ? AppTheme.primaryColor.withValues(alpha: 0.4)
-                : colors.border.withValues(alpha: 0.5),
-            width: post.isPinned ? 1.2 : 0.8,
-          ),
-          boxShadow: colors.cardShadow,
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (post.isPinned)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.08),
-                      borderRadius:
-                          const BorderRadius.vertical(top: Radius.circular(17)),
-                    ),
-                    child: Row(
-                      children: [
-                        AdaptiveIcon(Icons.push_pin_rounded,
-                            size: 12,
-                            color:
-                                AppTheme.primaryColor.withValues(alpha: 0.7)),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Publicación fijada',
-                          style: TextStyle(
-                            color:
-                                AppTheme.primaryColor.withValues(alpha: 0.85),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      ],
-                    ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        excludeFromSemantics: true,
+        onTap: widget.fullWidth ? null : _openThread,
+        child: Container(
+          margin: widget.fullWidth
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: widget.fullWidth
+              ? null
+              : BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: post.isPinned
+                        ? AppTheme.primaryColor.withValues(alpha: 0.4)
+                        : colors.border.withValues(alpha: 0.5),
+                    width: post.isPinned ? 1.2 : 0.8,
                   ),
-                if (post.repostInfo != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 32),
+                  boxShadow: colors.cardShadow,
+                ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (post.isPinned)
+                    Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
+                          horizontal: 14, vertical: 5),
                       decoration: BoxDecoration(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
+                        color: AppTheme.primaryColor.withValues(alpha: 0.08),
+                        borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(17)),
                       ),
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          AdaptiveIcon(Icons.reply_rounded,
-                              size: 14, color: colors.subtext),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              '@${post.username} respondió',
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: colors.primary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                              ),
+                          AdaptiveIcon(Icons.push_pin_rounded,
+                              size: 12,
+                              color:
+                                  AppTheme.primaryColor.withValues(alpha: 0.7)),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Publicación fijada',
+                            style: TextStyle(
+                              color:
+                                  AppTheme.primaryColor.withValues(alpha: 0.85),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.2,
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                if (post.communityId != null &&
-                    (post.communitySlug != null || post.communityName != null))
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => CommunityDetailScreen(
-                              community: CommunityModel(
-                                id: post.communityId!,
-                                name: post.communityName ?? 'Comunidad',
-                                slug: post.communitySlug ?? 'comunidad',
-                              ),
-                            ),
-                          ),
-                        );
-                      },
+                  if (post.repostInfo != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                       child: Container(
-                        constraints: const BoxConstraints(minHeight: 36),
+                        constraints: const BoxConstraints(minHeight: 32),
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 7),
+                            horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: colors.primary.withValues(alpha: 0.25),
-                            width: 1,
-                          ),
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            AdaptiveIcon(Icons.hub_rounded,
-                                size: 13, color: colors.primary),
+                            AdaptiveIcon(Icons.reply_rounded,
+                                size: 14, color: colors.subtext),
                             const SizedBox(width: 6),
-                            Text(
-                              'c/${post.communitySlug ?? post.communityName}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                                color: colors.primary,
+                            Flexible(
+                              child: Text(
+                                '@${post.username} respondió',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: colors.primary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 4),
-                            AdaptiveIcon(Icons.arrow_forward_ios_rounded,
-                                size: 9,
-                                color: colors.primary.withValues(alpha: 0.7)),
                           ],
                         ),
                       ),
                     ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      if (!post.isAnonymous) ...[
-                        UserAvatar(
-                          radius: 20,
-                          imageUrl: post.avatarUrl,
-                          username: post.username,
-                          onTap: () => Navigator.push(
+                  if (post.communityId != null &&
+                      (post.communitySlug != null ||
+                          post.communityName != null))
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  ProfileScreen(userId: post.userId),
+                              builder: (_) => CommunityDetailScreen(
+                                community: CommunityModel(
+                                  id: post.communityId!,
+                                  name: post.communityName ?? 'Comunidad',
+                                  slug: post.communitySlug ?? 'comunidad',
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 36),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: colors.primary.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: colors.primary.withValues(alpha: 0.25),
+                              width: 1,
                             ),
                           ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AdaptiveIcon(Icons.hub_rounded,
+                                  size: 13, color: colors.primary),
+                              const SizedBox(width: 6),
+                              Text(
+                                'c/${post.communitySlug ?? post.communityName}',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: colors.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              AdaptiveIcon(Icons.arrow_forward_ios_rounded,
+                                  size: 9,
+                                  color: colors.primary.withValues(alpha: 0.7)),
+                            ],
+                          ),
                         ),
-                        const SizedBox(width: 10),
-                      ],
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  child: GestureDetector(
-                                    onTap: post.isAnonymous
-                                        ? null
-                                        : () => Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder: (_) => ProfileScreen(
-                                                    userId: post.userId),
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 8, 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        if (!post.isAnonymous) ...[
+                          UserAvatar(
+                            radius: 20,
+                            imageUrl: post.avatarUrl,
+                            username: post.username,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    ProfileScreen(userId: post.userId),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: GestureDetector(
+                                      onTap: post.isAnonymous
+                                          ? null
+                                          : () => Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (_) => ProfileScreen(
+                                                      userId: post.userId),
+                                                ),
                                               ),
-                                            ),
-                                    child: Text(
-                                      post.isAnonymous
-                                          ? 'Anónimo'
-                                          : '@${post.username}',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 14,
-                                        color: textColor,
+                                      child: Text(
+                                        post.isAnonymous
+                                            ? 'Anónimo'
+                                            : '@${post.username}',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 14,
+                                          color: textColor,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                ),
-                                if (!post.isAnonymous) ...[
-                                  if (post.isVerified) ...[
-                                    const SizedBox(width: 4),
-                                    const AdaptiveIcon(Icons.verified_rounded,
-                                        size: 14, color: Color(0xFF007AFF)),
-                                  ],
-                                  if (post.isMod) ...[
-                                    const SizedBox(width: 3),
-                                    AdaptiveIcon(Icons.shield_rounded,
-                                        size: 13, color: colors.primary),
-                                  ],
-                                  if (post.isDev) ...[
-                                    const SizedBox(width: 3),
-                                    const AdaptiveIcon(Icons.code_rounded,
-                                        size: 13, color: Colors.purpleAccent),
-                                  ],
-                                  if (post.isCeo) ...[
-                                    const SizedBox(width: 3),
-                                    const AdaptiveIcon(Icons.star_rounded,
-                                        size: 13, color: Colors.amber),
-                                  ],
-                                  if (post.isBetaTester) ...[
-                                    const SizedBox(width: 3),
-                                    const AdaptiveIcon(Icons.science_rounded,
-                                        size: 13, color: Color(0xFF06B6D4)),
-                                  ],
-                                  if (post.isSponsor) ...[
-                                    const SizedBox(width: 3),
-                                    const SponsorRoleMark(size: 10),
+                                  if (!post.isAnonymous) ...[
+                                    if (post.isVerified) ...[
+                                      const SizedBox(width: 4),
+                                      const AdaptiveIcon(Icons.verified_rounded,
+                                          size: 14, color: Color(0xFF007AFF)),
+                                    ],
+                                    if (post.isMod) ...[
+                                      const SizedBox(width: 3),
+                                      AdaptiveIcon(Icons.shield_rounded,
+                                          size: 13, color: colors.primary),
+                                    ],
+                                    if (post.isDev) ...[
+                                      const SizedBox(width: 3),
+                                      const AdaptiveIcon(Icons.code_rounded,
+                                          size: 13, color: Colors.purpleAccent),
+                                    ],
+                                    if (post.isCeo) ...[
+                                      const SizedBox(width: 3),
+                                      const AdaptiveIcon(Icons.star_rounded,
+                                          size: 13, color: Colors.amber),
+                                    ],
+                                    if (post.isBetaTester) ...[
+                                      const SizedBox(width: 3),
+                                      const AdaptiveIcon(Icons.science_rounded,
+                                          size: 13, color: Color(0xFF06B6D4)),
+                                    ],
+                                    if (post.isSponsor) ...[
+                                      const SizedBox(width: 3),
+                                      const SponsorRoleMark(size: 10),
+                                    ],
                                   ],
                                 ],
-                              ],
-                            ),
-                            const SizedBox(height: 1),
-                            Row(
-                              children: [
-                                Text(
-                                  _formatDate(post.createdAt),
-                                  style: TextStyle(
-                                      color: subColor.withValues(alpha: 0.75),
-                                      fontSize: 11.5),
-                                ),
-                                if (post.isEdited) ...[
-                                  const SizedBox(width: 4),
+                              ),
+                              const SizedBox(height: 1),
+                              Row(
+                                children: [
                                   Text(
-                                    '· editado',
+                                    _formatDate(post.createdAt),
                                     style: TextStyle(
-                                        color: subColor.withValues(alpha: 0.55),
-                                        fontSize: 11),
+                                        color: subColor.withValues(alpha: 0.75),
+                                        fontSize: 11.5),
                                   ),
+                                  if (post.isEdited) ...[
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      '· editado',
+                                      style: TextStyle(
+                                          color:
+                                              subColor.withValues(alpha: 0.55),
+                                          fontSize: 11),
+                                    ),
+                                  ],
                                 ],
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Opciones de la publicación',
-                        icon: AdaptiveIcon(Icons.more_horiz_rounded,
-                            color: subColor.withValues(alpha: 0.7), size: 20),
-                        onPressed: () async {
-                          final options = <KiruxSheetOption<String>>[
-                            if (imageMediaList.isNotEmpty ||
-                                effectiveVideoUrl != null)
-                              const KiruxSheetOption<String>(
-                                value: 'download',
-                                label: 'Descargar',
-                                icon: Icons.download_rounded,
-                                color: Colors.lightBlueAccent,
-                              ),
-                            if (isOwner) ...[
-                              KiruxSheetOption<String>(
-                                value: 'pin',
-                                label: post.isPinned
-                                    ? 'Desfijar del perfil'
-                                    : 'Fijar en el perfil',
-                                icon: Icons.push_pin_rounded,
-                                color: colors.primary,
-                              ),
-                              const KiruxSheetOption<String>(
-                                value: 'edit',
-                                label: 'Editar publicación',
-                                icon: Icons.edit_rounded,
-                                color: Colors.blueAccent,
                               ),
                             ],
-                            if (canDelete)
-                              const KiruxSheetOption<String>(
-                                value: 'delete',
-                                label: 'Eliminar',
-                                icon: Icons.delete_outline_rounded,
-                                destructive: true,
-                              ),
-                            if (!isOwner)
-                              const KiruxSheetOption<String>(
-                                value: 'report',
-                                label: 'Reportar',
-                                icon: Icons.flag_outlined,
-                                color: Colors.orangeAccent,
-                              ),
-                          ];
-                          if (options.isEmpty) return;
-                          final val = await showKiruxOptionsSheet<String>(
-                            context,
-                            title: 'Opciones',
-                            options: options,
-                          );
-                          if (!mounted || val == null) return;
-                          if (val == 'pin') {
-                            _togglePin();
-                          } else if (val == 'edit') {
-                            _editPost(context);
-                          } else if (val == 'delete') {
-                            _deletePost(context);
-                          } else if (val == 'report') {
-                            showModalBottomSheet(
-                              context: context,
-                              isScrollControlled: true,
-                              backgroundColor: Colors.transparent,
-                              builder: (_) => ReportSheet(
-                                  postId: post.id, reportedUserId: post.userId),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Opciones de la publicación',
+                          icon: AdaptiveIcon(Icons.more_horiz_rounded,
+                              color: subColor.withValues(alpha: 0.7), size: 20),
+                          onPressed: () async {
+                            final options = <KiruxSheetOption<String>>[
+                              if (imageMediaList.isNotEmpty ||
+                                  effectiveVideoUrl != null)
+                                const KiruxSheetOption<String>(
+                                  value: 'download',
+                                  label: 'Descargar',
+                                  icon: Icons.download_rounded,
+                                  color: Colors.lightBlueAccent,
+                                ),
+                              if (isOwner) ...[
+                                KiruxSheetOption<String>(
+                                  value: 'pin',
+                                  label: post.isPinned
+                                      ? 'Desfijar del perfil'
+                                      : 'Fijar en el perfil',
+                                  icon: Icons.push_pin_rounded,
+                                  color: colors.primary,
+                                ),
+                                const KiruxSheetOption<String>(
+                                  value: 'edit',
+                                  label: 'Editar publicación',
+                                  icon: Icons.edit_rounded,
+                                  color: Colors.blueAccent,
+                                ),
+                              ],
+                              if (canDelete)
+                                const KiruxSheetOption<String>(
+                                  value: 'delete',
+                                  label: 'Eliminar',
+                                  icon: Icons.delete_outline_rounded,
+                                  destructive: true,
+                                ),
+                              if (!isOwner)
+                                const KiruxSheetOption<String>(
+                                  value: 'report',
+                                  label: 'Reportar',
+                                  icon: Icons.flag_outlined,
+                                  color: Colors.orangeAccent,
+                                ),
+                            ];
+                            if (options.isEmpty) return;
+                            final val = await showKiruxOptionsSheet<String>(
+                              context,
+                              title: 'Opciones',
+                              options: options,
                             );
-                          } else if (val == 'download') {
-                            final url = imageMediaList.isNotEmpty
-                                ? imageMediaList.first
-                                : effectiveVideoUrl;
-                            if (url != null) unawaited(_downloadPostMedia(url));
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                if (_extractFeeling(post.content) != null ||
-                    _extractLocation(post.content) != null ||
-                    _extractMusic(post.content) != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        if (_extractFeeling(post.content) != null)
-                          _buildTagChip('feeling',
-                              _extractFeeling(post.content)!, colors),
-                        if (_extractLocation(post.content) != null)
-                          _buildTagChip('location',
-                              _extractLocation(post.content)!, colors),
-                        if (_extractMusic(post.content) != null)
-                          _buildTagChip(
-                              'music', _extractMusic(post.content)!, colors),
+                            if (!mounted || val == null) return;
+                            if (val == 'pin') {
+                              _togglePin();
+                            } else if (val == 'edit') {
+                              _editPost(context);
+                            } else if (val == 'delete') {
+                              _deletePost(context);
+                            } else if (val == 'report') {
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (_) => ReportSheet(
+                                    postId: post.id,
+                                    reportedUserId: post.userId),
+                              );
+                            } else if (val == 'download') {
+                              final url = imageMediaList.isNotEmpty
+                                  ? imageMediaList.first
+                                  : effectiveVideoUrl;
+                              if (url != null)
+                                unawaited(_downloadPostMedia(url));
+                            }
+                          },
+                        ),
                       ],
                     ),
                   ),
-                GestureDetector(
-                  onDoubleTap: _onDoubleTapLike,
-                  behavior: HitTestBehavior.opaque,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (post.repostInfo != null) ...[
-                        if (post.repostInfo!.commentary != null &&
-                            post.repostInfo!.commentary!.isNotEmpty)
+                  if (_extractFeeling(post.content) != null ||
+                      _extractLocation(post.content) != null ||
+                      _extractMusic(post.content) != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 2, 14, 6),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (_extractFeeling(post.content) != null)
+                            _buildTagChip('feeling',
+                                _extractFeeling(post.content)!, colors),
+                          if (_extractLocation(post.content) != null)
+                            _buildTagChip('location',
+                                _extractLocation(post.content)!, colors),
+                          if (_extractMusic(post.content) != null)
+                            _buildTagChip(
+                                'music', _extractMusic(post.content)!, colors),
+                        ],
+                      ),
+                    ),
+                  GestureDetector(
+                    onTap: widget.fullWidth ? null : _openThread,
+                    onDoubleTap: _onDoubleTapLike,
+                    behavior: HitTestBehavior.opaque,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (post.repostInfo != null) ...[
+                          if (post.repostInfo!.commentary != null &&
+                              post.repostInfo!.commentary!.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 6),
+                              child: _buildPostFormattedText(
+                                context,
+                                post.repostInfo!.commentary!,
+                                textColor,
+                                colors,
+                              ),
+                            ),
+                          _buildQuotedPostCard(
+                            context,
+                            post.repostInfo!,
+                            colors,
+                            textColor,
+                            subColor,
+                          ),
+                        ] else if (_extractCardBg(post.content) != null &&
+                            mediaList.isEmpty) ...[
+                          _buildFestiveCardBg(_extractCardBg(post.content)!,
+                              _cleanContent(post.content)),
+                        ] else if (_extractCardTheme(post.content) != null &&
+                            mediaList.isEmpty) ...[
+                          _buildThemedCard(_extractCardTheme(post.content)!,
+                              _cleanContent(post.content)),
+                        ] else if (_cleanContent(post.content).isNotEmpty) ...[
                           Padding(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 16, vertical: 6),
                             child: _buildPostFormattedText(
                               context,
-                              post.repostInfo!.commentary!,
+                              _cleanContent(post.content),
                               textColor,
                               colors,
                             ),
                           ),
-                        _buildQuotedPostCard(
-                          context,
-                          post.repostInfo!,
-                          colors,
-                          textColor,
-                          subColor,
-                        ),
-                      ] else if (_extractCardBg(post.content) != null &&
-                          mediaList.isEmpty) ...[
-                        _buildFestiveCardBg(_extractCardBg(post.content)!,
-                            _cleanContent(post.content)),
-                      ] else if (_extractCardTheme(post.content) != null &&
-                          mediaList.isEmpty) ...[
-                        _buildThemedCard(_extractCardTheme(post.content)!,
-                            _cleanContent(post.content)),
-                      ] else if (_cleanContent(post.content).isNotEmpty) ...[
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 6),
-                          child: _buildPostFormattedText(
-                            context,
-                            _cleanContent(post.content),
-                            textColor,
-                            colors,
-                          ),
-                        ),
-                      ],
-                      if ((post.stickerUrl ?? _extractSticker(post.content)) !=
-                              null &&
-                          (post.stickerUrl ?? _extractSticker(post.content))!
-                              .isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 8),
-                          child: Center(
-                            child: Container(
-                              constraints: const BoxConstraints(
-                                  maxHeight: 160, maxWidth: 160),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color:
-                                        colors.primary.withValues(alpha: 0.15),
-                                    blurRadius: 16,
-                                    spreadRadius: 2,
+                        ],
+                        if ((post.stickerUrl ??
+                                    _extractSticker(post.content)) !=
+                                null &&
+                            (post.stickerUrl ?? _extractSticker(post.content))!
+                                .isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 8),
+                            child: Center(
+                              child: Container(
+                                constraints: const BoxConstraints(
+                                    maxHeight: 160, maxWidth: 160),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: CachedNetworkImage(
+                                    imageUrl: UrlHelper.thumbnailUrl(
+                                      (post.stickerUrl ??
+                                          _extractSticker(post.content))!,
+                                      width: 320,
+                                    ),
+                                    memCacheWidth: 320,
+                                    fit: BoxFit.contain,
+                                    placeholder: (_, __) => const SizedBox(
+                                      width: 80,
+                                      height: 80,
+                                      child: Center(
+                                          child: CircularProgressIndicator(
+                                              strokeWidth: 2)),
+                                    ),
+                                    errorWidget: (_, __, ___) => Container(
+                                      width: 120,
+                                      height: 100,
+                                      color: colors.inputBg,
+                                      alignment: Alignment.center,
+                                      child: AdaptiveIcon(
+                                          Icons.broken_image_rounded,
+                                          color: colors.subtext,
+                                          size: 32),
+                                    ),
                                   ),
-                                ],
+                                ),
                               ),
+                            ),
+                          ),
+                        if (detectedUrl != null &&
+                            !UrlHelper.isMediaUrl(detectedUrl) &&
+                            mediaList.isEmpty &&
+                            (post.stickerUrl ??
+                                    _extractSticker(post.content)) ==
+                                null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            child: LinkPreviewCard(url: detectedUrl),
+                          ),
+                        if (poll != null)
+                          PostPollWidget(
+                            postId: post.id,
+                            poll: poll,
+                            centerOptions: post.isAnonymous,
+                          ),
+                        if (post.repostInfo == null &&
+                            imageMediaList.length > 1) ...[
+                          const SizedBox(height: 6),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Column(
+                              children: [
+                                SizedBox(
+                                  height: mediaPreviewHeight,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(16),
+                                    child: PageView.builder(
+                                      itemCount: imageMediaList.length,
+                                      onPageChanged: (idx) => setState(
+                                          () => _currentCarouselIndex = idx),
+                                      itemBuilder: (ctx, i) {
+                                        final imgUrl = imageMediaList[i];
+                                        return GestureDetector(
+                                          onTap: () =>
+                                              _showImageViewer(context, imgUrl),
+                                          child: CachedNetworkImage(
+                                            imageUrl: UrlHelper.thumbnailUrl(
+                                              imgUrl,
+                                              width: _feedImageDecodeWidth(
+                                                  context),
+                                            ),
+                                            fit: BoxFit.contain,
+                                            width: double.infinity,
+                                            height: mediaPreviewHeight,
+                                            memCacheWidth:
+                                                _feedImageDecodeWidth(context),
+                                            placeholder: (_, __) => Container(
+                                              color: colors.inputBg,
+                                              child: const Center(
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                          strokeWidth: 2)),
+                                            ),
+                                            errorWidget: (_, __, ___) =>
+                                                Container(
+                                              color: colors.inputBg,
+                                              child: Center(
+                                                child: Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    AdaptiveIcon(
+                                                        Icons
+                                                            .broken_image_rounded,
+                                                        color: colors.subtext,
+                                                        size: 36),
+                                                    const SizedBox(height: 6),
+                                                    Text(
+                                                        'No se pudo cargar la imagen',
+                                                        style: TextStyle(
+                                                            color:
+                                                                colors.subtext,
+                                                            fontSize: 12)),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: List.generate(
+                                    imageMediaList.length,
+                                    (idx) => AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 250),
+                                      curve: Curves.easeOutCubic,
+                                      margin: const EdgeInsets.symmetric(
+                                          horizontal: 3),
+                                      width:
+                                          _currentCarouselIndex == idx ? 20 : 6,
+                                      height: 6,
+                                      decoration: BoxDecoration(
+                                        color: _currentCarouselIndex == idx
+                                            ? colors.primary
+                                            : colors.subtext
+                                                .withValues(alpha: 0.35),
+                                        borderRadius: BorderRadius.circular(3),
+                                        boxShadow: _currentCarouselIndex == idx
+                                            ? []
+                                            : null,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else if (post.repostInfo == null &&
+                            imageMediaList.length == 1) ...[
+                          const SizedBox(height: 6),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: GestureDetector(
+                              onTap: () => _showImageViewer(
+                                  context, imageMediaList.first),
                               child: ClipRRect(
                                 borderRadius: BorderRadius.circular(16),
                                 child: CachedNetworkImage(
                                   imageUrl: UrlHelper.thumbnailUrl(
-                                    (post.stickerUrl ??
-                                        _extractSticker(post.content))!,
-                                    width: 320,
-                                  ),
-                                  memCacheWidth: 320,
-                                  fit: BoxFit.contain,
-                                  placeholder: (_, __) => const SizedBox(
-                                    width: 80,
-                                    height: 80,
-                                    child: Center(
-                                        child: CircularProgressIndicator(
-                                            strokeWidth: 2)),
-                                  ),
-                                  errorWidget: (_, __, ___) => Container(
-                                    width: 120,
-                                    height: 100,
-                                    color: colors.inputBg,
-                                    alignment: Alignment.center,
-                                    child: AdaptiveIcon(
-                                        Icons.broken_image_rounded,
-                                        color: colors.subtext,
-                                        size: 32),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (detectedUrl != null &&
-                          !UrlHelper.isMediaUrl(detectedUrl) &&
-                          mediaList.isEmpty &&
-                          (post.stickerUrl ?? _extractSticker(post.content)) ==
-                              null)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          child: LinkPreviewCard(url: detectedUrl),
-                        ),
-                      if (poll != null)
-                        PostPollWidget(
-                          postId: post.id,
-                          poll: poll,
-                          centerOptions: post.isAnonymous,
-                        ),
-                      if (post.repostInfo == null &&
-                          imageMediaList.length > 1) ...[
-                        const SizedBox(height: 6),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Column(
-                            children: [
-                              SizedBox(
-                                height: mediaPreviewHeight,
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: PageView.builder(
-                                    itemCount: imageMediaList.length,
-                                    onPageChanged: (idx) => setState(
-                                        () => _currentCarouselIndex = idx),
-                                    itemBuilder: (ctx, i) {
-                                      final imgUrl = imageMediaList[i];
-                                      return GestureDetector(
-                                        onTap: () =>
-                                            _showImageViewer(context, imgUrl),
-                                        child: CachedNetworkImage(
-                                          imageUrl: UrlHelper.thumbnailUrl(
-                                            imgUrl,
-                                            width:
-                                                _feedImageDecodeWidth(context),
-                                          ),
-                                          fit: BoxFit.contain,
-                                          width: double.infinity,
-                                          height: mediaPreviewHeight,
-                                          memCacheWidth:
-                                              _feedImageDecodeWidth(context),
-                                          placeholder: (_, __) => Container(
-                                            color: colors.inputBg,
-                                            child: const Center(
-                                                child:
-                                                    CircularProgressIndicator(
-                                                        strokeWidth: 2)),
-                                          ),
-                                          errorWidget: (_, __, ___) =>
-                                              Container(
-                                            color: colors.inputBg,
-                                            child: Center(
-                                              child: Column(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  AdaptiveIcon(
-                                                      Icons
-                                                          .broken_image_rounded,
-                                                      color: colors.subtext,
-                                                      size: 36),
-                                                  const SizedBox(height: 6),
-                                                  Text(
-                                                      'No se pudo cargar la imagen',
-                                                      style: TextStyle(
-                                                          color: colors.subtext,
-                                                          fontSize: 12)),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: List.generate(
-                                  imageMediaList.length,
-                                  (idx) => AnimatedContainer(
-                                    duration: const Duration(milliseconds: 250),
-                                    curve: Curves.easeOutCubic,
-                                    margin: const EdgeInsets.symmetric(
-                                        horizontal: 3),
-                                    width:
-                                        _currentCarouselIndex == idx ? 20 : 6,
-                                    height: 6,
-                                    decoration: BoxDecoration(
-                                      color: _currentCarouselIndex == idx
-                                          ? colors.primary
-                                          : colors.subtext
-                                              .withValues(alpha: 0.35),
-                                      borderRadius: BorderRadius.circular(3),
-                                      boxShadow: _currentCarouselIndex == idx
-                                          ? [
-                                              BoxShadow(
-                                                color: colors.primary
-                                                    .withValues(alpha: 0.5),
-                                                blurRadius: 6,
-                                                spreadRadius: 1,
-                                              ),
-                                            ]
-                                          : null,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ] else if (post.repostInfo == null &&
-                          imageMediaList.length == 1) ...[
-                        const SizedBox(height: 6),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: GestureDetector(
-                            onTap: () =>
-                                _showImageViewer(context, imageMediaList.first),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(16),
-                              child: CachedNetworkImage(
-                                imageUrl: UrlHelper.thumbnailUrl(
-                                  imageMediaList.first,
-                                  width: _feedImageDecodeWidth(context),
-                                ),
-                                width: double.infinity,
-                                fit: BoxFit.contain,
-                                memCacheWidth: _feedImageDecodeWidth(context),
-                                placeholder: (_, __) => Container(
-                                  height: mediaPreviewHeight,
-                                  color: colors.inputBg,
-                                  child: Center(
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                          colors.primary),
-                                    ),
-                                  ),
-                                ),
-                                errorWidget: (_, __, ___) => Container(
-                                  height: mediaPreviewHeight,
-                                  color: colors.inputBg,
-                                  child: Center(
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        AdaptiveIcon(Icons.broken_image_rounded,
-                                            color: colors.subtext, size: 36),
-                                        const SizedBox(height: 6),
-                                        Text('No se pudo cargar la imagen',
-                                            style: TextStyle(
-                                                color: colors.subtext,
-                                                fontSize: 12)),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                      if (effectiveVideoUrl != null) ...[
-                        const SizedBox(height: 8),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: PostVideoPlayer(
-                            videoUrl: effectiveVideoUrl,
-                            postId: post.id,
-                            initiallyLiked: post.userHasLiked,
-                            onDoubleTapLike:
-                                post.userHasLiked ? null : _onDoubleTapLike,
-                            thumbnailUrl: imageMediaList.isNotEmpty
-                                ? UrlHelper.thumbnailUrl(
                                     imageMediaList.first,
                                     width: _feedImageDecodeWidth(context),
-                                  )
-                                : (post.imageUrl != null &&
-                                        !UrlHelper.isVideoUrl(post.imageUrl!)
-                                    ? UrlHelper.thumbnailUrl(
-                                        post.imageUrl,
-                                        width: _feedImageDecodeWidth(context),
-                                      )
-                                    : null),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 2, 6, 10),
-                  child: Column(
-                    children: [
-                      Divider(
-                        height: 1,
-                        thickness: 0.5,
-                        color: colors.border.withValues(alpha: 0.35),
-                        indent: 8,
-                        endIndent: 8,
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          _LikeActionBtn(
-                            liked: post.userHasLiked,
-                            label: AppTheme.formatCount(post.likeCount),
-                            onTap: () {
-                              if (!_likePending) unawaited(_handleLikeTap());
-                            },
-                          ),
-                          _ActionBtn(
-                            icon: Icons.chat_bubble_outline_rounded,
-                            activeIcon: Icons.chat_bubble_rounded,
-                            color: subColor,
-                            activeColor: AppTheme.twitterBlue,
-                            label: AppTheme.formatCount(post.commentCount),
-                            tooltip: 'Ver comentarios',
-                            onTap: () => _openComments(context),
-                          ),
-                          _ActionBtn(
-                            icon: Icons.reply_rounded,
-                            activeIcon: Icons.reply_rounded,
-                            color: subColor,
-                            activeColor: colors.primary,
-                            label: '',
-                            tooltip: 'Responder',
-                            onTap: widget.onRepost ??
-                                () => _defaultRepost(context),
-                          ),
-                          _BookmarkActionBtn(postId: post.id),
-                          _ActionBtn(
-                            icon: Icons.visibility_outlined,
-                            activeIcon: Icons.visibility_outlined,
-                            color: subColor,
-                            activeColor: colors.primary,
-                            label: AppTheme.formatCount(post.viewCount),
-                            tooltip: 'Visualizaciones',
-                            onTap: () {},
-                          ),
-                          _ActionBtn(
-                            icon: Icons.smart_toy_outlined,
-                            activeIcon: Icons.smart_toy_rounded,
-                            color: subColor,
-                            activeColor: colors.primary,
-                            label: '',
-                            tooltip: 'Explicar con Krix',
-                            onTap: () {
-                              final postText = post.content;
-                              Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => KrixChatScreen(
-                                    initialPrompt:
-                                        'Explica este post de Kirux: $postText',
+                                  ),
+                                  width: double.infinity,
+                                  fit: BoxFit.contain,
+                                  memCacheWidth: _feedImageDecodeWidth(context),
+                                  placeholder: (_, __) => Container(
+                                    height: mediaPreviewHeight,
+                                    color: colors.inputBg,
+                                    child: Center(
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                                colors.primary),
+                                      ),
+                                    ),
+                                  ),
+                                  errorWidget: (_, __, ___) => Container(
+                                    height: mediaPreviewHeight,
+                                    color: colors.inputBg,
+                                    child: Center(
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          AdaptiveIcon(
+                                              Icons.broken_image_rounded,
+                                              color: colors.subtext,
+                                              size: 36),
+                                          const SizedBox(height: 6),
+                                          Text('No se pudo cargar la imagen',
+                                              style: TextStyle(
+                                                  color: colors.subtext,
+                                                  fontSize: 12)),
+                                        ],
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              );
-                            },
-                          ),
-                          _ActionBtn(
-                            icon: Icons.share_outlined,
-                            activeIcon: Icons.share_rounded,
-                            color: subColor,
-                            activeColor: colors.secondary,
-                            label: '',
-                            tooltip: 'Compartir publicación',
-                            onTap: () => _sharePost(post),
+                              ),
+                            ),
                           ),
                         ],
-                      ),
-                    ],
+                        if (effectiveVideoUrl != null) ...[
+                          const SizedBox(height: 8),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: PostVideoPlayer(
+                              videoUrl: effectiveVideoUrl,
+                              postId: post.id,
+                              initiallyLiked: post.userHasLiked,
+                              onDoubleTapLike:
+                                  post.userHasLiked ? null : _onDoubleTapLike,
+                              thumbnailUrl: imageMediaList.isNotEmpty
+                                  ? UrlHelper.thumbnailUrl(
+                                      imageMediaList.first,
+                                      width: _feedImageDecodeWidth(context),
+                                    )
+                                  : (post.imageUrl != null &&
+                                          !UrlHelper.isVideoUrl(post.imageUrl!)
+                                      ? UrlHelper.thumbnailUrl(
+                                          post.imageUrl,
+                                          width: _feedImageDecodeWidth(context),
+                                        )
+                                      : null),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-            if (_showHeartAnim)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Center(
-                    child: AnimatedBuilder(
-                      animation: _heartAnimController,
-                      builder: (context, child) {
-                        return Opacity(
-                          opacity: _heartOpacityAnim.value.clamp(0.0, 1.0),
-                          child: Transform.scale(
-                            scale: _heartScaleAnim.value,
-                            child: Container(
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color:
-                                        colors.primary.withValues(alpha: 0.45),
-                                    blurRadius: 35,
-                                    spreadRadius: 12,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 2, 6, 10),
+                    child: Column(
+                      children: [
+                        Divider(
+                          height: 1,
+                          thickness: 0.5,
+                          color: colors.border.withValues(alpha: 0.35),
+                          indent: 8,
+                          endIndent: 8,
+                        ),
+                        const SizedBox(height: 2),
+                        if (widget.fullWidth)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(10, 12, 10, 4),
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                _detailTimestamp(context, post.createdAt),
+                                style: TextStyle(color: subColor, fontSize: 13),
+                              ),
+                            ),
+                          ),
+                        LayoutBuilder(
+                          builder: (context, constraints) =>
+                              SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  minWidth: constraints.maxWidth),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  _LikeActionBtn(
+                                    liked: post.userHasLiked,
+                                    label: AppTheme.formatCount(post.likeCount),
+                                    onTap: () {
+                                      if (!_likePending)
+                                        unawaited(_handleLikeTap());
+                                    },
+                                  ),
+                                  _ActionBtn(
+                                    icon: Icons.chat_bubble_outline_rounded,
+                                    color: subColor,
+                                    label:
+                                        AppTheme.formatCount(post.commentCount),
+                                    tooltip: 'Ver comentarios',
+                                    onTap: () => _openComments(context),
+                                  ),
+                                  _BookmarkActionBtn(postId: post.id),
+                                  _ActionBtn(
+                                    icon: Icons.share_outlined,
+                                    color: subColor,
+                                    label: '',
+                                    tooltip: 'Compartir publicación',
+                                    onTap: () => _sharePost(post),
+                                  ),
+                                  _ActionBtn(
+                                    icon: Icons.repeat_rounded,
+                                    color: subColor,
+                                    label: '',
+                                    tooltip: 'Repostear',
+                                    onTap: widget.onRepost ??
+                                        () => _defaultRepost(context),
+                                  ),
+                                  SizedBox(
+                                    height: 18,
+                                    child: VerticalDivider(
+                                        width: 8,
+                                        thickness: 1,
+                                        color: colors.border),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4),
+                                    child: Semantics(
+                                      label:
+                                          '${post.viewCount} visualizaciones',
+                                      excludeSemantics: true,
+                                      child: Row(
+                                        children: [
+                                          AdaptiveIcon(
+                                              Icons.visibility_outlined,
+                                              color: subColor,
+                                              size: 19),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                              AppTheme.formatCount(
+                                                  post.viewCount),
+                                              style: TextStyle(
+                                                  color: subColor,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600)),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip:
+                                        'Preguntar a Krix sobre esta publicación',
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => KrixChatScreen(
+                                          initialPrompt:
+                                              'Explica esta publicación de Kirux: ${post.cleanContent}\nhttps://kirux.eu/post/${post.id}',
+                                        ),
+                                      ),
+                                    ),
+                                    icon: ClipOval(
+                                      child: Image.asset(
+                                          'assets/images/krix.jpeg',
+                                          width: 23,
+                                          height: 23,
+                                          fit: BoxFit.cover),
+                                    ),
                                   ),
                                 ],
                               ),
-                              child: AdaptiveIcon(Icons.favorite_rounded,
-                                  color: colors.primary, size: 90),
                             ),
                           ),
-                        );
-                      },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (_showHeartAnim)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Center(
+                      child: AnimatedBuilder(
+                        animation: _heartAnimController,
+                        builder: (context, child) {
+                          return Opacity(
+                            opacity: _heartOpacityAnim.value.clamp(0.0, 1.0),
+                            child: Transform.scale(
+                              scale: _heartScaleAnim.value,
+                              child: Container(
+                                padding: const EdgeInsets.all(20),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                ),
+                                child: AdaptiveIcon(Icons.favorite_rounded,
+                                    color: colors.primary, size: 90),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1783,7 +1862,7 @@ class _PostCardState extends State<PostCard>
     final matches = codeRegex.allMatches(text);
 
     final postTextStyle = TextStyle(
-      fontSize: 15.5,
+      fontSize: widget.fullWidth ? 17 : 15.5,
       color: textColor,
       height: 1.45,
       fontWeight: FontWeight.w400,
@@ -1792,11 +1871,12 @@ class _PostCardState extends State<PostCard>
     final highlightStyle = TextStyle(
       color: colors.primary,
       fontWeight: FontWeight.w700,
-      fontSize: 15.5,
+      fontSize: widget.fullWidth ? 17 : 15.5,
     );
 
     if (matches.isEmpty) {
       return RichText(
+        textScaler: MediaQuery.textScalerOf(context),
         text: TextSpan(
           style: postTextStyle,
           children: parseRichText(
@@ -1905,18 +1985,14 @@ class _PostCardState extends State<PostCard>
 
 class _ActionBtn extends StatefulWidget {
   final IconData icon;
-  final IconData activeIcon;
   final Color color;
-  final Color activeColor;
   final String label;
   final String? tooltip;
   final VoidCallback onTap;
 
   const _ActionBtn({
     required this.icon,
-    required this.activeIcon,
     required this.color,
-    required this.activeColor,
     required this.label,
     this.tooltip,
     required this.onTap,

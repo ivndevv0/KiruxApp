@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../services/system/visible_refresh.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/community/community_model.dart';
@@ -20,7 +21,8 @@ class CommunitiesScreen extends StatefulWidget {
   State<CommunitiesScreen> createState() => _CommunitiesScreenState();
 }
 
-class _CommunitiesScreenState extends State<CommunitiesScreen> {
+class _CommunitiesScreenState extends State<CommunitiesScreen>
+    with VisibleRefresh<CommunitiesScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   final ScrollController _communityScrollCtrl = ScrollController();
   Timer? _searchDebounce;
@@ -67,6 +69,17 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
 
   String? get _currentUid =>
       _currentUserId ?? _currentUser?.id ?? AuthService.instance?.currentUserId;
+
+  @override
+  Future<void> refreshVisibleContent() async {
+    if (!_isLoading &&
+        !_isRefreshing &&
+        !_isLoadingMore &&
+        (!_communityScrollCtrl.hasClients ||
+            _communityScrollCtrl.position.pixels < 80)) {
+      await _loadCommunities();
+    }
+  }
 
   @override
   void initState() {
@@ -798,12 +811,6 @@ class _CommunitiesScreenState extends State<CommunitiesScreen> {
               MaterialPageRoute(
                   builder: (_) => const SearchScreen(initialTab: 2)),
             ),
-          ),
-          IconButton(
-            icon: const AdaptiveIcon(Icons.refresh_rounded),
-            color: colors.text,
-            tooltip: 'Actualizar comunidades',
-            onPressed: _loadCommunities,
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),

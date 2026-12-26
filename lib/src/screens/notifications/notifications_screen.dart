@@ -12,6 +12,7 @@ import '../profile/profile_screen.dart';
 import '../chat/dms_screen.dart';
 import '../system/maintenance_screen.dart';
 import '../../services/system/app_refresh_service.dart';
+import '../../services/system/visible_refresh.dart';
 import '../../widgets/common/liquid_glass.dart';
 import '../../widgets/common/user_avatar.dart';
 
@@ -72,13 +73,6 @@ class _NotificationBadgeState extends State<NotificationBadge> {
               decoration: BoxDecoration(
                 color: AppTheme.primaryColor,
                 borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppTheme.primaryColor.withValues(alpha: 0.45),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
               ),
               constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
               child: AnimatedSwitcher(
@@ -111,36 +105,32 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, VisibleRefresh<NotificationsScreen> {
   List<NotificationModel> _notifs = [];
   List<Map<String, dynamic>> _followRequests = [];
   bool _isLoading = true;
   late TabController _tabCtrl;
-  Timer? _pollTimer;
+  bool _requestInFlight = false;
+
+  @override
+  Future<void> refreshVisibleContent() => _load(showLoading: false);
 
   @override
   void initState() {
     super.initState();
     _tabCtrl = TabController(length: 4, vsync: this);
     _load();
-    _pollTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) _load(showLoading: false);
-    });
-    AppRefreshService.instance.registerListener('notifs_screen', () async {
-      if (mounted) await _load(showLoading: false);
-    });
   }
 
   @override
   void dispose() {
-    AppRefreshService.instance.unregisterListener('notifs_screen');
     _tabCtrl.dispose();
-    _pollTimer?.cancel();
     super.dispose();
   }
 
   Future<void> _load({bool showLoading = true}) async {
-    if (!mounted) return;
+    if (!mounted || _requestInFlight) return;
+    _requestInFlight = true;
     if (showLoading) setState(() => _isLoading = true);
     try {
       final auth = Provider.of<AuthService>(context, listen: false);
@@ -170,6 +160,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         ));
       }
     } finally {
+      _requestInFlight = false;
       if (mounted && showLoading) setState(() => _isLoading = false);
     }
   }
@@ -316,11 +307,6 @@ class _NotificationsScreenState extends State<NotificationsScreen>
             icon: const AdaptiveIcon(Icons.system_update_rounded,
                 color: AppTheme.primaryColor),
             onPressed: () => UpdateService.showVersionBottomSheet(context),
-          ),
-          IconButton(
-            tooltip: 'Refrescar',
-            icon: AdaptiveIcon(Icons.refresh_rounded, color: colors.subtext),
-            onPressed: _load,
           ),
         ],
         bottom: PreferredSize(

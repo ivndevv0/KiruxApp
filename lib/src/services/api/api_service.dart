@@ -230,6 +230,7 @@ class ApiService {
     String filter = 'algoritmo',
     String mode = 'publico',
     String? seen,
+    String? history,
     int? limit,
     int? offset,
     String? before,
@@ -241,6 +242,7 @@ class ApiService {
           filter: filter,
           mode: mode,
           seen: seen,
+          history: history,
           limit: limit,
           offset: offset,
           before: before,
@@ -317,6 +319,7 @@ class ApiService {
     String filter = 'algoritmo',
     String mode = 'publico',
     String? seen,
+    String? history,
     int? limit,
     int? offset,
     String? before,
@@ -328,6 +331,7 @@ class ApiService {
       final params = <String, String>{
         if (filter.isNotEmpty) 'filter': filter,
         if (seen != null && seen.isNotEmpty) 'seen': seen,
+        if (history != null) 'history': history,
         if (mode == 'anonimos') 'filter': 'anonimo',
         if (limit != null) 'limit': limit.toString(),
         if (offset != null) 'offset': offset.toString(),
@@ -360,13 +364,18 @@ class ApiService {
       } else if (decoded is Map && decoded['data'] is List) {
         rawList = decoded['data'] as List;
       } else {
+        if (history != null) {
+          throw const FormatException('Respuesta del feed no válida');
+        }
         final cached = await getCachedFeed(mode: mode, filter: filter);
         if (cached.isNotEmpty) return cached;
         return [];
       }
 
       if (owner != await _getUid()) return [];
-      if ((before == null || before.isEmpty) &&
+      if (history != 'seen' &&
+          (seen == null || seen.isEmpty) &&
+          (before == null || before.isEmpty) &&
           (offset == null || offset == 0)) {
         unawaited(_saveFeedToCache(mode, filter, rawList));
       }

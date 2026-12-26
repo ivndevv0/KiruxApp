@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/system/visible_refresh.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:provider/provider.dart';
 import '../../services/auth/auth_service.dart';
@@ -24,7 +25,18 @@ class AdminScreen extends StatefulWidget {
 }
 
 class _AdminScreenState extends State<AdminScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, VisibleRefresh<AdminScreen> {
+  @override
+  Future<void> refreshVisibleContent() async {
+    if (_isLoading) return;
+    if (!_isAuthorized && _permissionCheckFailed) {
+      await _checkAccess();
+    } else if (_isAuthorized) {
+      final stats = await ApiService.getAdminStats();
+      if (mounted) setState(() => _stats = stats);
+    }
+  }
+
   UserModel? _myProfile;
   bool _isLoading = true;
   bool _isAuthorized = false;
@@ -335,12 +347,6 @@ class _AdminScreenState extends State<AdminScreen>
           ),
         ),
         actions: [
-          IconButton(
-            tooltip: 'Actualizar datos',
-            icon: AdaptiveIcon(Icons.refresh_rounded,
-                color: p.subtext, size: 20),
-            onPressed: _checkAccess,
-          ),
           if (hasConfigTab)
             IconButton(
               tooltip: 'Ajustes del sistema',

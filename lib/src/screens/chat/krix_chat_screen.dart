@@ -403,7 +403,7 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
               if (_msgs.isNotEmpty)
                 IconButton(
                   icon: AdaptiveIcon(
-                    Icons.refresh_rounded,
+                    Icons.add_comment_outlined,
                     color: colors.subtext,
                     size: 20,
                   ),
@@ -439,13 +439,6 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.primary.withValues(alpha: 0.24),
-                      blurRadius: 28,
-                      spreadRadius: 2,
-                    ),
-                  ],
                 ),
                 child: ClipOval(
                   child: Image.asset(
@@ -537,13 +530,6 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
                 bottomLeft: Radius.circular(20),
                 bottomRight: Radius.circular(6),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: colors.primary.withValues(alpha: 0.18),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
@@ -789,15 +775,7 @@ class _KrixChatScreenState extends State<KrixChatScreen> {
                         ? colors.primary
                         : colors.subtext.withValues(alpha: 0.16),
                     shape: BoxShape.circle,
-                    boxShadow: canSend
-                        ? [
-                            BoxShadow(
-                              color: colors.primary.withValues(alpha: 0.35),
-                              blurRadius: 12,
-                              offset: const Offset(0, 3),
-                            ),
-                          ]
-                        : null,
+                    boxShadow: canSend ? [] : null,
                   ),
                   child: Material(
                     color: Colors.transparent,

@@ -38,15 +38,7 @@ class ActivityStreakWidget extends StatelessWidget {
                         border: Border.all(
                           color: completed ? const Color(0xFFFF9800) : colors.border.withValues(alpha: 0.5),
                         ),
-                        boxShadow: completed
-                            ? [
-                                BoxShadow(
-                                  color: const Color(0xFFFF5722).withValues(alpha: 0.35),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                )
-                              ]
-                            : null,
+                        boxShadow: completed ? [] : null,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -96,15 +88,7 @@ class ActivityStreakWidget extends StatelessWidget {
                         color: completed ? const Color(0xFFFF7043).withValues(alpha: 0.6) : colors.border,
                         width: 1.2,
                       ),
-                      boxShadow: completed
-                          ? [
-                              BoxShadow(
-                                color: const Color(0xFFFF5722).withValues(alpha: 0.15),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              )
-                            ]
-                          : null,
+                      boxShadow: completed ? [] : null,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

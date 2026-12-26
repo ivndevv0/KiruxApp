@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/system/visible_refresh.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:provider/provider.dart';
 import '../../services/api/api_service.dart';
@@ -12,7 +13,8 @@ class BookmarksScreen extends StatefulWidget {
   State<BookmarksScreen> createState() => _BookmarksScreenState();
 }
 
-class _BookmarksScreenState extends State<BookmarksScreen> {
+class _BookmarksScreenState extends State<BookmarksScreen>
+    with VisibleRefresh<BookmarksScreen> {
   List<dynamic> _allPosts = [];
   bool _isLoading = true;
   bool _isLoadingMore = false;
@@ -25,6 +27,15 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
   String _selectedFilter = 'all';
   final TextEditingController _searchCtrl = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+
+  @override
+  Future<void> refreshVisibleContent() async {
+    if (!_isLoading &&
+        (!_scrollController.hasClients ||
+            _scrollController.position.pixels < 80)) {
+      await _load(silent: true);
+    }
+  }
 
   @override
   void initState() {
@@ -49,14 +60,14 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
     }
   }
 
-  Future<void> _load({bool loadMore = false}) async {
+  Future<void> _load({bool loadMore = false, bool silent = false}) async {
     if (_requestInFlight || (loadMore && !_hasMore)) return;
     _requestInFlight = true;
     if (loadMore) {
       setState(() => _isLoadingMore = true);
     } else {
       setState(() {
-        _isLoading = true;
+        _isLoading = !silent;
         _before = null;
         _beforeId = null;
         _offset = 0;
@@ -160,12 +171,6 @@ class _BookmarksScreenState extends State<BookmarksScreen> {
               ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: AdaptiveIcon(Icons.refresh_rounded, color: colors.subtext),
-            onPressed: _load,
-          ),
-        ],
       ),
       body: Column(
         children: [

@@ -186,13 +186,6 @@ class _CreatePostNavButtonState extends State<_CreatePostNavButton>
           decoration: BoxDecoration(
             color: navGreen,
             shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: navGreen.withValues(alpha: 0.45),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
-              ),
-            ],
           ),
           child: AdaptiveIcon(Icons.add_rounded, color: colors.onPrimary, size: 26),
         ),
@@ -274,15 +267,7 @@ class _NavItem extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isActive ? activeColor : Colors.transparent,
                   borderRadius: BorderRadius.circular(2),
-                  boxShadow: isActive
-                      ? [
-                          BoxShadow(
-                            color: activeColor.withValues(alpha: 0.6),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ]
-                      : null,
+                  boxShadow: isActive ? [] : null,
                 ),
               ),
             ],

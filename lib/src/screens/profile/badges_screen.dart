@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/system/visible_refresh.dart';
 import 'package:flutter/services.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../models/badges/badge_model.dart';
@@ -20,7 +21,8 @@ class BadgesScreen extends StatefulWidget {
   State<BadgesScreen> createState() => _BadgesScreenState();
 }
 
-class _BadgesScreenState extends State<BadgesScreen> {
+class _BadgesScreenState extends State<BadgesScreen>
+    with VisibleRefresh<BadgesScreen> {
   static const int _maxEquippedBadges = 8;
   List<BadgeModel> _badges = const [];
   Set<String> _equippedIds = <String>{};
@@ -29,22 +31,29 @@ class _BadgesScreenState extends State<BadgesScreen> {
   String? _error;
 
   @override
+  Future<void> refreshVisibleContent() async {
+    if (!_loading && !_customizeMode) await _load(silent: true);
+  }
+
+  @override
   void initState() {
     super.initState();
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool silent = false}) async {
+    if (!silent)
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
     try {
       final badges = widget.isOwn
           ? await ApiService.getBadgeCollection()
           : await ApiService.getUserBadges(widget.userId);
-      if (!mounted) return;
+      if (!mounted || (silent && _customizeMode)) return;
       setState(() {
+        _error = null;
         _badges = badges;
         _equippedIds = badges
             .where((badge) => badge.equipped)
@@ -53,7 +62,7 @@ class _BadgesScreenState extends State<BadgesScreen> {
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || (silent && _badges.isNotEmpty)) return;
       setState(() {
         _error = 'No se pudieron cargar las insignias.';
         _loading = false;
@@ -550,13 +559,6 @@ class _BadgesScreenState extends State<BadgesScreen> {
             fontWeight: FontWeight.w800,
           ),
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Actualizar colección',
-            onPressed: _loading ? null : _load,
-            icon: AdaptiveIcon(Icons.refresh_rounded, color: colors.subtext),
-          ),
-        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())

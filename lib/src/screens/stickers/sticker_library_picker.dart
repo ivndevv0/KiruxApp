@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../../services/system/visible_refresh.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
@@ -22,7 +23,13 @@ class StickerLibraryPicker extends StatefulWidget {
   State<StickerLibraryPicker> createState() => _StickerLibraryPickerState();
 }
 
-class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
+class _StickerLibraryPickerState extends State<StickerLibraryPicker>
+    with VisibleRefresh<StickerLibraryPicker> {
+  @override
+  Future<void> refreshVisibleContent() async {
+    if (!_loading && !_refreshing) await _load(refresh: true);
+  }
+
   static const _tabNames = [
     'Todos',
     'Populares',
@@ -109,20 +116,26 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
     } else {
       setState(() => _loading = true);
     }
-    final results = await Future.wait<dynamic>([
-      ApiService.getApprovedStickers(forceRefresh: refresh),
-      ApiService.getStickerLibrary(forceRefresh: refresh),
-    ]);
-    if (!mounted) return;
-    setState(() {
-      _stickers = (results[0] as List<Map<String, dynamic>>?) ?? [];
-      _library = Map<String, dynamic>.from(results[1] as Map? ?? const {});
-      _library['favorites'] ??= <String>[];
-      _library['recents'] ??= <String>[];
-      _library['collections'] ??= <Map<String, dynamic>>[];
-      _loading = false;
-      _refreshing = false;
-    });
+    try {
+      final results = await Future.wait<dynamic>([
+        ApiService.getApprovedStickers(forceRefresh: refresh),
+        ApiService.getStickerLibrary(forceRefresh: refresh),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _stickers = (results[0] as List<Map<String, dynamic>>?) ?? [];
+        _library = Map<String, dynamic>.from(results[1] as Map? ?? const {});
+        _library['favorites'] ??= <String>[];
+        _library['recents'] ??= <String>[];
+        _library['collections'] ??= <Map<String, dynamic>>[];
+      });
+    } finally {
+      if (mounted)
+        setState(() {
+          _loading = false;
+          _refreshing = false;
+        });
+    }
   }
 
   Future<void> _saveLibrary() async {
@@ -613,16 +626,6 @@ class _StickerLibraryPickerState extends State<StickerLibraryPicker> {
                       borderSide: BorderSide.none),
                 ),
               ),
-            ),
-            IconButton(
-              tooltip: 'Actualizar stickers',
-              onPressed: _refreshing ? null : () => _load(refresh: true),
-              icon: _refreshing
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : const AdaptiveIcon(Icons.refresh_rounded),
             ),
             if (_tab == 4)
               IconButton(

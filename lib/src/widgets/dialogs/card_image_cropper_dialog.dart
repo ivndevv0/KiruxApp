@@ -255,13 +255,6 @@ class _CardImageCropperDialogState extends State<CardImageCropperDialog> {
                     color: colors.primary.withValues(alpha: 0.6),
                     width: 2,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.primary.withValues(alpha: 0.25),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
                 child: Stack(
                   fit: StackFit.expand,

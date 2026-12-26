@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../services/system/visible_refresh.dart';
 import 'package:flutter/services.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 import '../../../models/post/comment_model.dart';
@@ -15,7 +16,12 @@ class AdminPostsTab extends StatefulWidget {
 }
 
 class _PostsTabState extends State<AdminPostsTab>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, VisibleRefresh<AdminPostsTab> {
+  @override
+  Future<void> refreshVisibleContent() async {
+    if (!_isLoading && _searchCtrl.text.isEmpty) await _load(silent: true);
+  }
+
   @override
   bool get wantKeepAlive => true;
 
@@ -36,8 +42,8 @@ class _PostsTabState extends State<AdminPostsTab>
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() => _isLoading = true);
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) setState(() => _isLoading = true);
     try {
       final posts = await ApiService.getAdminPosts();
       final postIds = posts.map((p) => p['id'].toString()).toList();
@@ -66,7 +72,7 @@ class _PostsTabState extends State<AdminPostsTab>
         });
       }
     } catch (error) {
-      if (mounted) {
+      if (mounted && !silent) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('No se pudieron cargar las publicaciones: $error'),
@@ -717,19 +723,6 @@ class _PostsTabState extends State<AdminPostsTab>
                       fontSize: 12,
                       fontWeight: FontWeight.w500),
                 ),
-                const Spacer(),
-                GestureDetector(
-                  onTap: _load,
-                  child: Row(
-                    children: [
-                      AdaptiveIcon(Icons.refresh_rounded,
-                          color: p.subtext, size: 14),
-                      const SizedBox(width: 4),
-                      Text('Actualizar',
-                          style: TextStyle(color: p.subtext, fontSize: 12)),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
@@ -1108,7 +1101,13 @@ class _AdminCommentsSheet extends StatefulWidget {
   State<_AdminCommentsSheet> createState() => _AdminCommentsSheetState();
 }
 
-class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
+class _AdminCommentsSheetState extends State<_AdminCommentsSheet>
+    with VisibleRefresh<_AdminCommentsSheet> {
+  @override
+  Future<void> refreshVisibleContent() async {
+    if (!_isLoading) await _loadComments(silent: true);
+  }
+
   List<CommentModel> _comments = [];
   bool _isLoading = true;
 
@@ -1118,8 +1117,8 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
     _loadComments();
   }
 
-  Future<void> _loadComments() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadComments({bool silent = false}) async {
+    if (!silent) setState(() => _isLoading = true);
     try {
       final res = await ApiService.getComments(widget.postId);
       if (mounted) {
@@ -1206,11 +1205,6 @@ class _AdminCommentsSheetState extends State<_AdminCommentsSheet> {
         children: [
           AdminSheetHeader(
             title: 'Comentarios (${_comments.length})',
-            trailing: IconButton(
-              icon: AdaptiveIcon(Icons.refresh_rounded,
-                  color: p.subtext, size: 19),
-              onPressed: _loadComments,
-            ),
           ),
           const SizedBox(height: 12),
           Expanded(

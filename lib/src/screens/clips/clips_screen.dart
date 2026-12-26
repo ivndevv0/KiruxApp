@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../services/system/visible_refresh.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:visibility_detector/visibility_detector.dart';
@@ -46,12 +47,56 @@ class _ClipInteractionState {
   });
 }
 
-class _ClipsScreenState extends State<ClipsScreen> {
+class _ClipsScreenState extends State<ClipsScreen>
+    with VisibleRefresh<ClipsScreen> {
   static final Map<String, _ClipInteractionState> _interactionCache = {};
 
   final _pages = PageController();
   final List<ClipModel> _clips = [];
-  final Set<String> _seenIds = <String>{};
+  final Set<String> _recordedViews = <String>{};
+  Timer? _viewTimer;
+  bool _showViewedClips = false;
+  bool get _hasHistory => widget.initialClipId == null && widget.userId == null;
+  String? get _history =>
+      _hasHistory ? (_showViewedClips ? 'seen' : 'unseen') : null;
+
+  void _scheduleView() {
+    _viewTimer?.cancel();
+    if (!widget.active ||
+        !_visible ||
+        _overlayOpen ||
+        _current < 0 ||
+        _current >= _clips.length) return;
+    final id = _clips[_current].id;
+    if (_recordedViews.contains(id)) return;
+    _viewTimer = Timer(const Duration(milliseconds: 800), () async {
+      if (!mounted ||
+          !widget.active ||
+          !_visible ||
+          _overlayOpen ||
+          ModalRoute.of(context)?.isCurrent == false ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+          !_recordedViews.add(id)) return;
+      try {
+        await ApiService.recordPostView(id);
+      } catch (_) {
+        _recordedViews.remove(id);
+      }
+    });
+  }
+
+  void _toggleViewedClips() {
+    if (_loading) return;
+    setState(() => _showViewedClips = !_showViewedClips);
+    unawaited(_load(refresh: true));
+  }
+
+  Widget _historyButton() => TextButton(
+        onPressed: _loading ? null : _toggleViewedClips,
+        child: Text(
+            _showViewedClips ? 'Volver a clips nuevos' : 'Ver clips vistos',
+            style: const TextStyle(color: Colors.white)),
+      );
 
   ClipModel _applyCachedInteraction(ClipModel clip) {
     final cached = _interactionCache[clip.id];
@@ -89,6 +134,18 @@ class _ClipsScreenState extends State<ClipsScreen> {
   DateTime _lastBgCheck = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
+  Future<void> refreshVisibleContent() async {
+    if (!widget.active || !_hasHistory || _showViewedClips || _overlayOpen)
+      return;
+    _scheduleView();
+    if (_clips.isEmpty) {
+      await _load(refresh: true);
+    } else {
+      await _fetchFreshSilently();
+    }
+  }
+
+  @override
   void initState() {
     super.initState();
     _lastUploadCounter = ClipUploadService.instance.completedCounter;
@@ -101,8 +158,7 @@ class _ClipsScreenState extends State<ClipsScreen> {
     if (counter != _lastUploadCounter) {
       _lastUploadCounter = counter;
       if (mounted) {
-        _seenIds.clear();
-        unawaited(_load(refresh: true));
+        if (!_showViewedClips) unawaited(_load(refresh: true));
       }
     }
   }
@@ -110,10 +166,11 @@ class _ClipsScreenState extends State<ClipsScreen> {
   @override
   void didUpdateWidget(covariant ClipsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) _scheduleView();
     if (widget.active && !_started) {
       _load(refresh: true);
     } else if (widget.active && !oldWidget.active) {
-      if (_clips.isEmpty) {
+      if (_hasHistory || _clips.isEmpty) {
         _load(refresh: true);
       } else {
         unawaited(_fetchFreshSilently(force: true));
@@ -123,6 +180,7 @@ class _ClipsScreenState extends State<ClipsScreen> {
 
   @override
   void dispose() {
+    _viewTimer?.cancel();
     ClipUploadService.instance.removeListener(_onUploadStatusChanged);
     _pages.dispose();
     super.dispose();
@@ -130,6 +188,7 @@ class _ClipsScreenState extends State<ClipsScreen> {
 
   Future<void> _load({bool refresh = false}) async {
     if (_loading) return;
+    if (refresh) _viewTimer?.cancel();
     if (_started && _next == null && !refresh) return;
     _started = true;
     setState(() {
@@ -141,7 +200,7 @@ class _ClipsScreenState extends State<ClipsScreen> {
         before: refresh ? null : _next,
         postId: refresh ? widget.initialClipId : null,
         userId: widget.userId,
-        seen: refresh ? null : _seenIds,
+        history: _history,
       );
       if (mounted) {
         setState(() {
@@ -157,10 +216,13 @@ class _ClipsScreenState extends State<ClipsScreen> {
               .toList();
           _clips.addAll(additions);
           _next = page.next;
-          if (_clips.isNotEmpty) {
-            _seenIds.add(_clips[_current.clamp(0, _clips.length - 1)].id);
-          }
         });
+        _scheduleView();
+        if (_clips.isEmpty && _next != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && widget.active && _clips.isEmpty) unawaited(_load());
+          });
+        }
       }
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -170,7 +232,7 @@ class _ClipsScreenState extends State<ClipsScreen> {
   }
 
   Future<void> _fetchFreshSilently({bool force = false}) async {
-    if (_bgFetching || _loading) return;
+    if (_bgFetching || _loading || _showViewedClips || !_hasHistory) return;
     final now = DateTime.now();
     if (!force && now.difference(_lastBgCheck) < const Duration(seconds: 4)) {
       return;
@@ -180,22 +242,25 @@ class _ClipsScreenState extends State<ClipsScreen> {
     try {
       final page = await ClipsApi.feed(
         userId: widget.userId,
-        seen: _seenIds,
+        history: _history,
         limit: 12,
       );
-      if (!mounted || page.clips.isEmpty) return;
+      if (!mounted || _showViewedClips || _loading || page.clips.isEmpty)
+        return;
       final existingIds = _clips.map((c) => c.id).toSet();
       final fresh = page.clips
           .where((c) => !existingIds.contains(c.id))
           .map(_applyCachedInteraction)
           .toList();
-      if (fresh.isEmpty) return;
+      if (fresh.isEmpty || (_clips.isNotEmpty && _current >= _clips.length))
+        return;
       setState(() {
         final insertAt = _clips.isEmpty
             ? 0
             : (_current + 1).clamp(0, _clips.length);
         _clips.insertAll(insertAt, fresh);
-        if (page.next != null) _next = page.next;
+        if (_next == null && insertAt + fresh.length == _clips.length)
+          _next = page.next;
       });
     } catch (_) {
       // Silent background check
@@ -206,10 +271,14 @@ class _ClipsScreenState extends State<ClipsScreen> {
 
   Future<void> _open(Future<void> Function() action) async {
     setState(() => _overlayOpen = true);
+    _scheduleView();
     try {
       await action();
     } finally {
-      if (mounted) setState(() => _overlayOpen = false);
+      if (mounted) {
+        setState(() => _overlayOpen = false);
+        _scheduleView();
+      }
     }
   }
 
@@ -223,6 +292,7 @@ class _ClipsScreenState extends State<ClipsScreen> {
         final visible = info.visibleFraction > .5;
         if (mounted && visible != _visible) {
           setState(() => _visible = visible);
+          _scheduleView();
         }
       },
       child: Scaffold(
@@ -251,7 +321,11 @@ class _ClipsScreenState extends State<ClipsScreen> {
                                   const SizedBox(height: 16),
                                   Text(
                                     _error == null
-                                        ? 'Todavía no hay clips'
+                                        ? (_hasHistory
+                                            ? (_showViewedClips
+                                                ? 'Aún no has visto clips'
+                                                : 'Estás al día')
+                                            : 'Todavía no hay clips')
                                         : 'No se pudieron cargar los clips',
                                     style: const TextStyle(
                                       color: Colors.white,
@@ -260,6 +334,8 @@ class _ClipsScreenState extends State<ClipsScreen> {
                                     ),
                                     textAlign: TextAlign.center,
                                   ),
+                                  if (_error == null && _hasHistory)
+                                    _historyButton(),
                                   if (_error != null) ...[
                                     const SizedBox(height: 12),
                                     TextButton(
@@ -276,43 +352,48 @@ class _ClipsScreenState extends State<ClipsScreen> {
                         PageView.builder(
                           controller: _pages,
                           scrollDirection: Axis.vertical,
-                          itemCount: _clips.length,
+                          itemCount: _clips.length +
+                              (_hasHistory && _next == null && !_loading
+                                  ? 1
+                                  : 0),
                           onPageChanged: (index) {
                             setState(() => _current = index);
-                            if (index >= 0 && index < _clips.length) {
-                              _seenIds.add(_clips[index].id);
-                            }
+                            _scheduleView();
+                            if (index >= _clips.length) return;
                             if (index >= _clips.length - 3) {
                               unawaited(_load());
                             }
                             unawaited(_fetchFreshSilently());
                           },
-                          itemBuilder: (_, index) => _ClipPage(
-                            key: ValueKey(_clips[index].id),
-                            clip: _clips[index],
-                            active: widget.active &&
-                                _visible &&
-                                !_overlayOpen &&
-                                index == _current,
-                            open: _open,
-                            onUpdated: _updateClipState,
-                            onDeleted: () {
-                              setState(() {
-                                _clips.removeAt(index);
-                                _current = _current.clamp(
-                                  0,
-                                  _clips.isEmpty ? 0 : _clips.length - 1,
-                                );
-                              });
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (mounted &&
-                                    _pages.hasClients &&
-                                    _clips.isNotEmpty) {
-                                  _pages.jumpToPage(_current);
-                                }
-                              });
-                            },
-                          ),
+                          itemBuilder: (_, index) => index == _clips.length
+                              ? Center(child: _historyButton())
+                              : _ClipPage(
+                                  key: ValueKey(_clips[index].id),
+                                  clip: _clips[index],
+                                  active: widget.active &&
+                                      _visible &&
+                                      !_overlayOpen &&
+                                      index == _current,
+                                  open: _open,
+                                  onUpdated: _updateClipState,
+                                  onDeleted: () {
+                                    setState(() {
+                                      _clips.removeAt(index);
+                                      _current = _current.clamp(
+                                        0,
+                                        _clips.isEmpty ? 0 : _clips.length - 1,
+                                      );
+                                    });
+                                    WidgetsBinding.instance
+                                        .addPostFrameCallback((_) {
+                                      if (mounted &&
+                                          _pages.hasClients &&
+                                          _clips.isNotEmpty) {
+                                        _pages.jumpToPage(_current);
+                                      }
+                                    });
+                                  },
+                                ),
                         ),
                         if (_loading)
                           const Align(

@@ -162,12 +162,6 @@ class _ProfileMediaCropperDialogState extends State<ProfileMediaCropperDialog> {
                     color: Colors.black,
                     shape: isAvatar ? BoxShape.circle : BoxShape.rectangle,
                     border: Border.all(color: colors.primary, width: 2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.primary.withValues(alpha: 0.3),
-                        blurRadius: 16,
-                      ),
-                    ],
                   ),
                   child: RepaintBoundary(
                     key: _cropAreaKey,

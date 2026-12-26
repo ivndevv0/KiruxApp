@@ -110,6 +110,7 @@ final Map<int, IconData> _cupertinoIconByMaterialCodePoint = {
   Icons.play_arrow_rounded.codePoint: CupertinoIcons.play_arrow,
   Icons.play_circle_fill_rounded.codePoint: CupertinoIcons.play_arrow_solid,
   Icons.play_circle_filled_rounded.codePoint: CupertinoIcons.play_arrow_solid,
+  Icons.repeat_rounded.codePoint: CupertinoIcons.repeat,
   Icons.refresh_rounded.codePoint: CupertinoIcons.refresh,
   Icons.remove_circle_outline.codePoint: CupertinoIcons.minus_circled,
   Icons.remove_circle_outline_rounded.codePoint: CupertinoIcons.minus_circled,

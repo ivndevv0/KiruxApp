@@ -467,13 +467,6 @@ class _DmsScreenState extends State<DmsScreen> with WidgetsBindingObserver {
               : const Color(0xEFF2FBF6),
           borderColor: colors.primary.withValues(alpha: colors.isDark ? 0.28 : 0.25),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          boxShadow: [
-            BoxShadow(
-              color: colors.primary.withValues(alpha: colors.isDark ? 0.10 : 0.08),
-              blurRadius: 18,
-              offset: const Offset(0, 5),
-            ),
-          ],
           child: Row(
             children: [
               Stack(

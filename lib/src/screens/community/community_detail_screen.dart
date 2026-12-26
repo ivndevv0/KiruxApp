@@ -1332,134 +1332,163 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
     });
   }
 
-  void _showActiveCommunitySanctions() {
+  Future<void> _showActiveCommunitySanctions() async {
     final colors = AppColors.of(context);
     final messenger = ScaffoldMessenger.of(context);
     var sanctionsFuture = ApiService.getCommunitySanctions(_comm.id);
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) => Container(
-          height: MediaQuery.sizeOf(sheetContext).height * 0.72,
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-          decoration: BoxDecoration(
-            color: colors.cardElevated,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border.all(color: colors.border),
-          ),
-          child: Column(
-            children: [
-              Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                      color: colors.border,
-                      borderRadius: BorderRadius.circular(3))),
-              const SizedBox(height: 14),
-              Row(children: [
-                const AdaptiveIcon(Icons.shield_moon_rounded),
-                const SizedBox(width: 10),
-                const Expanded(
-                    child: Text('Sanciones activas',
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.w800))),
-                IconButton(
-                    onPressed: () => setSheetState(() => sanctionsFuture =
-                        ApiService.getCommunitySanctions(_comm.id)),
-                    icon: const AdaptiveIcon(Icons.refresh_rounded)),
-              ]),
-              const SizedBox(height: 8),
-              Expanded(
-                child: FutureBuilder<List<Map<String, dynamic>>>(
-                  future: sanctionsFuture,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (snapshot.hasError) {
-                      return Center(
-                          child: Text(snapshot.error
-                              .toString()
-                              .replaceFirst('Exception: ', '')));
-                    }
-                    final sanctions = snapshot.data ?? const [];
-                    if (sanctions.isEmpty) {
-                      return Center(
-                          child: Text('No hay sanciones activas',
-                              style: TextStyle(color: colors.subtext)));
-                    }
-                    return ListView.separated(
-                      itemCount: sanctions.length,
-                      separatorBuilder: (_, __) =>
-                          Divider(color: colors.border),
-                      itemBuilder: (context, index) {
-                        final sanction = sanctions[index];
-                        final type = sanction['type']?.toString() ?? 'mute';
-                        final userId = sanction['user_id']?.toString() ?? '';
-                        final expiry = sanction['expires_at'] == null
-                            ? 'Permanente'
-                            : 'Hasta ${sanction['expires_at']}';
-                        return ListTile(
-                          leading: AdaptiveIcon(
-                              type == 'ban'
-                                  ? Icons.gavel_rounded
-                                  : Icons.volume_off_rounded,
-                              color: type == 'ban'
-                                  ? colors.error
-                                  : colors.warning),
-                          title: Text(
-                              '@${sanction['username'] ?? 'usuario'} · ${type == 'ban' ? 'Baneo' : 'Silencio'}',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text(
-                              '$expiry${(sanction['reason']?.toString().isNotEmpty ?? false) ? '\n${sanction['reason']}' : ''}',
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis),
-                          trailing: IconButton(
-                            tooltip: type == 'ban'
-                                ? 'Retirar baneo'
-                                : 'Retirar silencio',
-                            icon: const AdaptiveIcon(Icons.undo_rounded),
-                            onPressed: () async {
-                              try {
-                                await ApiService.revokeCommunitySanction(
-                                  idOrSlug: _comm.id,
-                                  memberId: userId,
-                                  type: type,
-                                );
-                                if (!sheetContext.mounted) return;
-                                setSheetState(() => sanctionsFuture =
-                                    ApiService.getCommunitySanctions(_comm.id));
-                                if (mounted) {
-                                  messenger.showSnackBar(SnackBar(
-                                      content: Text(
-                                          'Se retiró el ${type == 'ban' ? 'baneo' : 'silencio'} de @${sanction['username']}')));
-                                  _loadMembers();
-                                  _loadData();
-                                }
-                              } catch (error) {
-                                if (mounted) {
-                                  messenger.showSnackBar(SnackBar(
-                                      content: Text(error
-                                          .toString()
-                                          .replaceFirst('Exception: ', ''))));
-                                }
-                              }
-                            },
-                          ),
+    Timer? refreshTimer;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (sheetContext) => StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            refreshTimer ??=
+                Timer.periodic(const Duration(seconds: 30), (_) async {
+              if (!sheetContext.mounted ||
+                  ModalRoute.of(sheetContext)?.isCurrent == false ||
+                  WidgetsBinding.instance.lifecycleState !=
+                      AppLifecycleState.resumed) return;
+              final previous = sanctionsFuture;
+              try {
+                final refreshed =
+                    await ApiService.getCommunitySanctions(_comm.id);
+                if (sheetContext.mounted &&
+                    identical(previous, sanctionsFuture)) {
+                  setSheetState(
+                      () => sanctionsFuture = Future.value(refreshed));
+                }
+              } catch (_) {
+                // Preserve the last successful list during a connectivity error.
+              }
+            });
+            return Container(
+              height: MediaQuery.sizeOf(sheetContext).height * 0.72,
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+              decoration: BoxDecoration(
+                color: colors.cardElevated,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(24)),
+                border: Border.all(color: colors.border),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                      width: 38,
+                      height: 4,
+                      decoration: BoxDecoration(
+                          color: colors.border,
+                          borderRadius: BorderRadius.circular(3))),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    const AdaptiveIcon(Icons.shield_moon_rounded),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                        child: Text('Sanciones activas',
+                            style: TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.w800))),
+                  ]),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: FutureBuilder<List<Map<String, dynamic>>>(
+                      future: sanctionsFuture,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                                ConnectionState.waiting &&
+                            !snapshot.hasData) {
+                          return const Center(
+                              child: CircularProgressIndicator());
+                        }
+                        if (snapshot.hasError) {
+                          return Center(
+                              child: Text(snapshot.error
+                                  .toString()
+                                  .replaceFirst('Exception: ', '')));
+                        }
+                        final sanctions = snapshot.data ?? const [];
+                        if (sanctions.isEmpty) {
+                          return Center(
+                              child: Text('No hay sanciones activas',
+                                  style: TextStyle(color: colors.subtext)));
+                        }
+                        return ListView.separated(
+                          itemCount: sanctions.length,
+                          separatorBuilder: (_, __) =>
+                              Divider(color: colors.border),
+                          itemBuilder: (context, index) {
+                            final sanction = sanctions[index];
+                            final type = sanction['type']?.toString() ?? 'mute';
+                            final userId =
+                                sanction['user_id']?.toString() ?? '';
+                            final expiry = sanction['expires_at'] == null
+                                ? 'Permanente'
+                                : 'Hasta ${sanction['expires_at']}';
+                            return ListTile(
+                              leading: AdaptiveIcon(
+                                  type == 'ban'
+                                      ? Icons.gavel_rounded
+                                      : Icons.volume_off_rounded,
+                                  color: type == 'ban'
+                                      ? colors.error
+                                      : colors.warning),
+                              title: Text(
+                                  '@${sanction['username'] ?? 'usuario'} · ${type == 'ban' ? 'Baneo' : 'Silencio'}',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700)),
+                              subtitle: Text(
+                                  '$expiry${(sanction['reason']?.toString().isNotEmpty ?? false) ? '\n${sanction['reason']}' : ''}',
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis),
+                              trailing: IconButton(
+                                tooltip: type == 'ban'
+                                    ? 'Retirar baneo'
+                                    : 'Retirar silencio',
+                                icon: const AdaptiveIcon(Icons.undo_rounded),
+                                onPressed: () async {
+                                  try {
+                                    await ApiService.revokeCommunitySanction(
+                                      idOrSlug: _comm.id,
+                                      memberId: userId,
+                                      type: type,
+                                    );
+                                    if (!sheetContext.mounted) return;
+                                    setSheetState(() => sanctionsFuture =
+                                        ApiService.getCommunitySanctions(
+                                            _comm.id));
+                                    if (mounted) {
+                                      messenger.showSnackBar(SnackBar(
+                                          content: Text(
+                                              'Se retiró el ${type == 'ban' ? 'baneo' : 'silencio'} de @${sanction['username']}')));
+                                      _loadMembers();
+                                      _loadData();
+                                    }
+                                  } catch (error) {
+                                    if (mounted) {
+                                      messenger.showSnackBar(SnackBar(
+                                          content: Text(error
+                                              .toString()
+                                              .replaceFirst(
+                                                  'Exception: ', ''))));
+                                    }
+                                  }
+                                },
+                              ),
+                            );
+                          },
                         );
                       },
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         ),
-      ),
-    );
+      );
+    } finally {
+      refreshTimer?.cancel();
+    }
   }
 
   @override
@@ -2068,10 +2097,9 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
               child: ListView.builder(
                 primary: true,
                 padding: const EdgeInsets.only(top: 8, bottom: 80),
-                itemCount: _posts.length + 1 + (_isLoadingMorePosts ? 1 : 0),
+                itemCount: _posts.length + (_isLoadingMorePosts ? 1 : 0),
                 itemBuilder: (ctx, i) {
-                  if (i == 0) return _buildCommunityFeedHeader(colors);
-                  final postIndex = i - 1;
+                  final postIndex = i;
                   if (postIndex >= _posts.length) {
                     return const Padding(
                       padding: EdgeInsets.symmetric(vertical: 18),
@@ -2101,63 +2129,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
                   );
                 },
               )),
-    );
-  }
-
-  Widget _buildCommunityFeedHeader(AppColors colors) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 4, 14, 10),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
-      ),
-      child: Row(
-        children: [
-          AdaptiveIcon(
-            _comm.isPrivate ? Icons.lock_outline_rounded : Icons.groups_rounded,
-            size: 18,
-            color: colors.primary,
-          ),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Publicaciones de c/${_comm.slug}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: colors.text,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12.5,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _comm.isPrivate
-                      ? 'Comunidad privada · solo miembros'
-                      : 'Contenido compartido con esta comunidad',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: colors.subtext, fontSize: 11.5),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            '${_comm.postsCount}',
-            style: TextStyle(
-              color: colors.primary,
-              fontWeight: FontWeight.w900,
-              fontSize: 14,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -2344,30 +2315,6 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen>
             ],
           ),
         ),
-
-        if (_canManage)
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: colors.primary.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: colors.primary.withValues(alpha: 0.2)),
-            ),
-            child: Row(
-              children: [
-                AdaptiveIcon(Icons.shield_outlined, size: 16, color: colors.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Como gestor puedes tocar los 3 puntos de cualquier miembro para asignar roles o expulsar.',
-                    style: TextStyle(color: colors.subtext, fontSize: 11.5),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
         Expanded(
           child: _filteredMembers.isEmpty
               ? Center(

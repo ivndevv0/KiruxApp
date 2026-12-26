@@ -2138,15 +2138,7 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
             color: isActive ? color : colors.border.withValues(alpha: 0.7),
             width: isActive ? 1.4 : 1,
           ),
-          boxShadow: isActive
-              ? [
-                  BoxShadow(
-                    color: color.withValues(alpha: 0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
+          boxShadow: isActive ? [] : null,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -3075,14 +3067,6 @@ class _CreatePostBottomSheetState extends State<CreatePostBottomSheet>
                     color:
                         _selectedCardTheme!.accentColor.withValues(alpha: 0.6),
                     width: 1.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: _selectedCardTheme!.colors.first
-                        .withValues(alpha: 0.35),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
               ),
               child: Stack(
                 children: [

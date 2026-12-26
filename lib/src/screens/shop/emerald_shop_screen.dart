@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import '../../services/system/visible_refresh.dart';
 import 'package:flutter/services.dart';
 import 'package:kirux/src/widgets/common/adaptive_icon.dart';
 
@@ -18,7 +19,22 @@ class EmeraldShopScreen extends StatefulWidget {
   State<EmeraldShopScreen> createState() => _EmeraldShopScreenState();
 }
 
-class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
+class _EmeraldShopScreenState extends State<EmeraldShopScreen>
+    with VisibleRefresh<EmeraldShopScreen> {
+  @override
+  Future<void> refreshVisibleContent() async {
+    if (_loading || _saving || _busyItem != null) return;
+    if (_catalog.isEmpty) {
+      await _load(showLoading: false);
+    } else {
+      final mine = await EmeraldsApi.getMine();
+      if (mounted && !_saving && _busyItem == null) {
+        setState(
+            () => _balance = (mine['balance'] as num?)?.toInt() ?? _balance);
+      }
+    }
+  }
+
   static const _heroAsset = 'assets/images/shop/store_hero.jpg';
   static const _badgesAsset = 'assets/images/shop/store_badges.jpg';
   static const _themesAsset = 'assets/images/shop/store_themes.jpg';
@@ -1407,12 +1423,6 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.8),
-            blurRadius: size * 2,
-          ),
-        ],
       ),
     );
   }
@@ -1707,19 +1717,6 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                                         primary,
                                       ],
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: primary.withValues(
-                                    alpha: isGlass ? 0.48 : 0.62,
-                                  ),
-                                  blurRadius: large ? 24 : 14,
-                                  spreadRadius: large ? 2 : 0.5,
-                                ),
-                                BoxShadow(
-                                  color: secondary.withValues(alpha: 0.36),
-                                  blurRadius: large ? 14 : 8,
-                                ),
-                              ],
                             ),
                             child: Container(
                               padding: EdgeInsets.all(large ? 3.5 : 2),
@@ -1778,12 +1775,6 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                                 decoration: BoxDecoration(
                                   color: primary,
                                   shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: primary.withValues(alpha: 0.95),
-                                      blurRadius: 10,
-                                    ),
-                                  ],
                                 ),
                               ),
                             ),
@@ -2006,10 +1997,6 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                             width: large ? 3 : 2,
                           ),
                           boxShadow: [
-                            BoxShadow(
-                              color: glowColor.withValues(alpha: 0.5),
-                              blurRadius: large ? 16 : 10,
-                            ),
                             BoxShadow(
                               color: Colors.black.withValues(alpha: 0.35),
                               blurRadius: 8,
@@ -2342,13 +2329,6 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                         color: Colors.white.withValues(alpha: 0.9),
                         width: 1.4,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF287FA6).withValues(alpha: 0.2),
-                          blurRadius: large ? 20 : 10,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Column(
@@ -2511,12 +2491,6 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                         color: neonA.withValues(alpha: 0.52),
                         width: 1.2,
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: neonA.withValues(alpha: 0.2),
-                          blurRadius: large ? 20 : 10,
-                        ),
-                      ],
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Column(
@@ -3136,17 +3110,6 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                         ],
                       ),
                     ),
-                    IconButton(
-                      onPressed: () {
-                        Navigator.of(sheetCtx).pop();
-                        _load(showLoading: false);
-                      },
-                      icon: AdaptiveIcon(
-                        Icons.refresh_rounded,
-                        color: colors.primary,
-                      ),
-                      tooltip: 'Actualizar saldo',
-                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -3661,11 +3624,6 @@ class _EmeraldShopScreenState extends State<EmeraldShopScreen> {
                       ),
                     ],
                   ),
-                ),
-                _glassIconButton(
-                  icon: Icons.refresh_rounded,
-                  onTap: () => _load(showLoading: false),
-                  colors: colors,
                 ),
               ],
             ),

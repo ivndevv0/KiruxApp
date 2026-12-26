@@ -68,7 +68,7 @@ class KiruxDrawer extends StatelessWidget {
         (profileMap?['following_count'] as int? ?? 0);
     final followersCount = currentUser?.followersCount ??
         (profileMap?['followers_count'] as int? ?? 0);
-    final isAdmin = auth.isCeo || auth.isDev || auth.isMod;
+    final isAdmin = auth.isAdmin || auth.isCeo || auth.isDev || auth.isMod;
 
     return Drawer(
       width: MediaQuery.sizeOf(context).width * 0.78 > 320

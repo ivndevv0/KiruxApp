@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../services/system/visible_refresh.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../services/api/moderation_api.dart';
 import '../admin_theme.dart';
@@ -10,7 +11,13 @@ class AdminRequestsTab extends StatefulWidget {
   State<AdminRequestsTab> createState() => _AdminRequestsTabState();
 }
 
-class _AdminRequestsTabState extends State<AdminRequestsTab> {
+class _AdminRequestsTabState extends State<AdminRequestsTab>
+    with VisibleRefresh<AdminRequestsTab> {
+  @override
+  Future<void> refreshVisibleContent() async {
+    if (!_loading && _busy.isEmpty) await _load(silent: true);
+  }
+
   List<Map<String, dynamic>> _items = [];
   bool _loading = true;
   String? _error;
@@ -21,16 +28,21 @@ class _AdminRequestsTabState extends State<AdminRequestsTab> {
     _load();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  Future<void> _load({bool silent = false}) async {
+    if (!silent)
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
     try {
       final items = await ModerationApi.pending(widget.verification);
-      if (mounted) setState(() => _items = items);
+      if (mounted && (!silent || _busy.isEmpty))
+        setState(() {
+          _items = items;
+          _error = null;
+        });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted && (!silent || _items.isEmpty)) setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -111,10 +123,6 @@ class _AdminRequestsTabState extends State<AdminRequestsTab> {
                             color: p.text,
                             fontSize: 18,
                             fontWeight: FontWeight.w700))),
-                IconButton(
-                    onPressed: _load,
-                    icon: const Icon(Icons.refresh),
-                    tooltip: 'Actualizar')
               ]),
               if (_items.isEmpty)
                 const Padding(

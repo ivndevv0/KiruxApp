@@ -9,7 +9,6 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/auth/auth_service.dart';
 import '../../services/api/api_service.dart';
 import '../../services/notifications/push_notification_service.dart';
-import '../../services/system/performance_service.dart';
 import '../../models/post/post_model.dart';
 import '../../models/user/user_model.dart';
 import '../../theme/app_theme.dart';
@@ -24,6 +23,7 @@ import '../chat/dms_screen.dart';
 import '../../services/system/update_service.dart';
 import '../system/update_panel_screen.dart';
 import '../../services/system/app_refresh_service.dart';
+import '../../services/system/visible_refresh.dart';
 import '../system/offline_screen.dart';
 import '../community/communities_screen.dart';
 import '../clips/clips_screen.dart';
@@ -47,7 +47,17 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, VisibleRefresh<HomeScreen> {
+  @override
+  Future<void> refreshVisibleContent() async {
+    if (_currentIndex != 0 || _isLoading || _showViewedPosts) return;
+    if (_posts.isEmpty) {
+      await _loadFeed(refresh: true);
+    } else {
+      await _maybeBackgroundFetchNewPosts();
+    }
+  }
+
   int _currentIndex = 0;
   List<PostModel> _posts = [];
 
@@ -67,8 +77,14 @@ class _HomeScreenState extends State<HomeScreen>
   int _feedOffset = 0;
   final Set<String> _loadedFeedPostIds = <String>{};
   String _currentFilter = 'algoritmo';
-  final Set<String> _seenFeedPostIds = <String>{};
-  String? _seenFeedUserId;
+  bool _showViewedPosts = false;
+  bool get _hasFeedHistory =>
+      _currentMode == 'publico' && _currentFilter == 'algoritmo';
+  String? get _feedHistory =>
+      _hasFeedHistory ? (_showViewedPosts ? 'seen' : 'unseen') : null;
+  String? get _deliveredFeedIds => _loadedFeedPostIds.isEmpty
+      ? null
+      : _loadedFeedPostIds.toList().reversed.take(200).join(',');
   String _currentMode = 'publico';
   UserModel? _currentUser;
   String? _activeUserId;
@@ -88,12 +104,18 @@ class _HomeScreenState extends State<HomeScreen>
       if (!_modeTabCtrl.indexIsChanging) {
         final newMode = _modeTabCtrl.index == 0 ? 'publico' : 'anonimos';
         if (newMode == _currentMode) return;
-        setState(() => _currentMode = newMode);
+        setState(() {
+          _currentMode = newMode;
+          _showViewedPosts = false;
+        });
         final cached = await ApiService.getCachedFeed(
           mode: newMode,
           filter: _currentFilter,
         );
-        if (mounted && cached.isNotEmpty && _posts.isEmpty) {
+        if (mounted &&
+            _feedHistory == null &&
+            cached.isNotEmpty &&
+            _posts.isEmpty) {
           setState(() {
             _posts = cached;
             _loadedFeedPostIds
@@ -110,7 +132,10 @@ class _HomeScreenState extends State<HomeScreen>
           mode: _currentMode,
           filter: _currentFilter,
         );
-        if (mounted && cached.isNotEmpty && _posts.isEmpty) {
+        if (mounted &&
+            _feedHistory == null &&
+            cached.isNotEmpty &&
+            _posts.isEmpty) {
           setState(() {
             _posts = cached;
             _loadedFeedPostIds
@@ -144,7 +169,6 @@ class _HomeScreenState extends State<HomeScreen>
         '[HomeScreen] Auto-refreshing currentUser info'
         '${canRefreshFeed ? ' and feed' : ' (feed preserved while scrolled)'}...',
       );
-      if (canRefreshFeed) await _loadFeed(refresh: true);
       if (mounted) {
         await _loadCurrentUser();
         await _checkEmailNoticeDismissed();
@@ -363,13 +387,14 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _maybeBackgroundFetchNewPosts() async {
-    if (_bgFeedChecking || _isLoading) return;
+    if (_bgFeedChecking || _isLoading || _showViewedPosts) return;
     final now = DateTime.now();
     if (now.difference(_lastBgFeedCheck) < const Duration(seconds: 15)) return;
     _lastBgFeedCheck = now;
     _bgFeedChecking = true;
     final requestFilter = _currentFilter;
     final requestMode = _currentMode;
+    final accountId = _activeUserId;
     try {
       final auth = Provider.of<AuthService>(context, listen: false);
       final userId = auth.user?['id']?.toString() ?? auth.currentUserId ?? '';
@@ -377,17 +402,15 @@ class _HomeScreenState extends State<HomeScreen>
         userId,
         filter: requestFilter,
         mode: requestMode,
-        seen: requestMode == 'publico' &&
-                requestFilter == 'algoritmo' &&
-                _seenFeedPostIds.isNotEmpty
-            ? _seenFeedPostIds.join(',')
-            : null,
+        history: _feedHistory,
+        seen: _hasFeedHistory ? _deliveredFeedIds : null,
         limit: 12,
         offset: 0,
       );
       if (!mounted ||
           requestFilter != _currentFilter ||
           requestMode != _currentMode ||
+          _showViewedPosts ||
           latest.isEmpty) {
         return;
       }
@@ -407,7 +430,8 @@ class _HomeScreenState extends State<HomeScreen>
         }
         return true;
       }).toList();
-      if (fresh.isEmpty || !mounted) return;
+      if (fresh.isEmpty || !mounted || accountId != _activeUserId ||
+          requestMode != _currentMode || requestFilter != _currentFilter || _showViewedPosts) return;
       setState(() {
         _loadedFeedPostIds.addAll(fresh.map((p) => p.id));
         final approxIdx = _feedScrollCtrl.hasClients
@@ -433,35 +457,22 @@ class _HomeScreenState extends State<HomeScreen>
     super.dispose();
   }
 
-  Future<void> _loadSeenFeedPosts(String userId) async {
-    if (userId.isEmpty || _seenFeedUserId == userId) return;
-    _seenFeedUserId = userId;
-    _seenFeedPostIds.clear();
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final stored =
-          prefs.getStringList('kirux_seen_feed_posts_$userId') ?? const [];
-      _seenFeedPostIds.addAll(stored);
-    } catch (_) {}
+  void _toggleViewedPosts() {
+    setState(() {
+      _showViewedPosts = !_showViewedPosts;
+      _posts = [];
+      _loadedFeedPostIds.clear();
+    });
+    if (_feedScrollCtrl.hasClients) _feedScrollCtrl.jumpTo(0);
+    unawaited(_loadFeed(refresh: true));
   }
 
-  Future<void> _markFeedPostsSeen(
-      String userId, Iterable<PostModel> posts) async {
-    if (userId.isEmpty) return;
-    var changed = false;
-    for (final post in posts) {
-      if (_seenFeedPostIds.add(post.id)) changed = true;
-    }
-    if (!changed) return;
-    while (_seenFeedPostIds.length > 200) {
-      _seenFeedPostIds.remove(_seenFeedPostIds.first);
-    }
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(
-          'kirux_seen_feed_posts_$userId', _seenFeedPostIds.toList());
-    } catch (_) {}
-  }
+  Widget _feedHistoryButton() => TextButton(
+        onPressed: _isLoading ? null : _toggleViewedPosts,
+        child: Text(_showViewedPosts
+            ? 'Volver a publicaciones nuevas'
+            : 'Ver publicaciones vistas'),
+      );
 
   Future<void> _loadFeed({bool refresh = false}) async {
     if (_isLoading) {
@@ -470,6 +481,8 @@ class _HomeScreenState extends State<HomeScreen>
     }
     final requestFilter = _currentFilter;
     final requestMode = _currentMode;
+    final accountId = _activeUserId;
+    final history = _feedHistory;
     if (refresh) {
       _feedBefore = null;
       _feedBeforePostId = null;
@@ -495,7 +508,6 @@ class _HomeScreenState extends State<HomeScreen>
         }
       }
 
-      await _loadSeenFeedPosts(userId ?? '');
       final cursorPagination = requestMode == 'anonimos' ||
           requestFilter == 'recientes' ||
           requestFilter == 'siguiendo' ||
@@ -504,21 +516,23 @@ class _HomeScreenState extends State<HomeScreen>
         userId ?? '',
         filter: requestFilter,
         mode: requestMode,
-        seen: requestMode == 'publico' &&
-                requestFilter == 'algoritmo' &&
-                _seenFeedPostIds.isNotEmpty
-            ? _seenFeedPostIds.join(',')
-            : null,
+        history: history,
+        seen: !refresh && history == 'unseen' ? _deliveredFeedIds : null,
         before: !refresh && cursorPagination ? _feedBefore : null,
         beforeId: !refresh && cursorPagination ? _feedBeforePostId : null,
         beforeScore:
             !refresh && requestFilter == 'populares' ? _feedBeforeScore : null,
         limit: _feedPageSize,
-        offset: !refresh && !cursorPagination ? _feedOffset : 0,
+        offset: !refresh && !cursorPagination && history != 'unseen'
+            ? _feedOffset
+            : 0,
       );
 
       if (!mounted) return;
-      if (requestFilter != _currentFilter || requestMode != _currentMode) {
+      if (accountId != _activeUserId) return;
+      if (requestFilter != _currentFilter ||
+          requestMode != _currentMode ||
+          history != _feedHistory) {
         _feedRefreshQueued = true;
         return;
       }
@@ -536,6 +550,11 @@ class _HomeScreenState extends State<HomeScreen>
         }
       }
       final prefs = await SharedPreferences.getInstance();
+      if (!mounted ||
+          accountId != _activeUserId ||
+          history != _feedHistory ||
+          requestFilter != _currentFilter ||
+          requestMode != _currentMode) return;
       final muted = prefs.getStringList('kirux_muted_words') ?? [];
       final filteredPosts = newPosts.where((p) {
         if (requestMode == 'anonimos' && !p.isAnonymous) return false;
@@ -561,18 +580,30 @@ class _HomeScreenState extends State<HomeScreen>
           _posts = filteredPosts;
           _loadedFeedPostIds
             ..clear()
-            ..addAll(filteredPosts.map((post) => post.id));
+            ..addAll(newPosts.map((post) => post.id));
         } else {
-          _loadedFeedPostIds.addAll(additions.map((post) => post.id));
+          _loadedFeedPostIds.addAll(newPosts.map((post) => post.id));
           _posts.addAll(additions);
         }
         _hasMore = newPosts.length >= _feedPageSize &&
             (refresh || additions.isNotEmpty);
       });
-      unawaited(_markFeedPostsSeen(userId ?? '', filteredPosts));
+      if (_hasMore && additions.length < 3) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted &&
+              _currentIndex == 0 &&
+              !_isLoading &&
+              _hasMore &&
+              _feedScrollCtrl.hasClients &&
+              _feedScrollCtrl.position.extentAfter < 450) {
+            unawaited(_loadFeed());
+          }
+        });
+      }
     } catch (e) {
       debugPrint('Feed error: $e');
-      if (!mounted) return;
+      if (!mounted || accountId != _activeUserId || history != _feedHistory)
+        return;
 
       final errStr = e.toString().toLowerCase();
       final isOffline = errStr.contains('socket') ||
@@ -609,7 +640,10 @@ class _HomeScreenState extends State<HomeScreen>
           mode: requestMode,
           filter: requestFilter,
         );
-        if (mounted && cached.isNotEmpty) {
+        if (mounted &&
+            accountId == _activeUserId &&
+            history != 'seen' &&
+            cached.isNotEmpty) {
           setState(() {
             _posts = cached;
             _loadedFeedPostIds
@@ -887,6 +921,7 @@ class _HomeScreenState extends State<HomeScreen>
       _activeUserId = activeId;
       _posts = [];
       _loadedFeedPostIds.clear();
+      _showViewedPosts = false;
       _currentUser = null;
       _hasMore = true;
       _isLoading = false;
@@ -904,7 +939,7 @@ class _HomeScreenState extends State<HomeScreen>
       canPop: _currentIndex == 0,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _currentIndex != 0) {
-          setState(() => _currentIndex = 0);
+          _returnToHomeFeed();
         }
       },
       child: Scaffold(
@@ -930,12 +965,13 @@ class _HomeScreenState extends State<HomeScreen>
                   userId: activeId,
                 ),
                 const UpdatePanelScreen(),
-                ClipsScreen(active: _currentIndex == 3),
+                ClipsScreen(
+                    key: ValueKey(activeId), active: _currentIndex == 3),
                 ProfileScreen(
                   key: ValueKey('profile_${activeId ?? "anon"}'),
                   userId: activeId,
                   isMainTab: true,
-                  onBackToHome: () => setState(() => _currentIndex = 0),
+                  onBackToHome: _returnToHomeFeed,
                 ),
               ],
             ),
@@ -954,6 +990,14 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  void _returnToHomeFeed() {
+    setState(() => _currentIndex = 0);
+    if (_hasFeedHistory && !_showViewedPosts) {
+      if (_feedScrollCtrl.hasClients) _feedScrollCtrl.jumpTo(0);
+      unawaited(_loadFeed(refresh: true));
+    }
+  }
+
   Widget _buildBottomNav() {
     return HomeBottomNav(
       currentIndex: _currentIndex,
@@ -968,7 +1012,7 @@ class _HomeScreenState extends State<HomeScreen>
           }
           _loadFeed(refresh: true);
         } else {
-          setState(() => _currentIndex = 0);
+          _returnToHomeFeed();
         }
       },
       onMessagesTap: () {
@@ -1115,6 +1159,7 @@ class _HomeScreenState extends State<HomeScreen>
     setState(() {
       _currentMode = mode;
       _currentFilter = filter;
+      _showViewedPosts = false;
     });
     final targetTab = mode == 'anonimos' ? 1 : 0;
     if (_modeTabCtrl.index != targetTab) {
@@ -1124,7 +1169,7 @@ class _HomeScreenState extends State<HomeScreen>
       mode: mode,
       filter: filter,
     );
-    if (mounted && cached.isNotEmpty && _posts.isEmpty) {
+    if (mounted && _feedHistory == null && cached.isNotEmpty && _posts.isEmpty) {
       setState(() {
         _posts = cached;
         _loadedFeedPostIds
@@ -1226,13 +1271,6 @@ class _HomeScreenState extends State<HomeScreen>
                     decoration: BoxDecoration(
                       color: colors.primary,
                       shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: colors.primary.withValues(alpha: 0.35),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
                     ),
                     padding: const EdgeInsets.all(4),
                     child: ClipOval(
@@ -1387,87 +1425,17 @@ class _HomeScreenState extends State<HomeScreen>
             SliverList(
               delegate: SliverChildBuilderDelegate((context, index) {
                 if (index == _posts.length) {
-                  return _hasMore
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 20,
-                            horizontal: 16,
-                          ),
-                          child: Center(
-                            child: OutlinedButton.icon(
-                              onPressed: _isLoading ? null : () => _loadFeed(),
-                              icon: _isLoading
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const AdaptiveIcon(
-                                      Icons.arrow_downward_rounded,
-                                      size: 18,
-                                    ),
-                              label: const Text('Cargar más publicaciones'),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: AppTheme.primaryColor,
-                                side: const BorderSide(
-                                  color: AppTheme.primaryColor,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 20,
-                                  vertical: 12,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                            ),
-                          ),
-                        )
-                      : Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 28,
-                            horizontal: 20,
-                          ),
-                          child: Center(
-                            child: Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              alignment: WrapAlignment.center,
-                              spacing: 8,
-                              children: [
-                                Text(
-                                  'Has llegado al final 🎉',
-                                  style: TextStyle(
-                                    color: colors.subtext,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  onPressed:
-                                      _isLoading ? null : () => _loadFeed(),
-                                  icon: const AdaptiveIcon(
-                                    Icons.refresh_rounded,
-                                    size: 15,
-                                  ),
-                                  label: const Text('Buscar más antiguos'),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: AppTheme.primaryColor,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    textStyle: const TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 22, horizontal: 16),
+                    child: Center(
+                      child: _hasMore && _isLoading
+                          ? const CircularProgressIndicator(strokeWidth: 2)
+                          : !_hasMore && _hasFeedHistory
+                              ? _feedHistoryButton()
+                              : const SizedBox.shrink(),
+                    ),
+                  );
                 }
                 final position = index + 1;
                 final isAdsterraInterval = position % 21 == 9;
@@ -1508,6 +1476,22 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildEmptyFeed(AppColors colors) {
+    if (_hasFeedHistory && !_isOfflineMode && !_hasMore) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+                _showViewedPosts
+                    ? 'Aún no has visto publicaciones'
+                    : 'Estás al día',
+                style:
+                    TextStyle(color: colors.text, fontWeight: FontWeight.w700)),
+            _feedHistoryButton(),
+          ],
+        ),
+      );
+    }
     final title = _isOfflineMode
         ? 'No hay publicaciones guardadas'
         : _currentMode == 'anonimos'
@@ -1634,37 +1618,31 @@ class _HomeScreenState extends State<HomeScreen>
                           ),
                         ),
                       ),
-                    OutlinedButton.icon(
-                      onPressed: _isLoading
-                          ? null
-                          : () {
-                              if (_currentFilter != 'algoritmo') {
-                                setState(() => _currentFilter = 'algoritmo');
-                              }
-                              _loadFeed(refresh: true);
-                            },
-                      icon: AdaptiveIcon(
-                        _currentFilter == 'algoritmo'
-                            ? Icons.refresh_rounded
-                            : Icons.auto_awesome_rounded,
-                        size: 17,
-                      ),
-                      label: Text(
-                        _currentFilter == 'algoritmo'
-                            ? 'Actualizar'
-                            : 'Ver Para ti',
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: colors.primary,
-                        minimumSize: const Size(48, 44),
-                        side: BorderSide(
-                          color: colors.primary.withValues(alpha: 0.45),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                    if (_currentFilter != 'algoritmo')
+                      OutlinedButton.icon(
+                        onPressed: _isLoading
+                            ? null
+                            : () {
+                                setState(() {
+                                  _currentFilter = 'algoritmo';
+                                  _showViewedPosts = false;
+                                });
+                                _loadFeed(refresh: true);
+                              },
+                        icon: const AdaptiveIcon(Icons.auto_awesome_rounded,
+                            size: 17),
+                        label: const Text('Ver Para ti'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: colors.primary,
+                          minimumSize: const Size(48, 44),
+                          side: BorderSide(
+                            color: colors.primary.withValues(alpha: 0.45),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ],
@@ -1683,13 +1661,6 @@ class _HomeScreenState extends State<HomeScreen>
         color: colors.card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
-        boxShadow: [
-          BoxShadow(
-            color: colors.primary.withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

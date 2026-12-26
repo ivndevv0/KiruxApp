@@ -2147,14 +2147,6 @@ class _SettingsScreenState extends State<SettingsScreen>
                     height: 42,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              const Color(0xFF00C853).withValues(alpha: 0.25),
-                          blurRadius: 10,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(14),
@@ -2400,15 +2392,7 @@ class _ThemeChip extends StatelessWidget {
                   : colors.border.withValues(alpha: 0.5),
               width: selected ? 2.2 : 1,
             ),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: previewAccent.withValues(alpha: 0.35),
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    )
-                  ]
-                : [],
+            boxShadow: selected ? [] : [],
           ),
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           child: Column(children: [
@@ -2430,12 +2414,6 @@ class _ThemeChip extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: previewAccent,
                         shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: previewAccent.withValues(alpha: 0.5),
-                            blurRadius: 4,
-                          ),
-                        ],
                       ),
                     ),
                     const SizedBox(width: 5),
